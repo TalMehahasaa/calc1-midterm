@@ -4108,8 +4108,9 @@ input:focus-visible {
 }
 
 .daily-inline-stats strong {
-  font-family: var(--font-mono);
-  font-weight: 500;
+  font-family: var(--font-sans);
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
   color: var(--ink);
 }
 

@@ -61,8 +61,8 @@
       ? `ממתינים היום: ${srs.dailyBatchIds.length}`
       : 'הושלם להיום';
     const srsStatsLine = srs.reviewedToday > 0
-      ? `<span>נבדקו היום: <strong>${srs.reviewedToday}</strong></span><span class="summary-dot" aria-hidden="true">·</span><span>זכרת: <strong>${srs.rememberedToday}</strong> (${srs.recallPct}%)</span><span class="summary-dot" aria-hidden="true">·</span><span>בזיכרון: <strong>${srs.strongCount}/${srs.totalModA}</strong></span>`
-      : `<span>שליפה יומית מהזיכרון</span><span class="summary-dot" aria-hidden="true">·</span><span>בזיכרון: <strong>${srs.strongCount}/${srs.totalModA}</strong></span>`;
+      ? `<span>נבדקו היום: <strong>${srs.reviewedToday}</strong></span><span class="summary-dot" aria-hidden="true">·</span><span>זכרת: <strong>${srs.rememberedToday}</strong> (${srs.recallPct}%)</span><span class="summary-dot" aria-hidden="true">·</span><span>שולט לטווח ארוך: <strong>${srs.strongCount}/${srs.totalModA}</strong></span>`
+      : `<span>שליפה יומית מהזיכרון</span><span class="summary-dot" aria-hidden="true">·</span><span>שולט לטווח ארוך: <strong>${srs.strongCount}/${srs.totalModA}</strong></span>`;
 
     const presetButtonsHtml = dailySet.presets.map(p => `
       <button type="button" class="preset-pill ${p.id === dailySet.presetId ? 'active' : ''}" data-set-preset="${p.id}" aria-pressed="${p.id === dailySet.presetId ? 'true' : 'false'}">${p.label}</button>
