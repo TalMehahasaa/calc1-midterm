@@ -96,6 +96,13 @@
             wrap.appendChild(document.createTextNode('('));
             wrap.appendChild(k);
             wrap.appendChild(document.createTextNode(')'));
+          } else {
+            if (prev && prev.nodeType === Node.TEXT_NODE && /\($/.test(prev.nodeValue)) {
+              prev.nodeValue = prev.nodeValue + '\u200F';
+            }
+            if (next && next.nodeType === Node.TEXT_NODE && /^\)/.test(next.nodeValue)) {
+              next.nodeValue = '\u200F' + next.nodeValue;
+            }
           }
         });
       } catch (e) {

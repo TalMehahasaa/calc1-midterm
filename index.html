@@ -8,7 +8,7 @@
   <!-- Fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Hebrew:wght@400;500;600&family=Noto+Sans+Mono:wght@400;500&family=Noto+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
 
   <!-- KaTeX -->
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous" />
@@ -16,7 +16,7 @@
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" crossorigin="anonymous"></script>
 
   <!-- Unified Stylesheet -->
-  <link rel="stylesheet" href="css/styles.css?v=18" />
+  <link rel="stylesheet" href="css/styles.css?v=19" />
 </head>
 <body data-module="home" data-mode="mode1">
   <div class="app-shell">
@@ -69,7 +69,7 @@
     <div id="homeView" class="home-view"></div>
 
     <!-- View 2: Unified Module Stage (Shared by Modules A, B, and C) -->
-    <div id="moduleView" class="hidden" style="display:flex; flex-direction:column; gap:0.85rem;">
+    <div id="moduleView" class="hidden module-view-stack">
       <!-- Study Plan Context Bar (shown when launched from Roadmap / Next Action) -->
       <div id="planContextBar" class="plan-context-bar hidden"></div>
 
@@ -279,15 +279,15 @@
   <script defer src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 
   <!-- Core & Data Scripts (Classic defer — works on both file:// and HTTP) -->
-  <script defer src="js/core/icons.js?v=6"></script>
+  <script defer src="js/core/icons.js?v=7"></script>
   <script defer src="js/core/storage.js?v=6"></script>
   <script defer src="js/core/sync.js?v=1"></script>
-  <script defer src="js/core/utils.js?v=5"></script>
+  <script defer src="js/core/utils.js?v=6"></script>
   <script defer src="js/data/data-a.js?v=5"></script>
   <script defer src="js/data/data-b.js?v=4"></script>
   <script defer src="js/data/data-c.js?v=5"></script>
   <script defer src="js/core/study-plan.js?v=2"></script>
-  <script defer src="js/core/deck-engine.js?v=7"></script>
+  <script defer src="js/core/deck-engine.js?v=8"></script>
   <script defer src="js/modules/module-a.js?v=8"></script>
   <script defer src="js/modules/module-b.js?v=7"></script>
   <script defer src="js/modules/module-c.js?v=7"></script>

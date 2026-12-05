@@ -517,9 +517,6 @@
 
     stage.innerHTML = `
       <article class="index-card" id="activeCardEl">
-        <div class="deck-progress-line">
-          <div class="deck-progress-line-fill" style="width: ${deckPct}%;"></div>
-        </div>
         ${returnBannerHTML}
         ${topBannerHTML}
         <div class="card-header">
@@ -536,6 +533,9 @@
             <span class="icon-slot">${window.CalcIcons.svg('star', { size: 15, filled: isFocused })}</span>
             <span class="focus-btn-label">למיקוד</span>
           </button>
+        </div>
+        <div class="deck-progress-line">
+          <div class="deck-progress-line-fill" style="width: ${deckPct}%;"></div>
         </div>
 
         ${bodyHTML}
