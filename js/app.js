@@ -411,6 +411,127 @@
     }
   }
 
+  function refreshCurrentView() {
+    if (currentView === 'home') {
+      renderHomeDashboard();
+    } else {
+      openModule(currentView, {}, false);
+    }
+  }
+
+  function bindSyncUI() {
+    const syncModal = document.getElementById('syncModal');
+    const openBtn = document.getElementById('openSyncBtn');
+    const closeBtn = document.getElementById('closeSyncBtn');
+    const dotEl = document.getElementById('syncStatusDot');
+    const bannerEl = document.getElementById('syncStatusBanner');
+    const connectBox = document.getElementById('syncConnectBox');
+    const connectedBox = document.getElementById('syncConnectedBox');
+    const codeInput = document.getElementById('syncCodeInput');
+    const genBtn = document.getElementById('genSyncCodeBtn');
+    const connectBtn = document.getElementById('connectSyncBtn');
+    const activeCodeEl = document.getElementById('syncActiveCodeText');
+    const copyLinkBtn = document.getElementById('copySyncLinkBtn');
+    const disconnectBtn = document.getElementById('disconnectSyncBtn');
+
+    if (!syncModal || !window.CalcSync) return;
+
+    const renderSyncStatus = (st) => {
+      if (dotEl) {
+        dotEl.className = 'sync-dot';
+        if (st.connected) dotEl.classList.add(`is-${st.state}`);
+      }
+      if (bannerEl) {
+        bannerEl.className = 'sync-status-banner';
+        if (!st.connected) {
+          bannerEl.textContent = 'מצב מקומי בלבד (לא מסונכרן)';
+        } else if (st.state === 'syncing') {
+          bannerEl.textContent = 'מסנכרן מול הענן...';
+          bannerEl.classList.add('is-syncing');
+        } else if (st.state === 'error') {
+          bannerEl.textContent = 'שגיאת חיבור לענן — נשמר מקומית בינתיים';
+          bannerEl.classList.add('is-error');
+        } else {
+          bannerEl.textContent = 'מסונכרן לענן בזמן אמת';
+          bannerEl.classList.add('is-synced');
+        }
+      }
+      if (connectBox && connectedBox) {
+        connectBox.classList.toggle('hidden', st.connected);
+        connectedBox.classList.toggle('hidden', !st.connected);
+      }
+      if (activeCodeEl && st.code) {
+        activeCodeEl.textContent = st.code;
+      }
+    };
+
+    window.CalcSync.onStatusChange(renderSyncStatus);
+    renderSyncStatus(window.CalcSync.getStatus());
+
+    const openSync = () => {
+      renderSyncStatus(window.CalcSync.getStatus());
+      syncModal.classList.add('open');
+    };
+    const closeSync = () => syncModal.classList.remove('open');
+
+    if (openBtn) openBtn.addEventListener('click', openSync);
+    if (closeBtn) closeBtn.addEventListener('click', closeSync);
+    syncModal.addEventListener('click', e => {
+      if (e.target.id === 'syncModal') closeSync();
+    });
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape' && syncModal.classList.contains('open')) closeSync();
+    });
+
+    if (genBtn && codeInput) {
+      genBtn.addEventListener('click', () => {
+        codeInput.value = window.CalcSync.generateCode();
+        codeInput.focus();
+      });
+    }
+
+    const doConnect = async () => {
+      if (!codeInput) return;
+      const res = await window.CalcSync.connect(codeInput.value);
+      if (!res.ok) {
+        if (res.reason === 'invalid') {
+          showToast('יש להזין קוד באורך 3 תווים לפחות (אותיות באנגלית/מספרים)');
+        } else {
+          showToast('לא ניתן להתחבר כרגע לענן, נסה שוב');
+        }
+        return;
+      }
+      showToast(`מחובר ומסונכרן עם הקוד: ${res.code}`);
+    };
+
+    if (connectBtn) connectBtn.addEventListener('click', doConnect);
+    if (codeInput) {
+      codeInput.addEventListener('keydown', e => {
+        if (e.key === 'Enter') doConnect();
+      });
+    }
+
+    if (copyLinkBtn) {
+      copyLinkBtn.addEventListener('click', async () => {
+        const url = window.CalcSync.getShareUrl();
+        if (!url) return;
+        try {
+          await navigator.clipboard.writeText(url);
+          showToast('הקישור המהיר הועתק! פתח אותו באייפד או בטלפון');
+        } catch (e) {
+          prompt('העתק את הקישור המהיר:', url);
+        }
+      });
+    }
+
+    if (disconnectBtn) {
+      disconnectBtn.addEventListener('click', () => {
+        window.CalcSync.disconnect();
+        showToast('הסנכרון נותק במכשיר זה (הנתונים בענן נשמרו)');
+      });
+    }
+  }
+
   function init() {
     // Support ?reset=1 URL param
     const urlParams = new URLSearchParams(window.location.search);
@@ -482,6 +603,12 @@
     // Bind DeckEngine controls once
     window.DeckEngine.bindGlobalControlEvents();
 
+    // Initialize Cloud Sync & bind Sync Modal
+    if (window.CalcSync) {
+      window.CalcSync.init();
+      bindSyncUI();
+    }
+
     // Route initial view from hash
     window.addEventListener('hashchange', routeFromHash);
     routeFromHash();
@@ -499,7 +626,8 @@
   window.CalcApp = {
     openHome,
     openModule,
-    syncUrlHash
+    syncUrlHash,
+    refreshCurrentView
   };
 
   document.addEventListener('DOMContentLoaded', init);

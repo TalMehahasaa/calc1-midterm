@@ -16,7 +16,7 @@
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" crossorigin="anonymous"></script>
 
   <!-- Unified Stylesheet -->
-  <link rel="stylesheet" href="css/styles.css?v=14" />
+  <link rel="stylesheet" href="css/styles.css?v=15" />
 </head>
 <body data-module="home" data-mode="mode1">
   <div class="app-shell">
@@ -47,6 +47,13 @@
           <button type="button" class="util-icon-btn" id="fontIncBtn" title="הגדל גופן" aria-label="הגדל גופן">א+</button>
           <span class="util-divider" aria-hidden="true"></span>
           <button type="button" class="util-icon-btn" id="themeToggleBtn" title="החלף מצב בהיר/כהה" aria-label="עבור למצב כהה"><span class="icon-slot" data-icon="moon" data-icon-size="15"></span></button>
+          <span class="util-divider" aria-hidden="true"></span>
+          <button type="button" class="util-icon-btn sync-util-btn" id="openSyncBtn" title="סנכרון בין מכשירים" aria-label="סנכרון בין מכשירים">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/>
+            </svg>
+            <span class="sync-dot" id="syncStatusDot" aria-hidden="true"></span>
+          </button>
           <span class="util-divider" aria-hidden="true"></span>
           <button type="button" class="util-icon-btn" id="openShortcutsBtn" title="קיצורי מקלדת" aria-label="קיצורי מקלדת">?</button>
         </div>
@@ -220,12 +227,49 @@
     </div>
   </div>
 
+  <!-- Cloud Sync Modal -->
+  <div class="modal-backdrop" id="syncModal" role="dialog" aria-modal="true" aria-labelledby="syncModalTitle">
+    <div class="modal-dialog modal-dialog-sm">
+      <div class="modal-header">
+        <h2 class="modal-title" id="syncModalTitle">סנכרון בין מכשירים</h2>
+        <button type="button" class="icon-btn" id="closeSyncBtn" aria-label="סגור חלון סנכרון"><span class="icon-slot" data-icon="x" data-icon-size="16"></span></button>
+      </div>
+      <div class="sync-modal-body">
+        <p class="sync-desc">הזן קוד סנכרון אישי (ללא התחברות) כדי לשמור ולהמשיך בדיוק מאותו מקום במאק, באייפד ובטלפון.</p>
+        <div class="sync-status-banner" id="syncStatusBanner">מצב מקומי בלבד (לא מסונכרן)</div>
+
+        <div class="sync-form-group" id="syncConnectBox">
+          <label for="syncCodeInput" class="sync-label">קוד סנכרון אישי (לפחות 3 תווים באנגלית/מספרים):</label>
+          <div class="sync-input-row">
+            <input type="text" id="syncCodeInput" class="modal-search-input sync-code-input" placeholder="למשל: tal-calc1" dir="ltr" autocomplete="off" />
+            <button type="button" class="ctrl-btn" id="genSyncCodeBtn" title="צור קוד אקראי">קוד אקראי</button>
+          </div>
+          <button type="button" class="sync-primary-btn" id="connectSyncBtn">התחבר וסנכרן</button>
+        </div>
+
+        <div class="sync-connected-box hidden" id="syncConnectedBox">
+          <div class="sync-active-code-row">
+            <span>קוד פעיל:</span>
+            <code class="sync-code-pill" id="syncActiveCodeText" dir="ltr"></code>
+          </div>
+          <button type="button" class="sync-primary-btn" id="copySyncLinkBtn">העתק קישור מהיר לאייפד / טלפון</button>
+          <button type="button" class="ctrl-btn sync-disconnect-btn" id="disconnectSyncBtn">נתק סנכרון במכשיר זה</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- Unified Toast -->
   <div class="toast" id="toastEl" role="status" aria-live="polite"></div>
 
+  <!-- Firebase Compat SDK (Classic defer — works on HTTP and file://) -->
+  <script defer src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script defer src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+
   <!-- Core & Data Scripts (Classic defer — works on both file:// and HTTP) -->
   <script defer src="js/core/icons.js?v=6"></script>
-  <script defer src="js/core/storage.js?v=5"></script>
+  <script defer src="js/core/storage.js?v=6"></script>
+  <script defer src="js/core/sync.js?v=1"></script>
   <script defer src="js/core/utils.js?v=5"></script>
   <script defer src="js/data/data-a.js?v=5"></script>
   <script defer src="js/data/data-b.js?v=4"></script>
@@ -235,6 +279,6 @@
   <script defer src="js/modules/module-a.js?v=8"></script>
   <script defer src="js/modules/module-b.js?v=7"></script>
   <script defer src="js/modules/module-c.js?v=7"></script>
-  <script defer src="js/app.js?v=10"></script>
+  <script defer src="js/app.js?v=11"></script>
 </body>
 </html>

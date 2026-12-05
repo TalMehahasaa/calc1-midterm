@@ -36,6 +36,7 @@
     setJSON(key, value) {
       try {
         localStorage.setItem(key, JSON.stringify(value));
+        if (window.CalcSync) window.CalcSync.schedulePush();
       } catch (e) { /* ignore quota errors */ }
     },
     getString(key, fallback) {
@@ -49,6 +50,7 @@
     setString(key, value) {
       try {
         localStorage.setItem(key, String(value));
+        if (window.CalcSync) window.CalcSync.schedulePush();
       } catch (e) { /* ignore */ }
     },
     clearAllModules() {
@@ -58,6 +60,7 @@
             localStorage.removeItem(k);
           }
         });
+        if (window.CalcSync) window.CalcSync.schedulePush();
       } catch (e) { /* ignore */ }
     }
   };

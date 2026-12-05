@@ -3406,3 +3406,163 @@ html[data-theme="dark"] .daily-primary-btn {
   .daily-secondary-btn { width: 100%; justify-content: center; }
   .plan-context-bar { padding: 0.45rem 0.65rem; font-size: 0.82rem; }
 }
+
+
+/* =========================================================================
+   Cloud Sync Button & Modal
+   ========================================================================= */
+.sync-util-btn {
+  position: relative;
+}
+
+.sync-dot {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: transparent;
+  transition: background-color 0.2s ease;
+}
+
+.sync-dot.is-synced {
+  background: #10b981;
+  box-shadow: 0 0 0 1.5px var(--surface);
+}
+
+.sync-dot.is-syncing {
+  background: #f59e0b;
+  box-shadow: 0 0 0 1.5px var(--surface);
+}
+
+.sync-dot.is-error {
+  background: #ef4444;
+  box-shadow: 0 0 0 1.5px var(--surface);
+}
+
+.sync-modal-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  padding: 0.2rem 0;
+}
+
+.sync-desc {
+  margin: 0;
+  font-size: 0.88rem;
+  color: var(--ink-secondary);
+  line-height: 1.5;
+}
+
+.sync-status-banner {
+  padding: 0.5rem 0.75rem;
+  border-radius: 8px;
+  font-size: 0.84rem;
+  font-weight: 700;
+  background: var(--surface-subtle);
+  border: 1px solid var(--border-soft);
+  color: var(--ink-secondary);
+}
+
+.sync-status-banner.is-synced {
+  background: rgba(16, 185, 129, 0.1);
+  border-color: rgba(16, 185, 129, 0.35);
+  color: #059669;
+}
+
+html[data-theme="dark"] .sync-status-banner.is-synced {
+  color: #34d399;
+}
+
+.sync-status-banner.is-syncing {
+  background: rgba(245, 158, 11, 0.1);
+  border-color: rgba(245, 158, 11, 0.35);
+  color: #d97706;
+}
+
+.sync-status-banner.is-error {
+  background: rgba(239, 68, 68, 0.1);
+  border-color: rgba(239, 68, 68, 0.35);
+  color: #dc2626;
+}
+
+.sync-form-group,
+.sync-connected-box {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.sync-form-group.hidden,
+.sync-connected-box.hidden {
+  display: none;
+}
+
+.sync-label {
+  font-size: 0.83rem;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.sync-input-row {
+  display: flex;
+  gap: 0.45rem;
+  align-items: center;
+}
+
+.sync-code-input {
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+}
+
+.sync-primary-btn {
+  width: 100%;
+  padding: 0.6rem 0.9rem;
+  border-radius: 9px;
+  border: none;
+  background: var(--accent);
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 0.9rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: opacity 0.15s ease;
+}
+
+.sync-primary-btn:hover {
+  opacity: 0.92;
+}
+
+html[data-theme="dark"] .sync-primary-btn {
+  color: #0b1220;
+}
+
+.sync-active-code-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.5rem 0.75rem;
+  border-radius: 8px;
+  background: var(--surface-subtle);
+  border: 1px solid var(--border-soft);
+  font-size: 0.86rem;
+}
+
+.sync-code-pill {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--accent);
+  background: var(--accent-soft);
+  padding: 0.18rem 0.5rem;
+  border-radius: 6px;
+}
+
+.sync-disconnect-btn {
+  width: 100%;
+  justify-content: center;
+  color: var(--ink-muted);
+}
