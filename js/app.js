@@ -84,54 +84,37 @@
     homeEl.innerHTML = `
       <section class="home-hero">
         <div class="home-hero-top">
-          <div>
-            <h1 class="home-hero-title">חדו״א 1ת (104012) — הכנה לבוחן אמצע</h1>
+          <h1 class="home-hero-title">חדו״א 1ת — הכנה לבוחן אמצע</h1>
+          <div class="home-hero-meta">
+            <span class="readiness-count">${totalMastered}/${totalItems} נשלטו</span>
+            <span class="readiness-pct">${overallPct}%</span>
           </div>
-          <span class="readiness-pct">${overallPct}%</span>
         </div>
-
-        <div class="readiness-bar-wrap">
-          <div class="readiness-track">
-            <div class="readiness-fill" style="width: ${overallPct}%;"></div>
-          </div>
-          <div class="readiness-summary-row">
-            <span><strong>${totalMastered}</strong>/${totalItems} נשלטו</span>
-            <span class="summary-dot" aria-hidden="true">•</span>
-            <span class="amber-txt"><strong>${totalReview}</strong> לחיזוק</span>
-            <span class="summary-dot" aria-hidden="true">•</span>
-            <span class="crimson-txt"><strong>${totalFocused}</strong> ★ למיקוד</span>
-            <span class="summary-dot" aria-hidden="true">•</span>
-            <span class="accent-txt"><strong>${totalWeaknesses}</strong> נק׳ תורפה</span>
-          </div>
+        <div class="readiness-track">
+          <div class="readiness-fill" style="width: ${overallPct}%;"></div>
         </div>
       </section>
 
-      <!-- Daily Study Hub: 2 Distinct Tracks -->
+      <!-- Daily Study Hub: 2 Focused Tracks -->
       <section class="daily-hub" aria-label="תוכנית היום">
         <!-- Track 1: Daily Theorem & Tool Recall (SRS) -->
         <article class="daily-card daily-srs-card">
           <div class="daily-card-head">
             <div class="daily-card-kicker">
               ${window.CalcIcons.svg('repeat', { size: 15 })}
-              <span>חלק 1 • שינון יומי</span>
+              <span>1 · שינון יומי</span>
             </div>
             <span class="daily-card-badge ${srs.reviewedToday > 0 ? 'is-active' : ''}">${srsBadge}</span>
           </div>
-          <h2 class="daily-card-title">שינון משפטים וכלים</h2>
-          <p class="daily-card-desc">עבור בכל יום על משפטים והגדרות ובדוק כמה אתה זוכר בלי להציץ. מה שלא זכרת חוזר מיד לחיזוק.</p>
 
-          <div class="daily-metrics-row">
-            <div class="daily-metric-box">
-              <span class="daily-metric-val">${srs.reviewedToday}</span>
-              <span class="daily-metric-lbl">נבדקו היום</span>
-            </div>
-            <div class="daily-metric-box">
-              <span class="daily-metric-val">${srs.recallPct !== null ? `${srs.recallPct}%` : '—'}</span>
-              <span class="daily-metric-lbl">זכרת היום</span>
-            </div>
-            <div class="daily-metric-box">
-              <span class="daily-metric-val">${srs.strongCount}/${srs.totalModA}</span>
-              <span class="daily-metric-lbl">שמורים בזיכרון</span>
+          <div class="daily-card-body">
+            <h2 class="daily-card-title">משפטים והגדרות</h2>
+            <p class="daily-card-desc">שליפה יומית מהזיכרון. מה שלא זכרת חוזר לחיזוק.</p>
+            <div class="daily-inline-stats">
+              <span><strong>${srs.reviewedToday}</strong> נבדקו היום</span>
+              <span class="summary-dot" aria-hidden="true">·</span>
+              <span><strong>${srs.strongCount}/${srs.totalModA}</strong> בזיכרון</span>
+              ${srs.recallPct !== null ? `<span class="summary-dot" aria-hidden="true">·</span><span><strong>${srs.recallPct}%</strong> זכירה</span>` : ''}
             </div>
           </div>
 
@@ -151,27 +134,24 @@
           <div class="daily-card-head">
             <div class="daily-card-kicker">
               ${window.CalcIcons.svg('target', { size: 15 })}
-              <span>חלק 2 • תרגול עיוור</span>
+              <span>2 · תרגול עיוור</span>
             </div>
             <div class="preset-switcher" role="group" aria-label="גודל הסט היומי">
               ${presetButtonsHtml}
             </div>
           </div>
-          <h2 class="daily-card-title">הסט היומי שלך (ללא הגבלת נושאים)</h2>
-          <p class="daily-card-desc">שאלות ממבחני עבר במצב עיוור מלא, בקצב שלך וללא הגבלת זמן. ההתקדמות נשמרת לאורך היום.</p>
 
-          <div class="daily-set-progress">
-            <div class="daily-set-progress-top">
-              <span>התקדמות בסט: <strong>${dailySet.done}/${dailySet.total}</strong>${dailySet.done > 0 ? ` (${dailySet.solved} פתרת לבד)` : ''}</span>
-              ${dailySet.setsCompletedToday > 0 ? `<span class="daily-sets-done-tag">הושלמו היום: ${dailySet.setsCompletedToday}</span>` : ''}
+          <div class="daily-card-body">
+            <div class="daily-set-title-row">
+              <h2 class="daily-card-title">הסט היומי שלך</h2>
+              <span class="daily-set-counter">${dailySet.done}/${dailySet.total}</span>
             </div>
             <div class="daily-set-bar">
               <div class="daily-set-fill" style="width:${dailySet.pct}%;"></div>
             </div>
-          </div>
-
-          <div class="daily-set-list">
-            ${setRowsHtml}
+            <div class="daily-set-list">
+              ${setRowsHtml}
+            </div>
           </div>
 
           <div class="daily-card-actions">
@@ -189,93 +169,15 @@
         </article>
       </section>
 
-      <!-- Existing Free-Access Modules -->
-      <section class="free-access-section" aria-label="גישה חופשית לפי מודול">
-        <div class="section-heading-row">
-          <h2 class="section-heading">גישה חופשית לפי מודול</h2>
-          <span class="section-heading-meta">תרגול חופשי מכל המאגר</span>
+      <!-- Quiet Free-Access Bar -->
+      <section class="home-quick-bar" aria-label="גישה חופשית">
+        <span class="home-quick-label">גישה חופשית</span>
+        <div class="home-quick-links">
+          <button type="button" class="ctrl-btn" data-open-mod="modA" data-open-mode="mode1">משפטים וכלים (${statsA.mastered}/${statsA.total})</button>
+          <button type="button" class="ctrl-btn" data-open-mod="modB" data-open-mode="mode1">שאלות פתוחות (${statsB.mastered}/${statsB.total})</button>
+          <button type="button" class="ctrl-btn" data-open-mod="modC" data-open-mode="mode1">אמריקאיות והפרכות (${statsC.mastered}/${statsC.total})</button>
+          <button type="button" class="ctrl-btn" id="homeOpenBankBtn">דוגמאות נגדיות</button>
         </div>
-
-        <div class="modules-grid">
-          <!-- Module A Card -->
-          <article class="module-card">
-            <div class="module-card-head">
-              <div class="module-card-title-group">
-                <div class="module-card-kicker">
-                  ${window.CalcIcons.svg('bookOpen', { size: 14 })}
-                  <span>בסיס תיאורטי</span>
-                </div>
-                <h3 class="module-card-title">משפטים וכלים</h3>
-                <p class="module-card-desc">שליפת ניסוחים פורמליים, תנאי סף וארגז כלים לפי מטרה.</p>
-              </div>
-              <span class="module-weight-pill">${statsA.mastered}/${statsA.total} (${statsA.pct}%)</span>
-            </div>
-            <div class="module-card-actions">
-              <button type="button" class="module-mode-btn" data-open-mod="modA" data-open-mode="mode1">
-                <span>שליפת משפטים והגדרות</span>
-                <span class="module-mode-meta">${statsA.m1.mastered}/${statsA.m1.total}</span>
-              </button>
-              <button type="button" class="module-mode-btn mode2-btn" data-open-mod="modA" data-open-mode="mode2">
-                <span>ארגז הכלים לפי מטרה</span>
-                <span class="module-mode-meta">${statsA.m2.mastered}/${statsA.m2.total}</span>
-              </button>
-            </div>
-          </article>
-
-          <!-- Module B Card -->
-          <article class="module-card">
-            <div class="module-card-head">
-              <div class="module-card-title-group">
-                <div class="module-card-kicker">
-                  ${window.CalcIcons.svg('fileText', { size: 14 })}
-                  <span>חלק פתוח • 52 נק׳</span>
-                </div>
-                <h3 class="module-card-title">שאלות פתוחות וציד באגים</h3>
-                <p class="module-card-desc">שאלות ממבחני עבר עם חשיפה מדורגת ואיתור טעויות בהוכחות.</p>
-              </div>
-              <span class="module-weight-pill">${statsB.mastered}/${statsB.total} (${statsB.pct}%)</span>
-            </div>
-            <div class="module-card-actions">
-              <button type="button" class="module-mode-btn" data-open-mod="modB" data-open-mode="mode1">
-                <span>שאלות פתוחות ממבחני עבר</span>
-                <span class="module-mode-meta">${statsB.m1.mastered}/${statsB.m1.total}</span>
-              </button>
-              <button type="button" class="module-mode-btn mode2-btn" data-open-mod="modB" data-open-mode="mode2">
-                <span>ציד באגים בהוכחות</span>
-                <span class="module-mode-meta">${statsB.m2.mastered}/${statsB.m2.total}</span>
-              </button>
-            </div>
-          </article>
-
-          <!-- Module C Card -->
-          <article class="module-card">
-            <div class="module-card-head">
-              <div class="module-card-title-group">
-                <div class="module-card-kicker">
-                  ${window.CalcIcons.svg('listChecks', { size: 14 })}
-                  <span>חלק סגור • 48 נק׳</span>
-                </div>
-                <h3 class="module-card-title">שאלות אמריקאיות והפרכות</h3>
-                <p class="module-card-desc">זיהוי טענות אמת מול מלכודות, סימולטור אמריקאי ופסילת מסיחים.</p>
-              </div>
-              <span class="module-weight-pill">${statsC.mastered}/${statsC.total} (${statsC.pct}%)</span>
-            </div>
-            <div class="module-card-actions">
-              <button type="button" class="module-mode-btn" data-open-mod="modC" data-open-mode="mode1">
-                <span>נכון או מלכודת?</span>
-                <span class="module-mode-meta">${statsC.m1.mastered}/${statsC.m1.total}</span>
-              </button>
-              <button type="button" class="module-mode-btn mode2-btn" data-open-mod="modC" data-open-mode="mode2">
-                <span>סימולטור אמריקאי</span>
-                <span class="module-mode-meta">${statsC.m2.mastered}/${statsC.m2.total}</span>
-              </button>
-            </div>
-          </article>
-        </div>
-      </section>
-
-      <section class="home-quick-tools">
-        <button type="button" class="ctrl-btn" id="homeOpenBankBtn">בנק 8 הדוגמאות הנגדיות הקטלניות</button>
       </section>
     `;
 
