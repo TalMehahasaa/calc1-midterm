@@ -1,13 +1,287 @@
 // =========================================================================
 // Module A Descriptor: Theorems & Definitions (36) + Toolbox by Goal (12) + Killer Counterexamples (8)
+// Supports: Dual/Mirror Pairs with independent checkboxes, 100% Local Progressive Recall, 1-to-1 Counterexamples
 // =========================================================================
 (function () {
   'use strict';
 
   const { STORAGE_KEYS, StorageAdapter } = window.CalcStorage;
+  const { showToast } = window.CalcUtils;
 
   function getData() {
     return window.CalcData.modA;
+  }
+
+  // Flatten card.items into checkable units (normal item = 1 unit, dual mirror item = 2 independent units)
+  function getCheckableUnits(card) {
+    const units = [];
+    let idx = 0;
+    (card.items || []).forEach((item, itemIdx) => {
+      if (item.dual) {
+        units.push({
+          unitIdx: idx++,
+          itemIdx,
+          side: 'right',
+          data: item.right
+        });
+        units.push({
+          unitIdx: idx++,
+          itemIdx,
+          side: 'left',
+          data: item.left
+        });
+      } else {
+        units.push({
+          unitIdx: idx++,
+          itemIdx,
+          side: null,
+          data: item
+        });
+      }
+    });
+    return units;
+  }
+
+  function renderUnitInner(u) {
+    const labelHTML = u.label ? `<span class="stmt-label">${u.label}</span>` : '';
+    const textHTML = u.text ? `<div class="stmt-text">${u.text}</div>` : '';
+    const eqHTML = u.eq ? `<div class="stmt-eq" dir="ltr">$$${u.eq}$$</div>` : '';
+    const noteHTML = u.note ? `<div class="stmt-note">${u.note}</div>` : '';
+    return `${labelHTML}${textHTML}${eqHTML}${noteHTML}`;
+  }
+
+  function renderUserNotesStrip(st) {
+    const unmatched = (st.extra.userRecallLog || []).filter(e => !e.matched);
+    if (unmatched.length === 0) return '';
+    const pills = unmatched.map(e => `<span class="recall-note-pill">${escapeHtml(e.text)}</span>`).join('');
+    return `
+      <div class="recall-selfcheck-strip">
+        <span class="recall-selfcheck-label">מה שכתבת (להשוואה וסימון עצמי ✓):</span>
+        <div class="recall-selfcheck-pills">${pills}</div>
+      </div>
+    `;
+  }
+
+  function escapeHtml(str) {
+    return String(str || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function getRecallSlotsForCard(card, mode) {
+    if (mode === 'mode1') {
+      return getCheckableUnits(card).map(u => ({
+        id: u.unitIdx,
+        label: u.data.label || '',
+        text: u.data.text || '',
+        eq: u.data.eq || '',
+        keywords: u.data.keywords || []
+      }));
+    }
+    if (mode === 'mode2') {
+      return (card.tools || []).map((t, idx) => ({
+        id: idx,
+        label: t.name || '',
+        text: `${t.formula || ''} ${t.when || ''}`,
+        keywords: t.keywords || []
+      }));
+    }
+    // mode3
+    return [{
+      id: 0,
+      label: card.title || '',
+      text: (card.formulas || []).map(f => typeof f === 'string' ? f : `${f.expr} ${f.label || ''}`).join(' '),
+      keywords: card.recallKeys || []
+    }];
+  }
+
+  function renderRecallPanel(card, st) {
+    if (st.extra.revealed || !window.CalcRecallMatcher) return '';
+
+    let heading = '';
+    let placeholder = '';
+    let progressText = '';
+    let unlockedHTML = '';
+    let lockedCount = 0;
+
+    if (st.mode === 'mode1') {
+      const units = getCheckableUnits(card);
+      const total = units.length;
+      const unlockedSet = st.extra.unlockedUnits;
+      const unlocked = unlockedSet.size;
+      lockedCount = Math.max(0, total - unlocked);
+      heading = 'שליפה אקטיבית (אופציונלי)';
+      placeholder = total > 1
+        ? 'הקלד שם תנאי, תכונה או מילת מפתח ולחץ Enter (אפשר כמה בפסיקים)...'
+        : 'הקלד רעיון מרכזי או נוסחה ולחץ Enter...';
+      progressText = `נפתחו ${unlocked} מתוך ${total}`;
+
+      if (unlocked > 0) {
+        unlockedHTML = `
+          <div class="recall-unlocked-list">
+            ${units.filter(u => unlockedSet.has(u.unitIdx)).map(u => `
+              <div class="stmt-row selectable checked recall-unlocked-item">
+                <span class="stmt-check" aria-hidden="true">✓</span>
+                <div class="stmt-row-body">${renderUnitInner(u.data)}</div>
+              </div>
+            `).join('')}
+          </div>
+        `;
+      }
+    } else if (st.mode === 'mode2') {
+      const total = (card.tools || []).length;
+      const unlocked = st.extra.recalledTools.size;
+      lockedCount = Math.max(0, total - unlocked);
+      heading = 'שלוף כלים מהזיכרון';
+      placeholder = 'הקלד שם כלי / משפט (למשל: קושי, סנדוויץ׳, מונוטונית) ולחץ Enter...';
+      progressText = `נשלפו ${unlocked} מתוך ${total} כלים`;
+
+      if (unlocked > 0) {
+        unlockedHTML = `
+          <div class="recall-unlocked-list">
+            ${card.tools.map((tool, idx) => {
+              if (!st.extra.recalledTools.has(idx)) return '';
+              return `
+                <div class="tool-row checked recall-unlocked-item" aria-label="כלי שנשלף">
+                  <span class="tool-checkbox" aria-hidden="true">✓</span>
+                  <div class="tool-content">
+                    <div class="tool-name">${tool.name}</div>
+                    <div class="tool-formula">${tool.formula}</div>
+                    <div class="tool-when">${tool.when}</div>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        `;
+      }
+    } else {
+      heading = 'שלוף את הדוגמה הנגדית';
+      placeholder = 'הקלד נוסחה או רעיון (למשל: (-1)^n, 1/n, 1+1/n, קטע פתוח)...';
+      progressText = 'ממתין לדוגמה';
+      lockedCount = 1;
+    }
+
+    const feedbackHTML = (() => {
+      const fb = st.extra.lastFeedback;
+      if (!fb) return '';
+      if (fb.type === 'matched') {
+        return `<div class="recall-feedback is-matched">${fb.text}</div>`;
+      }
+      if (fb.type === 'already') {
+        return `<div class="recall-feedback is-already">${fb.text}</div>`;
+      }
+      if (fb.type === 'unmatched') {
+        return `
+          <div class="recall-feedback is-unmatched">
+            <span>${fb.text}</span>
+            <button type="button" class="recall-selfcheck-btn" id="recallRevealSelfCheckBtn">הצג תשובה וסמן ✓ שידעת</button>
+          </div>
+        `;
+      }
+      return '';
+    })();
+
+    return `
+      <div class="recall-box">
+        <div class="recall-box-head">
+          <span class="recall-box-title">${heading}</span>
+          <span class="recall-box-progress">${progressText}</span>
+        </div>
+        <form class="recall-form" id="recallForm" autocomplete="off">
+          <input
+            type="text"
+            id="recallInput"
+            class="recall-input"
+            placeholder="${placeholder}"
+            value=""
+            aria-label="${heading}"
+          />
+          <button type="submit" class="recall-submit-btn" id="recallSubmitBtn">בדוק</button>
+        </form>
+        ${feedbackHTML}
+        ${unlockedHTML}
+      </div>
+    `;
+  }
+
+  function handleRecallSubmit(rawInput, card, st) {
+    const trimmed = String(rawInput || '').trim();
+    if (!trimmed || !window.CalcRecallMatcher) return;
+
+    const slots = getRecallSlotsForCard(card, st.mode);
+    const alreadySet = st.mode === 'mode1'
+      ? st.extra.unlockedUnits
+      : st.mode === 'mode2'
+        ? st.extra.recalledTools
+        : (st.extra.unlockedCounterexample ? new Set([0]) : new Set());
+
+    const result = window.CalcRecallMatcher.matchRecallInput(trimmed, slots, alreadySet);
+
+    if (result.matchedIds.length > 0) {
+      st.extra.userRecallLog.push({ text: trimmed, matched: true });
+
+      if (st.mode === 'mode1') {
+        const subSet = new Set(st.subMasteryMap[card.id] || []);
+        result.matchedIds.forEach(id => {
+          st.extra.unlockedUnits.add(id);
+          subSet.add(id);
+        });
+        st.subMasteryMap[card.id] = Array.from(subSet).sort((a, b) => a - b);
+        StorageAdapter.setJSON(STORAGE_KEYS.modA.SUBMASTERY, st.subMasteryMap);
+
+        const total = slots.length;
+        if (st.extra.unlockedUnits.size >= total) {
+          st.extra.revealed = true;
+          st.extra.lastFeedback = null;
+          showToast('מעולה! שלפת את כל הסעיפים לבד ✓');
+        } else {
+          const count = result.matchedIds.length;
+          st.extra.lastFeedback = {
+            type: 'matched',
+            text: count === 1 ? 'בול! נפתח סעיף חדש וסומן ✓' : `בול! נפתחו ${count} סעיפים חדשים וסומנו ✓`
+          };
+        }
+      } else if (st.mode === 'mode2') {
+        result.matchedIds.forEach(id => st.extra.recalledTools.add(id));
+        const total = slots.length;
+        if (st.extra.recalledTools.size >= total) {
+          st.extra.revealed = true;
+          st.extra.lastFeedback = null;
+          showToast('אלוף! שלפת את כל הכלים לבד ✓');
+        } else {
+          const count = result.matchedIds.length;
+          st.extra.lastFeedback = {
+            type: 'matched',
+            text: count === 1 ? 'בול! נפתח כלי חדש וסומן ✓' : `בול! נפתחו ${count} כלים חדשים וסומנו ✓`
+          };
+        }
+      } else {
+        st.extra.unlockedCounterexample = true;
+        st.extra.revealed = true;
+        st.extra.lastFeedback = null;
+        showToast('בול! זיהית את הדוגמה הנגדית לבד ✓');
+      }
+    } else if (result.alreadyMatchedIds.length > 0) {
+      st.extra.lastFeedback = {
+        type: 'already',
+        text: 'כבר פתחת את זה! נסה לשלוף עוד פריט או לחץ "הצג תשובה".'
+      };
+    } else {
+      st.extra.userRecallLog.push({ text: trimmed, matched: false });
+      st.extra.lastFeedback = {
+        type: 'unmatched',
+        text: 'הניסוח לא זוהה אוטומטית במילות המפתח — שמרנו מה שכתבת:'
+      };
+    }
+
+    window.DeckEngine.renderCard();
+    if (!st.extra.revealed) {
+      const inp = document.getElementById('recallInput');
+      if (inp) inp.focus();
+    }
   }
 
   const ModuleA = {
@@ -83,7 +357,12 @@
       return {
         revealed: false,
         hintLevel: 0,
-        recalledTools: new Set()
+        recalledTools: new Set(),
+        unlockedUnits: new Set(),
+        unlockedCounterexample: false,
+        userRecallLog: [],
+        lastFeedback: null,
+        dualSides: {}
       };
     },
 
@@ -91,6 +370,11 @@
       st.extra.revealed = false;
       st.extra.hintLevel = 0;
       st.extra.recalledTools = new Set();
+      st.extra.unlockedUnits = new Set();
+      st.extra.unlockedCounterexample = false;
+      st.extra.userRecallLog = [];
+      st.extra.lastFeedback = null;
+      st.extra.dualSides = {};
     },
 
     isRevealed(card, st) {
@@ -114,20 +398,29 @@
           reviewExtra: count > 0 && count < total ? 'recommended' : ''
         };
       }
-      if (st.mode === 'mode1' && st.extra.revealed && (card.items || []).length > 1) {
-        const total = card.items.length;
-        const count = (st.subMasteryMap[card.id] || []).length;
-        return {
-          masteredExtra: count === total ? 'recommended' : '',
-          reviewExtra: count > 0 && count < total ? 'recommended' : ''
-        };
+      if (st.mode === 'mode1' && st.extra.revealed) {
+        const total = getCheckableUnits(card).length;
+        if (total > 1) {
+          const validSet = new Set((st.subMasteryMap[card.id] || []).filter(i => i >= 0 && i < total));
+          const count = validSet.size;
+          return {
+            masteredExtra: count === total ? 'recommended' : '',
+            reviewExtra: count > 0 && count < total ? 'recommended' : ''
+          };
+        }
+      }
+      if (st.mode === 'mode3' && st.extra.revealed && st.extra.unlockedCounterexample) {
+        return { masteredExtra: 'recommended', reviewExtra: '' };
       }
       return {};
     },
 
     onAfterRate(card, status, st) {
-      if (status === 'mastered' && st.mode === 'mode1' && (card.items || []).length > 1) {
-        st.subMasteryMap[card.id] = card.items.map((_, i) => i);
+      if (status === 'mastered' && st.mode === 'mode1') {
+        const units = getCheckableUnits(card);
+        if (units.length > 1) {
+          st.subMasteryMap[card.id] = units.map(u => u.unitIdx);
+        }
       }
     },
 
@@ -168,7 +461,7 @@
       let promptSub = '';
 
       if (st.mode === 'mode1') {
-        promptKicker = 'נסח בראש (או על דף) את המשפט / ההגדרה ואת תנאי הסף:';
+        promptKicker = 'נסח בראש (או הקלד למטה) את המשפט / ההגדרה ואת תנאי הסף:';
         promptTitle = card.title;
       } else if (st.mode === 'mode2') {
         promptKicker = 'שליפה הפוכה — שלוף מהזיכרון את כל הכלים והמשפטים שמשיגים מטרה זו:';
@@ -177,10 +470,13 @@
       } else {
         promptKicker = 'שליפת דוגמה נגדית — שלוף את הסדרה או הקבוצה שמפילה את הטענות הבאות:';
         promptTitle = 'איזו דוגמה נגדית קטלנית מפריכה את הטענות הבאות?';
+        const claimsList = card.refutations
+          ? card.refutations.map(r => r.claim)
+          : (card.claims || []);
         promptSub = `
-          <ul class="ce-claims-list">
-            ${(card.claims || []).map(cl => `<li>${cl}</li>`).join('')}
-          </ul>
+          <ol class="ce-claims-list">
+            ${claimsList.map(cl => `<li>${cl}</li>`).join('')}
+          </ol>
         `;
       }
 
@@ -221,24 +517,55 @@
         }
       }
 
+      const recallPanelHTML = renderRecallPanel(card, st);
+
       let answerHTML = '';
-      const mode1Multi = st.mode === 'mode1' && (card.items || []).length > 1;
-      const cardSubSet = new Set(st.subMasteryMap[card.id] || []);
+      const mode1Units = st.mode === 'mode1' ? getCheckableUnits(card) : [];
+      const mode1Multi = st.mode === 'mode1' && mode1Units.length > 1;
+      const totalSubs = mode1Units.length;
+      const cardSubSet = new Set((st.subMasteryMap[card.id] || []).filter(i => i >= 0 && i < totalSubs));
 
       if (st.extra.revealed) {
+        const selfCheckNotesHTML = renderUserNotesStrip(st);
+
         if (st.mode === 'mode1') {
-          const itemsHTML = (card.items || []).map((item, idx) => {
-            const eqHTML = item.eq
-              ? `<div class="stmt-eq" dir="ltr">$$${item.eq}$$</div>`
-              : '';
-            const noteHTML = item.note ? `<div class="stmt-note">${item.note}</div>` : '';
+          let runningUnitIdx = 0;
+          const itemsHTML = (card.items || []).map((item, itemIdx) => {
+            if (item.dual) {
+              const rIdx = runningUnitIdx++;
+              const lIdx = runningUnitIdx++;
+              const rChecked = cardSubSet.has(rIdx);
+              const lChecked = cardSubSet.has(lIdx);
+              const activeSide = (st.extra.dualSides && st.extra.dualSides[itemIdx]) || 'right';
+              const activeData = activeSide === 'left' ? item.left : item.right;
+              const otherData = activeSide === 'left' ? item.right : item.left;
+              const bothChecked = rChecked && lChecked;
 
-            const innerBody = `
-              ${item.label ? `<span class="stmt-label">${item.label}</span>` : ''}
-              ${eqHTML}
-              ${noteHTML}
-            `;
+              return `
+                <div class="stmt-row stmt-dual-card ${bothChecked ? 'checked' : ''}" data-dual-item="${itemIdx}">
+                  <div class="stmt-dual-bar">
+                    <button type="button" class="dual-flip-btn" data-flip-item="${itemIdx}" title="החלף בין שתי הגרסאות">
+                      <span class="dual-flip-icon" aria-hidden="true">⇄</span>
+                      <span>החלף ל: ${otherData.label}</span>
+                    </button>
+                    <div class="dual-checks-group" role="group" aria-label="סימון שליטה בשתי הגרסאות">
+                      <button type="button" class="dual-check-pill ${rChecked ? 'checked' : ''}" data-sub-idx="${rIdx}" role="checkbox" aria-checked="${rChecked}">
+                        <span class="stmt-check" aria-hidden="true">${rChecked ? '✓' : ''}</span>
+                        <span class="dual-check-label">${item.right.label}</span>
+                      </button>
+                      <button type="button" class="dual-check-pill ${lChecked ? 'checked' : ''}" data-sub-idx="${lIdx}" role="checkbox" aria-checked="${lChecked}">
+                        <span class="stmt-check" aria-hidden="true">${lChecked ? '✓' : ''}</span>
+                        <span class="dual-check-label">${item.left.label}</span>
+                      </button>
+                    </div>
+                  </div>
+                  <div class="stmt-row-body dual-active-body">${renderUnitInner(activeData)}</div>
+                </div>
+              `;
+            }
 
+            const idx = runningUnitIdx++;
+            const innerBody = renderUnitInner(item);
             if (mode1Multi) {
               const checked = cardSubSet.has(idx);
               return `
@@ -251,7 +578,6 @@
             return `<div class="stmt-row">${innerBody}</div>`;
           }).join('');
 
-          const totalSubs = (card.items || []).length;
           const masteredSubs = cardSubSet.size;
           const allSubsMastered = mode1Multi && masteredSubs === totalSubs;
 
@@ -259,7 +585,7 @@
             ? `
               <div class="submastery-bar">
                 <div class="recall-header-left">
-                  <div class="answer-section-label" style="margin:0;">סמן סעיפים שאתה שולט בהם:</div>
+                  <div class="answer-section-label" style="margin:0;">סמן סעיפים שאתה שולט בהם (כל גרסה בנפרד):</div>
                   <span class="recall-counter ${allSubsMastered ? 'all-recalled' : ''}" id="subMasteryCounter">
                     ${masteredSubs} מתוך ${totalSubs} סעיפים
                   </span>
@@ -284,6 +610,7 @@
 
           answerHTML = `
             <div class="answer-sheet">
+              ${selfCheckNotesHTML}
               <div>
                 ${subMasteryHeaderHTML}
                 <div class="formula-box">
@@ -315,6 +642,7 @@
 
           answerHTML = `
             <div class="answer-sheet">
+              ${selfCheckNotesHTML}
               <div class="recall-header">
                 <div class="recall-header-left">
                   <div class="answer-section-label" style="margin:0;">סמן כל כלי שזכרת לבד:</div>
@@ -334,19 +662,49 @@
             </div>
           `;
         } else {
+          const formulasHTML = (card.formulas || []).map(f => {
+            if (typeof f === 'string') return `<div class="bank-formula-box">${f}</div>`;
+            return `
+              <div class="bank-formula-box has-label">
+                ${f.label ? `<span class="bank-formula-label">${f.label}</span>` : ''}
+                <span class="bank-formula-expr">${f.expr}</span>
+              </div>
+            `;
+          }).join('');
+
+          const refutationsHTML = card.refutations
+            ? `
+              <div class="ce-refutations-list">
+                ${card.refutations.map((r, i) => `
+                  <div class="ce-refutation-item">
+                    <div class="ce-ref-claim"><span class="ce-ref-num">${i + 1}</span><span>${r.claim}</span></div>
+                    <div class="ce-ref-example"><span class="ce-ref-tag">דוגמה</span><span>${r.example}</span></div>
+                    <div class="ce-ref-why"><span class="ce-ref-tag is-why">למה נופל</span><span>${r.why}</span></div>
+                  </div>
+                `).join('')}
+              </div>
+            `
+            : `
+              <ul class="bank-kills-list">
+                ${(card.kills || []).map(k => `<li>${k}</li>`).join('')}
+              </ul>
+            `;
+
+          const unlockedBannerHTML = st.extra.unlockedCounterexample
+            ? `<div class="recall-ce-win">בול! שלפת את הדוגמה הנגדית לבד ✓</div>`
+            : '';
+
           answerHTML = `
             <div class="answer-sheet">
+              ${unlockedBannerHTML}
+              ${selfCheckNotesHTML}
               <div>
                 <div class="answer-section-label">הדוגמה הנגדית הקטלנית — ${card.title}</div>
-                <div class="bank-formulas">
-                  ${(card.formulas || []).map(f => `<div class="bank-formula-box">${f}</div>`).join('')}
-                </div>
+                <div class="bank-formulas">${formulasHTML}</div>
               </div>
               <div class="notes-card">
-                <div class="bank-kills-label" style="margin-top:0;">כל מה שהיא מפילה בבוחן:</div>
-                <ul class="bank-kills-list">
-                  ${(card.kills || []).map(k => `<li>${k}</li>`).join('')}
-                </ul>
+                <div class="bank-kills-label" style="margin-top:0;">איך כל טענה נופלת בבוחן (1 ל-1):</div>
+                ${refutationsHTML}
               </div>
             </div>
           `;
@@ -369,6 +727,7 @@
           ${promptSub}
           ${hintHTML}
         </div>
+        ${recallPanelHTML}
         ${revealBtnHTML}
         ${answerHTML}
       `;
@@ -391,11 +750,31 @@
         });
       }
 
-      const mode1Multi = st.mode === 'mode1' && (card.items || []).length > 1;
+      // Progressive local recall form
+      const recallForm = document.getElementById('recallForm');
+      const recallInput = document.getElementById('recallInput');
+      if (recallForm && recallInput) {
+        recallForm.addEventListener('submit', e => {
+          e.preventDefault();
+          handleRecallSubmit(recallInput.value, card, st);
+        });
+      }
+
+      const selfCheckRevealBtn = document.getElementById('recallRevealSelfCheckBtn');
+      if (selfCheckRevealBtn) {
+        selfCheckRevealBtn.addEventListener('click', () => {
+          st.extra.revealed = true;
+          window.DeckEngine.renderCard();
+        });
+      }
+
+      const mode1Units = st.mode === 'mode1' ? getCheckableUnits(card) : [];
+      const mode1Multi = st.mode === 'mode1' && mode1Units.length > 1;
       if (mode1Multi && st.extra.revealed) {
+        const total = mode1Units.length;
         const updateSubUI = () => {
-          const total = card.items.length;
-          const count = (st.subMasteryMap[card.id] || []).length;
+          const valid = (st.subMasteryMap[card.id] || []).filter(i => i >= 0 && i < total);
+          const count = valid.length;
           const allDone = count === total;
           const counter = document.getElementById('subMasteryCounter');
           if (counter) {
@@ -411,26 +790,68 @@
           window.DeckEngine.renderMobileStickyBar();
         };
 
-        const toggleSub = (row) => {
-          const idx = Number(row.getAttribute('data-sub-idx'));
-          const set = new Set(st.subMasteryMap[card.id] || []);
+        const toggleSub = (el) => {
+          const idx = Number(el.getAttribute('data-sub-idx'));
+          const set = new Set((st.subMasteryMap[card.id] || []).filter(i => i >= 0 && i < total));
           if (set.has(idx)) set.delete(idx);
           else set.add(idx);
           st.subMasteryMap[card.id] = Array.from(set).sort((a, b) => a - b);
           StorageAdapter.setJSON(STORAGE_KEYS.modA.SUBMASTERY, st.subMasteryMap);
           const checked = set.has(idx);
-          row.classList.toggle('checked', checked);
-          row.setAttribute('aria-checked', String(checked));
-          row.querySelector('.stmt-check').textContent = checked ? '✓' : '';
+          el.classList.toggle('checked', checked);
+          el.setAttribute('aria-checked', String(checked));
+          const chk = el.querySelector('.stmt-check');
+          if (chk) chk.textContent = checked ? '✓' : '';
+
+          // If inside a dual card, update its outer .stmt-dual-card.checked state when both halves are checked
+          const dualCard = el.closest('.stmt-dual-card');
+          if (dualCard) {
+            const pills = dualCard.querySelectorAll('.dual-check-pill');
+            const allPillsChecked = pills.length > 0 && Array.from(pills).every(p => p.classList.contains('checked'));
+            dualCard.classList.toggle('checked', allPillsChecked);
+          }
+
           updateSubUI();
         };
 
-        stage.querySelectorAll('.stmt-row.selectable').forEach(row => {
-          row.addEventListener('click', () => toggleSub(row));
-          row.addEventListener('keydown', e => {
-            if (e.key === 'Enter' || e.key === ' ') {
-              e.preventDefault();
-              toggleSub(row);
+        stage.querySelectorAll('.stmt-row.selectable[data-sub-idx], .dual-check-pill[data-sub-idx]').forEach(el => {
+          el.addEventListener('click', () => {
+            // Avoid toggling checkbox if the user is highlighting text to ask AI
+            const sel = window.getSelection ? window.getSelection().toString().trim() : '';
+            if (sel.length >= 2) return;
+            toggleSub(el);
+          });
+          if (el.classList.contains('stmt-row')) {
+            el.addEventListener('keydown', e => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                toggleSub(el);
+              }
+            });
+          }
+        });
+
+        stage.querySelectorAll('.dual-flip-btn[data-flip-item]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const itemIdx = Number(btn.getAttribute('data-flip-item'));
+            const item = card.items && card.items[itemIdx];
+            if (!item || !item.dual) return;
+            st.extra.dualSides = st.extra.dualSides || {};
+            const cur = st.extra.dualSides[itemIdx] || 'right';
+            const next = cur === 'right' ? 'left' : 'right';
+            st.extra.dualSides[itemIdx] = next;
+
+            const dualCard = btn.closest('.stmt-dual-card');
+            if (dualCard) {
+              const activeData = next === 'left' ? item.left : item.right;
+              const otherData = next === 'left' ? item.right : item.left;
+              const bodyEl = dualCard.querySelector('.dual-active-body');
+              if (bodyEl) {
+                bodyEl.innerHTML = renderUnitInner(activeData);
+                window.CalcUtils.renderKaTeX(bodyEl);
+              }
+              btn.innerHTML = `<span class="dual-flip-icon" aria-hidden="true">⇄</span><span>החלף ל: ${otherData.label}</span>`;
+              window.CalcUtils.renderKaTeX(btn);
             }
           });
         });
@@ -438,18 +859,22 @@
         const checkAllSubBtn = document.getElementById('checkAllSubBtn');
         if (checkAllSubBtn) {
           checkAllSubBtn.addEventListener('click', () => {
-            const currentArr = st.subMasteryMap[card.id] || [];
-            const allDone = currentArr.length === card.items.length;
-            const nextArr = allDone ? [] : card.items.map((_, i) => i);
+            const currentArr = (st.subMasteryMap[card.id] || []).filter(i => i >= 0 && i < total);
+            const allDone = currentArr.length === total;
+            const nextArr = allDone ? [] : mode1Units.map(u => u.unitIdx);
             st.subMasteryMap[card.id] = nextArr;
             StorageAdapter.setJSON(STORAGE_KEYS.modA.SUBMASTERY, st.subMasteryMap);
             const set = new Set(nextArr);
-            stage.querySelectorAll('.stmt-row.selectable').forEach(row => {
-              const idx = Number(row.getAttribute('data-sub-idx'));
+            stage.querySelectorAll('.stmt-row.selectable[data-sub-idx], .dual-check-pill[data-sub-idx]').forEach(el => {
+              const idx = Number(el.getAttribute('data-sub-idx'));
               const checked = set.has(idx);
-              row.classList.toggle('checked', checked);
-              row.setAttribute('aria-checked', String(checked));
-              row.querySelector('.stmt-check').textContent = checked ? '✓' : '';
+              el.classList.toggle('checked', checked);
+              el.setAttribute('aria-checked', String(checked));
+              const chk = el.querySelector('.stmt-check');
+              if (chk) chk.textContent = checked ? '✓' : '';
+            });
+            stage.querySelectorAll('.stmt-dual-card').forEach(dc => {
+              dc.classList.toggle('checked', !allDone);
             });
             updateSubUI();
           });
@@ -475,8 +900,10 @@
           window.DeckEngine.renderMobileStickyBar();
         };
 
-        stage.querySelectorAll('.tool-row').forEach(btn => {
+        stage.querySelectorAll('.tool-row[data-tool-idx]').forEach(btn => {
           btn.addEventListener('click', () => {
+            const sel = window.getSelection ? window.getSelection().toString().trim() : '';
+            if (sel.length >= 2) return;
             const idx = Number(btn.getAttribute('data-tool-idx'));
             if (st.extra.recalledTools.has(idx)) {
               st.extra.recalledTools.delete(idx);
@@ -499,7 +926,7 @@
             const allDone = st.extra.recalledTools.size === card.tools.length;
             st.extra.recalledTools = new Set();
             if (!allDone) card.tools.forEach((_, idx) => st.extra.recalledTools.add(idx));
-            stage.querySelectorAll('.tool-row').forEach(btn => {
+            stage.querySelectorAll('.tool-row[data-tool-idx]').forEach(btn => {
               const idx = Number(btn.getAttribute('data-tool-idx'));
               const checked = st.extra.recalledTools.has(idx);
               btn.classList.toggle('checked', checked);
@@ -555,9 +982,16 @@
     },
 
     getSearchText(card) {
-      const itemsText = (card.items || []).map(i => `${i.label || ''} ${i.note || ''}`).join(' ');
+      const itemsText = getCheckableUnits(card)
+        .map(u => `${u.data.label || ''} ${u.data.text || ''} ${u.data.note || ''}`)
+        .join(' ');
       const toolsText = (card.tools || []).map(t => `${t.name || ''} ${t.when || ''}`).join(' ');
-      const ceText = [...(card.claims || []), ...(card.formulas || []), ...(card.kills || [])].join(' ');
+      const ceText = [
+        ...(card.claims || []),
+        ...(card.formulas || []).map(f => typeof f === 'string' ? f : `${f.expr} ${f.label || ''}`),
+        ...(card.refutations || []).map(r => `${r.claim} ${r.example} ${r.why}`),
+        ...(card.kills || [])
+      ].join(' ');
       return `${card.title || ''} ${card.goalTitle || ''} ${card.topic || ''} ${card.trigger || ''} ${card.trap || ''} ${itemsText} ${toolsText} ${ceText}`;
     }
   };

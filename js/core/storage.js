@@ -15,7 +15,9 @@
     modB: {
       FOCUS: 'calc1t_modB_focus',
       MASTERY: 'calc1t_modB_mastery',
-      WEAKNESS: 'calc1t_modB_weakness'
+      WEAKNESS: 'calc1t_modB_weakness',
+      GRADER_MISSES: 'calc1t_modB_grader_misses',
+      DIAG_LOG: 'calc1t_modB_diag_log'
     },
     modC: {
       FOCUS: 'calc1t_modC_focus',

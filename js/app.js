@@ -297,6 +297,9 @@
     document.getElementById('mobileStickyBar').innerHTML = '';
     setNavActive('home', !hasInitialRoute);
     renderHomeDashboard();
+    if (window.CalcAITutor && window.CalcAITutor.setCardContext) {
+      window.CalcAITutor.setCardContext({ isCardActive: false });
+    }
     if (viewChanged) triggerEnterAnimation(homeEl, 'view-enter');
     hasInitialRoute = true;
     if (updateHash) syncUrlHash();
@@ -544,6 +547,11 @@
     if (window.CalcSync) {
       window.CalcSync.init();
       bindSyncUI();
+    }
+
+    // Initialize Private AI Tutor (BYOK Gemini — strictly local key)
+    if (window.CalcAITutor) {
+      window.CalcAITutor.init();
     }
 
     // Route initial view from hash

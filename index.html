@@ -16,7 +16,7 @@
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" crossorigin="anonymous"></script>
 
   <!-- Unified Stylesheet -->
-  <link rel="stylesheet" href="css/styles.css?v=31" />
+  <link rel="stylesheet" href="css/styles.css?v=35" />
 </head>
 <body data-module="home" data-mode="mode1">
   <div class="app-shell">
@@ -58,6 +58,11 @@
               <path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/>
             </svg>
             <span class="sync-dot" id="syncStatusDot" aria-hidden="true"></span>
+          </button>
+          <span class="util-divider" aria-hidden="true"></span>
+          <button type="button" class="util-icon-btn ai-util-btn" id="openAiTutorBtn" title="עוזר AI אישי (מפתח פרטי בלבד)" aria-label="עוזר AI אישי">
+            <span class="icon-slot" data-icon="sparkles" data-icon-size="15"></span>
+            <span class="ai-status-dot" id="aiStatusDot" aria-hidden="true"></span>
           </button>
           <span class="util-divider util-shortcuts-divider" aria-hidden="true"></span>
           <button type="button" class="util-icon-btn util-shortcuts-btn" id="openShortcutsBtn" title="קיצורי מקלדת" aria-label="קיצורי מקלדת">?</button>
@@ -275,6 +280,25 @@
     </div>
   </div>
 
+  <!-- Official Exam Solution PDF Viewer Modal -->
+  <div class="modal-backdrop" id="pdfSolutionModal" role="dialog" aria-modal="true" aria-labelledby="pdfSolutionTitle">
+    <div class="modal-dialog modal-dialog-pdf">
+      <div class="modal-header">
+        <div class="pdf-modal-title-wrap">
+          <h2 class="modal-title" id="pdfSolutionTitle">פתרון פורמלי רשמי</h2>
+          <span class="pdf-modal-sub" id="pdfSolutionSub"></span>
+        </div>
+        <div class="pdf-modal-actions">
+          <a href="#" target="_blank" rel="noopener" class="ctrl-btn pdf-open-newtab-btn" id="pdfOpenNewTabBtn">פתח בכרטיסייה חדשה ↗</a>
+          <button type="button" class="icon-btn" id="closePdfSolutionBtn" aria-label="סגור פתרון רשמי"><span class="icon-slot" data-icon="x" data-icon-size="16"></span></button>
+        </div>
+      </div>
+      <div class="pdf-viewer-body">
+        <iframe id="pdfSolutionFrame" class="pdf-solution-frame" title="פתרון פורמלי רשמי"></iframe>
+      </div>
+    </div>
+  </div>
+
   <!-- Unified Toast -->
   <div class="toast" id="toastEl" role="status" aria-live="polite"></div>
 
@@ -283,18 +307,20 @@
   <script defer src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 
   <!-- Core & Data Scripts (Classic defer — works on both file:// and HTTP) -->
-  <script defer src="js/core/icons.js?v=7"></script>
-  <script defer src="js/core/storage.js?v=7"></script>
+  <script defer src="js/core/icons.js?v=8"></script>
+  <script defer src="js/core/storage.js?v=9"></script>
   <script defer src="js/core/sync.js?v=1"></script>
   <script defer src="js/core/utils.js?v=8"></script>
-  <script defer src="js/data/data-a.js?v=6"></script>
+  <script defer src="js/core/recall-matcher.js?v=1"></script>
+  <script defer src="js/core/ai-tutor.js?v=1"></script>
+  <script defer src="js/data/data-a.js?v=7"></script>
   <script defer src="js/data/data-b.js?v=4"></script>
   <script defer src="js/data/data-c.js?v=5"></script>
   <script defer src="js/core/study-plan.js?v=3"></script>
-  <script defer src="js/core/deck-engine.js?v=17"></script>
-  <script defer src="js/modules/module-a.js?v=9"></script>
-  <script defer src="js/modules/module-b.js?v=7"></script>
-  <script defer src="js/modules/module-c.js?v=7"></script>
-  <script defer src="js/app.js?v=16"></script>
+  <script defer src="js/core/deck-engine.js?v=19"></script>
+  <script defer src="js/modules/module-a.js?v=11"></script>
+  <script defer src="js/modules/module-b.js?v=10"></script>
+  <script defer src="js/modules/module-c.js?v=8"></script>
+  <script defer src="js/app.js?v=17"></script>
 </body>
 </html>

@@ -510,6 +510,9 @@
     document.getElementById('summaryRestartBtn').addEventListener('click', () => rebuildDeck(true));
     document.getElementById('summarySwitchModeBtn').addEventListener('click', () => switchMode(otherMode));
     renderMobileStickyBar();
+    if (window.CalcAITutor && window.CalcAITutor.setCardContext) {
+      window.CalcAITutor.setCardContext({ isCardActive: false });
+    }
   }
 
   function renderEmptyState(stage) {
@@ -545,6 +548,9 @@
 
     if (emptyInfo.onMount) emptyInfo.onMount(stage);
     renderMobileStickyBar();
+    if (window.CalcAITutor && window.CalcAITutor.setCardContext) {
+      window.CalcAITutor.setCardContext({ isCardActive: false });
+    }
   }
 
   function renderCard(transitionDir) {
@@ -660,10 +666,18 @@
             ${!hideMeta && card.points ? `<span class="points-badge">${card.points}</span>` : ''}
             ${masteryBadgeHTML}
           </div>
-          <button type="button" class="focus-btn ${isFocused ? 'active' : ''}" id="focusBtn" aria-pressed="${isFocused}" aria-label="${isFocused ? 'הסר מרשימת המיקוד' : 'הוסף לרשימת המיקוד'}">
-            <span class="icon-slot">${window.CalcIcons.svg('star', { size: 15, filled: isFocused })}</span>
-            <span class="focus-btn-label">למיקוד</span>
-          </button>
+          <div class="card-header-actions">
+            ${window.CalcAITutor && window.CalcAITutor.hasApiKey() ? `
+              <button type="button" class="card-ai-btn" id="cardAiAskBtn" aria-label="שאל עוזר AI על הכרטיסייה" title="שאל עוזר AI על הכרטיסייה">
+                <span class="icon-slot">${window.CalcIcons.svg('sparkles', { size: 14 })}</span>
+                <span class="card-ai-btn-label">הסבר AI</span>
+              </button>
+            ` : ''}
+            <button type="button" class="focus-btn ${isFocused ? 'active' : ''}" id="focusBtn" aria-pressed="${isFocused}" aria-label="${isFocused ? 'הסר מרשימת המיקוד' : 'הוסף לרשימת המיקוד'}">
+              <span class="icon-slot">${window.CalcIcons.svg('star', { size: 15, filled: isFocused })}</span>
+              <span class="focus-btn-label">למיקוד</span>
+            </button>
+          </div>
         </div>
         <div class="deck-progress-line">
           <div class="deck-progress-line-fill" style="width: ${prevDeckWidth || `${deckPct}%`};"></div>
@@ -699,6 +713,11 @@
     }
 
     document.getElementById('focusBtn').addEventListener('click', toggleFocusCurrent);
+
+    const cardAiBtn = document.getElementById('cardAiAskBtn');
+    if (cardAiBtn && window.CalcAITutor) {
+      cardAiBtn.addEventListener('click', () => window.CalcAITutor.openForCurrentCard());
+    }
 
     const rateReviewBtn = document.getElementById('rateReviewBtn');
     if (rateReviewBtn) {
@@ -759,6 +778,23 @@
     }
 
     renderMobileStickyBar();
+
+    if (window.CalcAITutor && window.CalcAITutor.setCardContext) {
+      window.CalcAITutor.setCardContext({
+        cardId: card.id,
+        moduleId: mod.id,
+        mode: st.mode,
+        moduleTitle: mod.title,
+        modeLabel: mod.modes[st.mode] ? mod.modes[st.mode].label : '',
+        title: mod.getIndexTitle ? mod.getIndexTitle(card) : (card.title || card.goalTitle || ''),
+        topic: card.topic || '',
+        exam: card.exam || '',
+        blindMix: st.blindMix,
+        isRevealed,
+        isCardActive: true,
+        card
+      });
+    }
   }
 
   function renderMobileStickyBar() {
@@ -1165,16 +1201,25 @@
 
     const indexOpen = document.getElementById('indexModal').classList.contains('open');
     const bankOpen = document.getElementById('bankModal').classList.contains('open');
+    const pdfModal = document.getElementById('pdfSolutionModal');
+    const pdfOpen = pdfModal && pdfModal.classList.contains('open');
 
     if (e.key === 'Escape') {
       closeIndexModal();
       document.getElementById('bankModal').classList.remove('open');
+      if (pdfModal) {
+        pdfModal.classList.remove('open');
+        const frame = document.getElementById('pdfSolutionFrame');
+        if (frame) frame.src = 'about:blank';
+      }
       closeAllPopovers();
       return;
     }
 
-    if (indexOpen || bankOpen) return;
-    if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+    if (indexOpen || bankOpen || pdfOpen) return;
+    const aiDrawer = document.getElementById('aiTutorDrawer');
+    if (aiDrawer && aiDrawer.classList.contains('open')) return;
+    if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.isContentEditable) return;
 
     if (e.key === '/') {
       e.preventDefault();

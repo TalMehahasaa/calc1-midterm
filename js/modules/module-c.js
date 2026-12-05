@@ -49,23 +49,50 @@
   }
 
   function openBankModal() {
-    const bank = getData().COUNTEREXAMPLE_BANK;
+    const bank = (window.CalcData && window.CalcData.modA && window.CalcData.modA.MODE3_CARDS)
+      || getData().COUNTEREXAMPLE_BANK;
     const list = document.getElementById('bankList');
-    list.innerHTML = bank.map(item => `
-      <div class="bank-card">
-        <div class="bank-card-head">
-          <span class="bank-num-badge">${item.num}</span>
-          <span class="bank-card-title">${item.title}</span>
+    list.innerHTML = bank.map(item => {
+      const formulasHtml = (item.formulas || []).map(f => {
+        if (typeof f === 'string') return `<div class="bank-formula-box">${f}</div>`;
+        return `
+          <div class="bank-formula-box has-label">
+            ${f.label ? `<span class="bank-formula-label">${f.label}</span>` : ''}
+            <span class="bank-formula-expr">${f.expr}</span>
+          </div>
+        `;
+      }).join('');
+
+      const refutationsHtml = item.refutations
+        ? `
+          <div class="ce-refutations-list">
+            ${item.refutations.map((r, i) => `
+              <div class="ce-refutation-item">
+                <div class="ce-ref-claim"><span class="ce-ref-num">${i + 1}</span><span>${r.claim}</span></div>
+                <div class="ce-ref-example"><span class="ce-ref-tag">דוגמה</span><span>${r.example}</span></div>
+                <div class="ce-ref-why"><span class="ce-ref-tag is-why">למה נופל</span><span>${r.why}</span></div>
+              </div>
+            `).join('')}
+          </div>
+        `
+        : `
+          <ul class="bank-kills-list">
+            ${(item.kills || []).map(k => `<li>${k}</li>`).join('')}
+          </ul>
+        `;
+
+      return `
+        <div class="bank-card">
+          <div class="bank-card-head">
+            <span class="bank-num-badge">${item.num}</span>
+            <span class="bank-card-title">${item.title}</span>
+          </div>
+          <div class="bank-formulas">${formulasHtml}</div>
+          <div class="bank-kills-label">איך כל טענה נופלת בבוחן?</div>
+          ${refutationsHtml}
         </div>
-        <div class="bank-formulas">
-          ${item.formulas.map(f => `<div class="bank-formula-box">${f}</div>`).join('')}
-        </div>
-        <div class="bank-kills-label">מה היא מפריכה בבוחן?</div>
-        <ul class="bank-kills-list">
-          ${item.kills.map(k => `<li>${k}</li>`).join('')}
-        </ul>
-      </div>
-    `).join('');
+      `;
+    }).join('');
     renderKaTeX(list);
     document.getElementById('bankModal').classList.add('open');
   }

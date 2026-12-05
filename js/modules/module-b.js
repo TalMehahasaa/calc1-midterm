@@ -4,8 +4,134 @@
 (function () {
   'use strict';
 
-  const { STORAGE_KEYS } = window.CalcStorage;
-  const { showToast, scrollCardIntoViewIfNeeded } = window.CalcUtils;
+  const { STORAGE_KEYS, StorageAdapter } = window.CalcStorage;
+  const { showToast, scrollCardIntoViewIfNeeded, renderKaTeX, truncateSafeMath, escapeAttr } = window.CalcUtils;
+
+  function loadGraderMisses() {
+    return StorageAdapter.getJSON(STORAGE_KEYS.modB.GRADER_MISSES, []);
+  }
+
+  function saveGraderMisses(arr) {
+    StorageAdapter.setJSON(STORAGE_KEYS.modB.GRADER_MISSES, arr);
+  }
+
+  function addGraderMiss(cardId) {
+    if (!cardId) return;
+    const list = loadGraderMisses();
+    if (!list.includes(cardId)) {
+      list.unshift(cardId);
+      saveGraderMisses(list);
+    }
+  }
+
+  function removeGraderMiss(cardId) {
+    if (!cardId) return;
+    const list = loadGraderMisses();
+    const next = list.filter(id => id !== cardId);
+    if (next.length !== list.length) saveGraderMisses(next);
+  }
+
+  function loadDiagLog() {
+    return StorageAdapter.getJSON(STORAGE_KEYS.modB.DIAG_LOG, {});
+  }
+
+  function saveDiagLog(map) {
+    StorageAdapter.setJSON(STORAGE_KEYS.modB.DIAG_LOG, map);
+  }
+
+  function setCardDiag(cardId, entry) {
+    if (!cardId) return;
+    const map = loadDiagLog();
+    map[cardId] = entry;
+    saveDiagLog(map);
+  }
+
+  function removeCardDiag(cardId) {
+    if (!cardId) return;
+    const map = loadDiagLog();
+    if (cardId in map) {
+      delete map[cardId];
+      saveDiagLog(map);
+    }
+  }
+
+  function getToolboxCardId(card) {
+    const hay = `${card.topic || ''} ${card.relatedTheorem || ''} ${getCardSkills(card).join(' ')}`;
+    if (hay.includes('סכום') || hay.includes('סכומים') || hay.includes('מחוברים')) return 'm2-7';
+    if (hay.includes('רקורס') || hay.includes('נסיגה') || hay.includes('אינדוקצ')) return 'm2-8';
+    if (hay.includes('sup') || hay.includes('inf')) return 'm2-9';
+    if (hay.includes('1^∞') || hay.includes('אוילר') || hay.includes(' e') || hay.includes('חזק')) return 'm2-6';
+    if (hay.includes('אינסוף') || hay.includes('פיצה')) return 'm2-4';
+    if (hay.includes('תת-סדר') || hay.includes('תתי-סדר') || hay.includes('לא קיים')) return 'm2-3';
+    if (hay.includes('ברנולי') || hay.includes('חסימ')) return 'm2-11';
+    if (hay.includes('קושי') || hay.includes('מונוטונ') || hay.includes('בולצאנו')) return 'm2-1';
+    return 'm2-2';
+  }
+
+  const OFFICIAL_PDF_MAP = {
+    'pe-t26w-1b': { file: 'docs/sources/calc-2026_winter_midterm_sol.pdf', page: 3 },
+    'pe-t25s-1a': { file: 'docs/sources/calc-2025_spring_midterm_sol.pdf', page: 2 },
+    'pe-t25s-1b': { file: 'docs/sources/calc-2025_spring_midterm_sol.pdf', page: 3 },
+    'pe-t25s-1c': { file: 'docs/sources/calc-2025_spring_midterm_sol.pdf', page: 4 },
+    'pe-t23w-5b': { file: 'docs/sources/calc-2023_winter_midterm_sol.pdf', page: 3 },
+    'pe-t23w-6b': { file: 'docs/sources/calc-2023_winter_midterm_sol.pdf', page: 5 },
+    'pe-t23w-6c': { file: 'docs/sources/calc-2023_winter_midterm_sol.pdf', page: 6 },
+    'pe-t23sim-5a': { file: 'docs/sources/calc-2023_winter_midterm_simulation_sol.pdf', page: 7 },
+    'pe-t23sim-5b': { file: 'docs/sources/calc-2023_winter_midterm_simulation_sol.pdf', page: 8 },
+    'pe-t23sim-6a': { file: 'docs/sources/calc-2023_winter_midterm_simulation_sol.pdf', page: 9 },
+    'pe-t23sim-6b': { file: 'docs/sources/calc-2023_winter_midterm_simulation_sol.pdf', page: 10 },
+    'pe-t23s-5a': { file: 'docs/sources/calc-2023_spring_midterm_sol.pdf', page: 5 },
+    'pe-t23s-6a': { file: 'docs/sources/calc-2023_spring_midterm_sol.pdf', page: 6 },
+    'pe-t23s-6b': { file: 'docs/sources/calc-2023_spring_midterm_sol.pdf', page: 6 },
+    'pe-tau26w-3a': { file: 'docs/sources/פתרון - בוחן אמצע חשמל - חורף 2026.pdf', page: 4 },
+    'pe-tau26w-3b': { file: 'docs/sources/פתרון - בוחן אמצע חשמל - חורף 2026.pdf', page: 5 },
+    'pe-tau26w-4a': { file: 'docs/sources/פתרון - בוחן אמצע חשמל - חורף 2026.pdf', page: 6 },
+    'pe-tau26w-4b': { file: 'docs/sources/פתרון - בוחן אמצע חשמל - חורף 2026.pdf', page: 7 },
+    'pe-tau23w-1': { file: 'docs/sources/בוחן אמצע - חורף 2023 - חדוא 1 ב.pdf', page: 1 },
+    'pe-tau23w-2': { file: 'docs/sources/בוחן אמצע - חורף 2023 - חדוא 1 ב.pdf', page: 2 },
+    'pe-tau23w-3': { file: 'docs/sources/בוחן אמצע - חורף 2023 - חדוא 1 ב.pdf', page: 2 },
+    'pe-tau23w-4a': { file: 'docs/sources/בוחן אמצע - חורף 2023 - חדוא 1 ב.pdf', page: 4 },
+    'pe-tau23w-4b': { file: 'docs/sources/בוחן אמצע - חורף 2023 - חדוא 1 ב.pdf', page: 4 },
+    'pe-hw2-2a': { file: 'docs/sources/פתרון שיעורי בית גיליון 2.pdf', page: 1 },
+    'pe-hw3-5': { file: 'docs/sources/פתרון שיעורי בית גיליון 3.pdf', page: 6 },
+    'pe-lec7-cauchy': { file: 'docs/sources/הרצאה 7 - סיכום.pdf', page: 5 }
+  };
+
+  let pdfModalBound = false;
+
+  function closeOfficialPdfModal() {
+    const modal = document.getElementById('pdfSolutionModal');
+    const frame = document.getElementById('pdfSolutionFrame');
+    if (modal) modal.classList.remove('open');
+    if (frame) frame.src = 'about:blank';
+  }
+
+  function openOfficialPdfModal(card, pdfInfo) {
+    const modal = document.getElementById('pdfSolutionModal');
+    const frame = document.getElementById('pdfSolutionFrame');
+    const subEl = document.getElementById('pdfSolutionSub');
+    const newTabEl = document.getElementById('pdfOpenNewTabBtn');
+    if (!modal || !frame || !pdfInfo) return;
+
+    if (!pdfModalBound) {
+      pdfModalBound = true;
+      const closeBtn = document.getElementById('closePdfSolutionBtn');
+      if (closeBtn) closeBtn.addEventListener('click', closeOfficialPdfModal);
+      modal.addEventListener('click', e => {
+        if (e.target.id === 'pdfSolutionModal') closeOfficialPdfModal();
+      });
+    }
+
+    const encodedUrl = `${encodeURI(pdfInfo.file)}#page=${pdfInfo.page}`;
+    if (subEl) {
+      subEl.textContent = `${card.exam || ''} • ${card.examRef || ''} • עמוד ${pdfInfo.page}`;
+    }
+    if (newTabEl) {
+      newTabEl.href = encodedUrl;
+    }
+    frame.src = `${encodedUrl}&view=FitH`;
+    modal.classList.add('open');
+  }
 
   function getData() {
     return window.CalcData.modB;
@@ -76,10 +202,10 @@
     return null;
   }
 
-  function jumpToTheoremInModA(theoremCardId, currentCard, st) {
+  function jumpToTheoremInModA(theoremCardId, currentCard, st, targetMode) {
     if (!window.CalcApp) return;
     window.CalcApp.openModule('modA', {
-      mode: 'mode1',
+      mode: targetMode || 'mode1',
       jumpToCardId: theoremCardId || null,
       reveal: !!theoremCardId,
       returnTo: {
@@ -98,10 +224,15 @@
     st.extra.stuckDiagOpen = false;
 
     const skillsToBump = selectedSkill ? [selectedSkill] : getCardSkills(card);
+    const bumpWeight = (reasonKey === 'grader' || reasonKey === 'algebra') ? 1 : 2;
     skillsToBump.forEach(sk => {
-      st.weaknessMap[sk] = (st.weaknessMap[sk] || 0) + 2;
+      st.weaknessMap[sk] = (st.weaknessMap[sk] || 0) + bumpWeight;
     });
-    if (card.topic && !skillsToBump.includes(card.topic)) {
+    if (reasonKey === 'grader') {
+      addGraderMiss(card.id);
+      st.weaknessMap['דגשי בודק והנמקה פורמלית'] = (st.weaknessMap['דגשי בודק והנמקה פורמלית'] || 0) + 1;
+    }
+    if (card.topic && !skillsToBump.includes(card.topic) && reasonKey !== 'algebra') {
       st.weaknessMap[card.topic] = (st.weaknessMap[card.topic] || 0) + 1;
     }
 
@@ -111,6 +242,7 @@
     const targetSkill = selectedSkill || getCardSkills(card)[0];
     const reinforcingCard = findReinforcingCard(card, targetSkill, st);
     const theoremCardId = getTheoremCardId(card);
+    const toolboxCardId = getToolboxCardId(card);
 
     if (reinforcingCard) {
       const existingIdx = st.deck.findIndex(c => c.id === reinforcingCard.id);
@@ -127,30 +259,43 @@
       }
 
       if (st.blindMix && st.statusFilter !== 'review') {
-        showToast(`זוהה לחיזוק: "${targetSkill}" — שולבה שאלה אחרת בהמשך התור (עיוור)`);
+        const blindMsg = reasonKey === 'grader'
+          ? 'דגש הבודק נשמר לרשימת הדגשים שלך — שולבה שאלה אחרת בהמשך התור'
+          : reasonKey === 'algebra'
+            ? 'נרשם לליטוש חישוב/אלגברה — שולבה שאלה אחרת בהמשך התור'
+            : `זוהה לחיזוק: "${targetSkill}" — שולבה שאלה אחרת בהמשך התור (עיוור)`;
+        showToast(blindMsg);
         st.extra.adaptiveBanner = null;
       } else {
-        const reasonHint = reasonKey === 'formal'
-          ? 'דגש על תנאי סף והצדקה פורמלית'
-          : reasonKey === 'trigger'
-            ? 'דגש על זיהוי הכלי הפותח'
-            : `שאלה אחרת לתרגול: ${targetSkill}`;
+        const reasonHint = reasonKey === 'grader'
+          ? 'דגש הבודק נשמר לרשימת הדגשים — דגש על הנמקה פורמלית מלאה'
+          : reasonKey === 'theorem'
+            ? 'דגש על ניסוח המשפט ותנאי הסף'
+            : reasonKey === 'trigger'
+              ? 'דגש על זיהוי הכלי הפותח'
+              : reasonKey === 'algebra'
+                ? 'ליטוש אלגברה וביצוע חישובי'
+                : `שאלה אחרת לתרגול: ${targetSkill}`;
         st.extra.adaptiveBanner = {
           text: `חיזוק חולשות — ${reasonHint}`,
-          theorem: card.relatedTheorem || '',
+          theorem: (reasonKey === 'theorem' || reasonKey === 'technique' || reasonKey === 'auto') ? (card.relatedTheorem || '') : '',
           theoremCardId,
-          showBugHuntLink: reasonKey === 'formal'
+          toolboxCardId: reasonKey === 'trigger' ? toolboxCardId : null,
+          showBugHuntLink: reasonKey === 'grader' || reasonKey === 'theorem'
         };
-        showToast(`שולבה שאלה אחרת לחיזוק "${targetSkill}"`);
+        showToast(reasonKey === 'grader' ? 'דגש הבודק נשמר + שולבה שאלה לחיזוק' : `שולבה שאלה אחרת לחיזוק "${targetSkill}"`);
       }
     } else {
       st.extra.adaptiveBanner = {
-        text: `עברת כבר על כל השאלות ב-"${targetSkill}". מומלץ לרענן את המשפט במודול א׳!`,
+        text: reasonKey === 'grader'
+          ? 'דגש הבודק נשמר לרשימת הדגשים שלך. מומלץ לתרגל "ציד באגים בהוכחות"!'
+          : `עברת כבר על כל השאלות ב-"${targetSkill}". מומלץ לרענן את המשפט במודול א׳!`,
         theorem: card.relatedTheorem || targetSkill,
         theoremCardId,
+        toolboxCardId: reasonKey === 'trigger' ? toolboxCardId : null,
         showBugHuntLink: true
       };
-      showToast(`עברת על כל השאלות ב-"${targetSkill}" — מומלץ לרענן במודול א׳`);
+      showToast(reasonKey === 'grader' ? 'דגש הבודק נשמר — מומלץ לתרגל ציד באגים' : `עברת על כל השאלות ב-"${targetSkill}" — מומלץ לרענן במודול א׳`);
     }
 
     // Advance cleanly
@@ -255,6 +400,8 @@
         bugCorrect: false,
         bugHintShown: false,
         stuckDiagOpen: false,
+        diagSelected: new Set(),
+        diagNote: '',
         adaptiveBanner: null
       };
     },
@@ -266,6 +413,8 @@
       st.extra.bugCorrect = false;
       st.extra.bugHintShown = false;
       st.extra.stuckDiagOpen = false;
+      st.extra.diagSelected = new Set();
+      st.extra.diagNote = '';
       if (!keepBanner) st.extra.adaptiveBanner = null;
     },
 
@@ -304,6 +453,8 @@
 
     onAfterRate(card, status, st) {
       if (status === 'mastered') {
+        removeGraderMiss(card.id);
+        removeCardDiag(card.id);
         getCardSkills(card).forEach(sk => {
           if (st.weaknessMap[sk] > 0) {
             st.weaknessMap[sk] = Math.max(0, st.weaknessMap[sk] - 1);
@@ -373,6 +524,7 @@
           </div>
           <div style="display:flex; gap:0.5rem; align-items:center; flex-wrap:wrap;">
             ${b.showBugHuntLink && st.mode === 'mode1' ? `<button type="button" class="adaptive-banner-link" id="jumpBugHuntBtn">תרגל ציד באגים</button>` : ''}
+            ${b.toolboxCardId ? `<button type="button" class="adaptive-banner-link" id="jumpToolboxModABtn">רענן בארגז הכלים (מודול א׳) ↗</button>` : ''}
             ${b.theorem ? `<button type="button" class="adaptive-banner-link" id="jumpTheoremModABtn">רענן במודול א׳: ${b.theorem} ↗</button>` : ''}
           </div>
         </div>
@@ -413,26 +565,55 @@
 
         let solutionHTML = '';
         if (st.extra.revealLevel >= 3) {
-          const stepsHTML = card.steps.map((s, idx) => `
-            <div class="sol-step">
-              <div class="sol-step-label">${idx + 1}. ${s.label}</div>
-              <div class="stmt-eq" dir="ltr">$$${s.eq}$$</div>
-            </div>
-          `).join('');
+          const prevDiag = loadDiagLog()[card.id] || null;
+          const prevStepSet = new Set((prevDiag && prevDiag.stepIndices) || []);
+          const prevGraderFlag = Boolean(prevDiag && prevDiag.missedGrader);
+
+          const stepsHTML = card.steps.map((s, idx) => {
+            const wasStuck = prevStepSet.has(idx);
+            return `
+              <div class="sol-step ${wasStuck ? 'was-stuck-step' : ''}">
+                <div class="sol-step-label">
+                  <span>${idx + 1}. ${s.label}</span>
+                  ${wasStuck ? `<span class="prev-stuck-pill">נתקעת כאן בעבר</span>` : ''}
+                </div>
+                <div class="stmt-eq" dir="ltr">$$${s.eq}$$</div>
+              </div>
+            `;
+          }).join('');
+
+          const prevNoteBannerHTML = prevDiag && prevDiag.note
+            ? `<div class="prev-diag-note-banner"><strong>הערה ששמרת לעצמך בעבר:</strong> ${escapeAttr(prevDiag.note)}</div>`
+            : '';
+
+          const pdfInfo = OFFICIAL_PDF_MAP[card.id] || null;
+          const pdfBarHTML = pdfInfo
+            ? `
+              <div class="official-pdf-bar">
+                <button type="button" class="official-pdf-btn" id="openOfficialPdfBtn">
+                  <span class="icon-slot">${window.CalcIcons.svg('fileText', { size: 15 })}</span>
+                  <span>פתח פתרון פורמלי רשמי (עמ׳ ${pdfInfo.page})</span>
+                </button>
+                <a href="${encodeURI(pdfInfo.file)}#page=${pdfInfo.page}" target="_blank" rel="noopener" class="official-pdf-newtab">פתח PDF בכרטיסייה חדשה ↗</a>
+              </div>
+            `
+            : '';
 
           solutionHTML = `
             <div class="answer-sheet">
+              ${prevNoteBannerHTML}
               <div class="solution-box">
                 <div class="solution-header">
                   <span class="section-label">פתרון פורמלי מלא (${card.exam} • ${card.examRef})</span>
                   <span class="final-answer-pill">תשובה: ${card.finalAnswer}</span>
                 </div>
                 ${stepsHTML}
+                ${pdfBarHTML}
               </div>
-              <div class="notes-card">
+              <div class="notes-card ${prevGraderFlag ? 'was-stuck-grader' : ''}">
                 <div class="note-row">
                   <span class="note-tag tag-open">דגש בודק</span>
-                  <span class="note-text">${card.graderNote}</span>
+                  <span class="note-text">${card.graderNote}${prevGraderFlag ? ' <span class="prev-stuck-pill">נפלת כאן בעבר</span>' : ''}</span>
                 </div>
               </div>
             </div>
@@ -518,18 +699,89 @@
       if (!st.extra.stuckDiagOpen) return '';
       const cardSkills = getCardSkills(card);
       const primarySkill = cardSkills[0];
+
+      if (st.mode === 'mode2') {
+        return `
+          <div class="stuck-diagnosis" id="stuckDiagnosisBox">
+            <div class="stuck-diag-head">
+              <span class="stuck-diag-title">מה בדיוק הפיל אותך בהוכחה?</span>
+            </div>
+            <div class="stuck-diag-chips">
+              <button type="button" class="diag-chip diag-chip-grader" data-diag-skill="${primarySkill}" data-diag-reason="grader">פספסתי תנאי סף / הצדקה חסרה</button>
+              <button type="button" class="diag-chip" data-diag-skill="${primarySkill}" data-diag-reason="technique">פספסתי קפיצה לוגית / משפט לא חוקי</button>
+              <button type="button" class="diag-chip" data-diag-skill="${primarySkill}" data-diag-reason="theorem">שכחתי את המשפט הרלוונטי</button>
+              <button type="button" class="diag-chip diag-skip" data-diag-skill="${primarySkill}" data-diag-reason="auto">דלג (זיהוי אוטומטי)</button>
+            </div>
+          </div>
+        `;
+      }
+
+      const sel = st.extra.diagSelected || new Set();
+      const stepChipsHTML = (card.steps || []).map((step, idx) => {
+        const key = `step:${idx}`;
+        const active = sel.has(key);
+        return `
+          <button type="button" class="diag-toggle-chip ${active ? 'selected' : ''}" data-diag-key="${key}" aria-pressed="${active}">
+            <span class="diag-check-box" aria-hidden="true">${active ? '✓' : ''}</span>
+            <span class="diag-chip-text"><strong>שלב ${idx + 1}:</strong> ${truncateSafeMath(step.label, 78)}</span>
+          </button>
+        `;
+      }).join('');
+
+      const graderKey = 'grader';
+      const graderActive = sel.has(graderKey);
+      const graderChipHTML = card.graderNote
+        ? `
+          <button type="button" class="diag-toggle-chip diag-chip-grader ${graderActive ? 'selected' : ''}" data-diag-key="${graderKey}" aria-pressed="${graderActive}">
+            <span class="diag-check-box" aria-hidden="true">${graderActive ? '✓' : ''}</span>
+            <span class="diag-chip-text"><strong>דגש בודק:</strong> ${truncateSafeMath(card.graderNote, 86)}</span>
+          </button>
+        `
+        : '';
+
+      const generalReasons = [
+        { key: 'trigger', label: 'לא זיהיתי איך להתחיל (הכלי הפותח)' },
+        { key: 'theorem', label: 'שכחתי ניסוח משפט / תנאי סף' },
+        { key: 'algebra', label: 'טעות אלגברה / חישוב' }
+      ];
+
+      const generalChipsHTML = generalReasons.map(r => {
+        const active = sel.has(r.key);
+        return `
+          <button type="button" class="diag-toggle-chip is-compact ${active ? 'selected' : ''}" data-diag-key="${r.key}" aria-pressed="${active}">
+            <span class="diag-check-box" aria-hidden="true">${active ? '✓' : ''}</span>
+            <span>${r.label}</span>
+          </button>
+        `;
+      }).join('');
+
       return `
         <div class="stuck-diagnosis" id="stuckDiagnosisBox">
           <div class="stuck-diag-head">
-            <span class="stuck-diag-title">מה בדיוק תקע אותך? (נשלב שאלה <strong>אחרת</strong> לחיזוק, לא נחזור על זו)</span>
+            <span class="stuck-diag-title">סמן בדיוק מה תקע אותך או היה חסר (אפשר לבחור כמה):</span>
           </div>
+          <div class="diag-section-label">לפי שלבי הפתרון ודגש הבודק של שאלה זו:</div>
+          <div class="stuck-diag-steps-list">
+            ${stepChipsHTML}
+            ${graderChipHTML}
+          </div>
+          <div class="diag-section-label">גורם כללי (אופציונלי):</div>
           <div class="stuck-diag-chips">
-            ${cardSkills.map(sk => `
-              <button type="button" class="diag-chip" data-diag-skill="${sk}" data-diag-reason="technique">הטכניקה: ${sk}</button>
-            `).join('')}
-            <button type="button" class="diag-chip" data-diag-skill="${primarySkill}" data-diag-reason="trigger">זיהוי הכלי הפותח</button>
-            <button type="button" class="diag-chip" data-diag-skill="${primarySkill}" data-diag-reason="formal">תנאי סף / הצדקה פורמלית</button>
-            <button type="button" class="diag-chip diag-skip" data-diag-skill="${primarySkill}" data-diag-reason="auto">דלג (זיהוי אוטומטי)</button>
+            ${generalChipsHTML}
+          </div>
+          <div class="diag-note-row">
+            <input
+              type="text"
+              id="diagNoteInput"
+              class="diag-note-input"
+              placeholder="הערה קצרה לעצמי (אופציונלי — למשל: שכחתי להצדיק מכנה חיובי)..."
+              value="${escapeAttr(st.extra.diagNote || '')}"
+              autocomplete="off"
+            />
+          </div>
+          <div class="diag-footer-actions">
+            <button type="button" class="diag-submit-btn" id="submitDiagBtn">שמור אבחון והמשך ←</button>
+            <button type="button" class="diag-chip diag-skip" id="skipDiagBtn">דלג (זיהוי אוטומטי)</button>
           </div>
         </div>
       `;
@@ -542,7 +794,14 @@
       const jumpTheoremBtn = document.getElementById('jumpTheoremModABtn');
       if (jumpTheoremBtn && st.extra.adaptiveBanner) {
         jumpTheoremBtn.addEventListener('click', () => {
-          jumpToTheoremInModA(st.extra.adaptiveBanner.theoremCardId, card, st);
+          jumpToTheoremInModA(st.extra.adaptiveBanner.theoremCardId, card, st, 'mode1');
+        });
+      }
+
+      const jumpToolboxBtn = document.getElementById('jumpToolboxModABtn');
+      if (jumpToolboxBtn && st.extra.adaptiveBanner) {
+        jumpToolboxBtn.addEventListener('click', () => {
+          jumpToTheoremInModA(st.extra.adaptiveBanner.toolboxCardId, card, st, 'mode2');
         });
       }
 
@@ -561,6 +820,13 @@
         revealFullBtn.addEventListener('click', () => {
           st.extra.revealLevel = 3;
           window.DeckEngine.renderCard();
+        });
+      }
+
+      const openPdfBtn = document.getElementById('openOfficialPdfBtn');
+      if (openPdfBtn && OFFICIAL_PDF_MAP[card.id]) {
+        openPdfBtn.addEventListener('click', () => {
+          openOfficialPdfModal(card, OFFICIAL_PDF_MAP[card.id]);
         });
       }
 
@@ -583,7 +849,8 @@
         });
       });
 
-      stage.querySelectorAll('.diag-chip').forEach(btn => {
+      // Mode 2 single-click diagnosis chips
+      stage.querySelectorAll('.diag-chip[data-diag-reason]').forEach(btn => {
         btn.addEventListener('click', () => {
           submitStuckDiagnosis(
             btn.getAttribute('data-diag-skill'),
@@ -593,6 +860,99 @@
           );
         });
       });
+
+      // Mode 1 multi-select step-specific diagnosis
+      stage.querySelectorAll('.diag-toggle-chip[data-diag-key]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const key = btn.getAttribute('data-diag-key');
+          st.extra.diagSelected = st.extra.diagSelected || new Set();
+          if (st.extra.diagSelected.has(key)) st.extra.diagSelected.delete(key);
+          else st.extra.diagSelected.add(key);
+          const active = st.extra.diagSelected.has(key);
+          btn.classList.toggle('selected', active);
+          btn.setAttribute('aria-pressed', String(active));
+          const box = btn.querySelector('.diag-check-box');
+          if (box) box.textContent = active ? '✓' : '';
+        });
+      });
+
+      const diagNoteInput = document.getElementById('diagNoteInput');
+      if (diagNoteInput) {
+        diagNoteInput.addEventListener('input', e => {
+          st.extra.diagNote = e.target.value;
+        });
+        diagNoteInput.addEventListener('keydown', e => {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            const sub = document.getElementById('submitDiagBtn');
+            if (sub) sub.click();
+          }
+        });
+      }
+
+      const submitDiagBtn = document.getElementById('submitDiagBtn');
+      if (submitDiagBtn) {
+        submitDiagBtn.addEventListener('click', () => {
+          const sel = st.extra.diagSelected || new Set();
+          const note = String(st.extra.diagNote || '').trim();
+          const primarySkill = getCardSkills(card)[0];
+
+          const stepIndices = [];
+          const items = [];
+          sel.forEach(k => {
+            if (k.startsWith('step:')) {
+              const idx = Number(k.slice(5));
+              if (!Number.isNaN(idx) && card.steps && card.steps[idx]) {
+                stepIndices.push(idx);
+                items.push(`שלב ${idx + 1}: ${truncateSafeMath(card.steps[idx].label, 80)}`);
+              }
+            } else if (k === 'grader') {
+              items.push(`דגש בודק: ${truncateSafeMath(card.graderNote || '', 90)}`);
+            } else if (k === 'trigger') {
+              items.push('זיהוי הכלי הפותח');
+            } else if (k === 'theorem') {
+              items.push('ניסוח משפט / תנאי סף');
+            } else if (k === 'algebra') {
+              items.push('טעות אלגברה / חישוב');
+            }
+          });
+          stepIndices.sort((a, b) => a - b);
+
+          if (items.length > 0 || note) {
+            setCardDiag(card.id, {
+              stepIndices,
+              missedGrader: sel.has('grader'),
+              items,
+              note,
+              ts: Date.now()
+            });
+          }
+
+          // Determine best primary remediation reason from selected items
+          let primaryReason = 'auto';
+          if (sel.has('grader') && stepIndices.length === 0 && !sel.has('trigger') && !sel.has('theorem')) {
+            primaryReason = 'grader';
+          } else if (sel.has('trigger')) {
+            primaryReason = 'trigger';
+          } else if (sel.has('theorem')) {
+            primaryReason = 'theorem';
+          } else if (stepIndices.length > 0) {
+            primaryReason = 'technique';
+          } else if (sel.has('algebra')) {
+            primaryReason = 'algebra';
+          }
+
+          if (sel.has('grader')) addGraderMiss(card.id);
+          submitStuckDiagnosis(primarySkill, primaryReason, card, st);
+        });
+      }
+
+      const skipDiagBtn = document.getElementById('skipDiagBtn');
+      if (skipDiagBtn) {
+        skipDiagBtn.addEventListener('click', () => {
+          submitStuckDiagnosis(getCardSkills(card)[0], 'auto', card, st);
+        });
+      }
     },
 
     handleKeyDown(e, card, st) {
@@ -622,7 +982,28 @@
 
     renderWeaknessMap(container, st) {
       const weakSkills = getActiveWeakSkills(st);
-      if (weakSkills.length === 0) {
+      const allOpenCards = getData().MODE1_CARDS || [];
+      const diagLog = loadDiagLog();
+      const graderMissIds = loadGraderMisses();
+
+      // Merge per-question diagnosis log + legacy graderMissIds into one unified list
+      const loggedCardIds = Array.from(new Set([
+        ...Object.keys(diagLog).sort((a, b) => (diagLog[b].ts || 0) - (diagLog[a].ts || 0)),
+        ...graderMissIds
+      ]));
+      const loggedCards = loggedCardIds
+        .map(id => {
+          const cardObj = allOpenCards.find(c => c.id === id);
+          if (!cardObj) return null;
+          const diag = diagLog[id] || {
+            items: cardObj.graderNote ? [`דגש בודק: ${cardObj.graderNote}`] : [],
+            note: ''
+          };
+          return { card: cardObj, diag };
+        })
+        .filter(Boolean);
+
+      if (weakSkills.length === 0 && loggedCards.length === 0) {
         container.classList.add('hidden');
         container.innerHTML = '';
         return;
@@ -630,33 +1011,68 @@
 
       const source = this.getSourceCards(st.mode);
       container.classList.remove('hidden');
-      container.innerHTML = `
-        <div class="weakness-map-head">
-          <span style="display:inline-flex; align-items:center; gap:0.4rem;">
-            ${window.CalcIcons.svg('target', { size: 16 })}
-            <span>מפת נקודות התורפה שלך (שאלות אחרות לחיזוק)</span>
-          </span>
-          <button type="button" class="text-link-btn" id="clearWeaknessBtn">נקה מפה</button>
-        </div>
-        <div class="weakness-items">
-          ${weakSkills.slice(0, 4).map(([skill, score]) => {
-            const availCount = source.filter(c => getCardSkills(c).includes(skill) && st.masteryMap[c.id] !== 'mastered' && !isStuckStatus(st.masteryMap[c.id])).length;
-            const thId = getTheoremCardId({ relatedTheorem: skill, topic: skill, skills: [skill] });
-            return `
-              <div class="weakness-row">
-                <div class="weakness-row-info">
-                  <span class="weakness-skill-name">${skill}</span>
-                  <span class="weakness-skill-meta">עוצמת חולשה: ${score} • ${availCount > 0 ? `${availCount} שאלות אחרות זמינות לתרגול` : 'עברת על כל השאלות בנושא — רענן במודול א׳'}</span>
+
+      const skillsHtml = weakSkills.length > 0
+        ? `
+          <div class="weakness-map-head">
+            <span style="display:inline-flex; align-items:center; gap:0.4rem;">
+              ${window.CalcIcons.svg('target', { size: 16 })}
+              <span>מפת נקודות התורפה שלך (שאלות אחרות לחיזוק)</span>
+            </span>
+            <button type="button" class="text-link-btn" id="clearWeaknessBtn">נקה מפה</button>
+          </div>
+          <div class="weakness-items">
+            ${weakSkills.slice(0, 4).map(([skill, score]) => {
+              const availCount = source.filter(c => getCardSkills(c).includes(skill) && st.masteryMap[c.id] !== 'mastered' && !isStuckStatus(st.masteryMap[c.id])).length;
+              const thId = getTheoremCardId({ relatedTheorem: skill, topic: skill, skills: [skill] });
+              return `
+                <div class="weakness-row">
+                  <div class="weakness-row-info">
+                    <span class="weakness-skill-name">${skill}</span>
+                    <span class="weakness-skill-meta">עוצמת חולשה: ${score} • ${availCount > 0 ? `${availCount} שאלות אחרות זמינות לתרגול` : 'עברת על כל השאלות בנושא — רענן במודול א׳'}</span>
+                  </div>
+                  ${availCount > 0
+                    ? `<button type="button" class="weakness-action-btn" data-practice-skill="${skill}">תרגל עכשיו</button>`
+                    : `<button type="button" class="weakness-action-btn" data-refresh-th="${thId || ''}">רענן במודול א׳ ↗</button>`
+                  }
                 </div>
-                ${availCount > 0
-                  ? `<button type="button" class="weakness-action-btn" data-practice-skill="${skill}">תרגל עכשיו</button>`
-                  : `<button type="button" class="weakness-action-btn" data-refresh-th="${thId || ''}">רענן במודול א׳ ↗</button>`
-                }
-              </div>
-            `;
-          }).join('')}
-        </div>
-      `;
+              `;
+            }).join('')}
+          </div>
+        `
+        : '';
+
+      const graderMissesHtml = loggedCards.length > 0
+        ? `
+          <div class="grader-misses-box">
+            <div class="weakness-map-head">
+              <span style="display:inline-flex; align-items:center; gap:0.4rem;">
+                ${window.CalcIcons.svg('alertCircle', { size: 15 })}
+                <span>יומן נקודות נפילה ודגשי בודק (${loggedCards.length})</span>
+              </span>
+              <button type="button" class="text-link-btn" id="clearGraderMissesBtn">נקה יומן</button>
+            </div>
+            <div class="grader-misses-list">
+              ${loggedCards.slice(0, 8).map(({ card: c, diag }) => `
+                <div class="grader-miss-row">
+                  <div class="grader-miss-body">
+                    <div class="grader-miss-title">${c.shortTitle || c.examRef}</div>
+                    ${(diag.items || []).map(it => `<div class="grader-miss-note">• ${it}</div>`).join('')}
+                    ${diag.note ? `<div class="grader-miss-personal">הערה שלך: ${escapeAttr(diag.note)}</div>` : ''}
+                  </div>
+                  <div class="grader-miss-actions">
+                    <button type="button" class="weakness-action-btn" data-jump-miss="${c.id}">פתח שאלה</button>
+                    <button type="button" class="text-link-btn" data-dismiss-miss="${c.id}" title="הפנמתי">✓</button>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        `
+        : '';
+
+      container.innerHTML = `${skillsHtml}${graderMissesHtml}`;
+      renderKaTeX(container);
 
       const clearBtn = document.getElementById('clearWeaknessBtn');
       if (clearBtn) {
@@ -668,6 +1084,33 @@
           showToast('מפת נקודות התורפה נוקתה');
         });
       }
+
+      const clearGraderBtn = document.getElementById('clearGraderMissesBtn');
+      if (clearGraderBtn) {
+        clearGraderBtn.addEventListener('click', () => {
+          saveGraderMisses([]);
+          saveDiagLog({});
+          this.renderWeaknessMap(container, st);
+          showToast('יומן נקודות הנפילה נוקה');
+        });
+      }
+
+      container.querySelectorAll('[data-jump-miss]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const id = btn.getAttribute('data-jump-miss');
+          window.DeckEngine.closeIndexModal();
+          window.DeckEngine.jumpToCardInCurrentModule(id, true);
+        });
+      });
+
+      container.querySelectorAll('[data-dismiss-miss]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const id = btn.getAttribute('data-dismiss-miss');
+          removeGraderMiss(id);
+          removeCardDiag(id);
+          this.renderWeaknessMap(container, st);
+        });
+      });
 
       container.querySelectorAll('[data-practice-skill]').forEach(btn => {
         btn.addEventListener('click', () => {

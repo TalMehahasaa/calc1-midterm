@@ -479,7 +479,7 @@
         relatedTheorem: 'סדרה לא חסומה ← תת-סדרה השואפת לאינסוף',
         shortTitle: String.raw`הוכח/הפרך: $(a_n)$ לא חסומה $\implies$ ל-$\frac{1}{1+a_n^2}$ תת-סדרה ל-0`,
         question: String.raw`קבעו האם הטענה נכונה או לא נכונה ונמקו היטב: אם הסדרה $(a_n)$ אינה חסומה, אז בהכרח לסדרה $\frac{1}{1 + a_n^2}$ יש תת-סדרה המתכנסת ל-$0$.`,
-        hint1: String.raw`מה מבטיח משפט מהרצאה 6 לגבי סדרה שאינה חסומה?`,
+        hint1: String.raw`מה מבטיח משפט תת-הסדרה של סדרה לא חסומה?`,
         hint2: String.raw`קיימת תת-סדרה $a_{n_k} \to \infty$ או $a_{n_k} \to -\infty$. בשני המקרים $a_{n_k}^2 \to \infty$.`,
         finalAnswer: 'נכון',
         steps: [
@@ -534,10 +534,10 @@
       {
         id: 'pe-lec7-cauchy',
         exam: 'השלמות גיליונות / הרצאות',
-        examRef: 'הרצאה 7 (תנאי קושי)',
+        examRef: 'תנאי קושי',
         topic: 'sup/inf ותנאי קושי',
         skills: ['אפיון sup/inf ותנאי קושי'],
-        relatedTheorem: 'תנאי קושי להתכנסות סדרות (הרצאה 7)',
+        relatedTheorem: 'תנאי קושי להתכנסות סדרות',
         shortTitle: String.raw`תנאי קושי: התבדרות $\sum \frac{1}{k}$ והתכנסות $\sum \frac{1}{k^2}$`,
         question: String.raw`הוכיחו באמצעות תנאי קושי: (א) הסדרה $s_n = \sum_{k=1}^n \frac{1}{k}$ אינה מתכנסת; (ב) הסדרה $t_n = \sum_{k=1}^n \frac{1}{k^2}$ מתכנסת.`,
         hint1: String.raw`ל-(א): בדוק $s_{2n} - s_n$. ל-(ב): חסום $\frac{1}{k^2} \le \frac{1}{k(k-1)} = \frac{1}{k-1} - \frac{1}{k}$ (סכום טלסקופי!).`,
