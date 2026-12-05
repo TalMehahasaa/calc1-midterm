@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net https://www.gstatic.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.jsdelivr.net; font-src 'self' https://fonts.gstatic.com https://cdn.jsdelivr.net data:; img-src 'self' data:; connect-src 'self' https://firestore.googleapis.com https://*.googleapis.com https://generativelanguage.googleapis.com; frame-src 'self' blob:; object-src 'self'; base-uri 'self'; form-action 'self'" />
   <title>הכנה לבוחן אמצע — חדו״א 1ת (104012)</title>
 
   <!-- Fonts -->
@@ -11,18 +12,18 @@
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Hebrew:wght@400;500;600&family=Noto+Sans+Mono:wght@400;500&family=Noto+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
 
   <!-- KaTeX -->
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous" />
-  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous"></script>
-  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" crossorigin="anonymous"></script>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" integrity="sha384-nB0miv6/jRmo5UMMR1wu3Gz6NLsoTkbqJghGIsx//Rlm+ZU03BU6SQNC66uf4l5+" crossorigin="anonymous" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" integrity="sha384-7zkQWkzuo3B5mTepMUcHkMB5jZaolc2xDwL6VFqjFALcbeS9Ggm/Yr2r3Dy4lfFg" crossorigin="anonymous"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" integrity="sha384-43gviWU0YVjaDtb/GhzOouOXtZMP/7XUzwPTstBeZFe/+rCMvRwr4yROQP43s0Xk" crossorigin="anonymous"></script>
 
   <!-- Unified Stylesheet -->
-  <link rel="stylesheet" href="css/styles.css?v=35" />
+  <link rel="stylesheet" href="css/styles.css?v=55" />
 </head>
 <body data-module="home" data-mode="mode1">
   <div class="app-shell">
     <!-- Persistent Top App Bar -->
     <nav class="global-nav" aria-label="ניווט ראשי">
-      <div class="global-nav-tabs" role="tablist">
+      <div class="global-nav-tabs">
         <button type="button" class="global-nav-btn active" data-nav="home" aria-current="page" aria-label="ראשי">
           <span class="icon-slot" data-icon="home" data-icon-size="16"></span>
           <span class="nav-label-full">ראשי</span>
@@ -33,15 +34,10 @@
           <span class="nav-label-full">משפטים וכלים</span>
           <span class="nav-label-short">משפטים</span>
         </button>
-        <button type="button" class="global-nav-btn" data-nav="modB" aria-label="שאלות פתוחות">
-          <span class="icon-slot" data-icon="fileText" data-icon-size="16"></span>
-          <span class="nav-label-full">שאלות פתוחות</span>
-          <span class="nav-label-short">פתוחות</span>
-        </button>
-        <button type="button" class="global-nav-btn" data-nav="modC" aria-label="שאלות אמריקאיות והפרכות">
+        <button type="button" class="global-nav-btn" data-nav="modExam" aria-label="שאלות בוחן">
           <span class="icon-slot" data-icon="listChecks" data-icon-size="16"></span>
-          <span class="nav-label-full">אמריקאיות והפרכות</span>
-          <span class="nav-label-short">אמריקאיות</span>
+          <span class="nav-label-full">שאלות בוחן</span>
+          <span class="nav-label-short">שאלות בוחן</span>
         </button>
       </div>
       <div class="global-nav-utils">
@@ -51,17 +47,15 @@
           <span class="util-divider" aria-hidden="true"></span>
           <button type="button" class="util-icon-btn" id="fontIncBtn" title="הגדל גופן" aria-label="הגדל גופן">א+</button>
           <span class="util-divider" aria-hidden="true"></span>
-          <button type="button" class="util-icon-btn" id="themeToggleBtn" title="החלף מצב בהיר/כהה" aria-label="עבור למצב כהה"><span class="icon-slot" data-icon="moon" data-icon-size="15"></span></button>
+          <button type="button" class="util-icon-btn" id="themeToggleBtn" title="מצב תצוגה בהיר / כהה" aria-label="מעבר למצב כהה"><span class="icon-slot" data-icon="moon" data-icon-size="16"></span></button>
           <span class="util-divider" aria-hidden="true"></span>
           <button type="button" class="util-icon-btn sync-util-btn" id="openSyncBtn" title="סנכרון בין מכשירים" aria-label="סנכרון בין מכשירים">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/>
-            </svg>
+            <span class="icon-slot" data-icon="cloud" data-icon-size="16"></span>
             <span class="sync-dot" id="syncStatusDot" aria-hidden="true"></span>
           </button>
           <span class="util-divider" aria-hidden="true"></span>
-          <button type="button" class="util-icon-btn ai-util-btn" id="openAiTutorBtn" title="עוזר AI אישי (מפתח פרטי בלבד)" aria-label="עוזר AI אישי">
-            <span class="icon-slot" data-icon="sparkles" data-icon-size="15"></span>
+          <button type="button" class="util-icon-btn ai-util-btn" id="openAiTutorBtn" title="עוזר אישי (מפתח פרטי)" aria-label="עוזר אישי">
+            <span class="icon-slot" data-icon="messageCircle" data-icon-size="16"></span>
             <span class="ai-status-dot" id="aiStatusDot" aria-hidden="true"></span>
           </button>
           <span class="util-divider util-shortcuts-divider" aria-hidden="true"></span>
@@ -73,11 +67,11 @@
     <!-- View 1: Home Dashboard (Hub) -->
     <div id="homeView" class="home-view"></div>
 
-    <!-- View 2: Unified Module Stage (Shared by Modules A, B, and C) -->
-    <div id="moduleView" class="hidden module-view-stack">
-      <!-- Study Plan Context Bar (shown when launched from Roadmap / Next Action) -->
-      <div id="planContextBar" class="plan-context-bar hidden"></div>
+    <!-- View 2: Dedicated Daily Focus Session (SRS / Blind Practice) -->
+    <div id="dailyView" class="hidden daily-view-stack"></div>
 
+    <!-- View 3: Free-Access Library Stage (Knowledge & Exam Banks) -->
+    <div id="moduleView" class="hidden module-view-stack">
       <!-- Module Header + Mode Switcher -->
       <header class="top-header">
         <div class="header-row">
@@ -103,6 +97,10 @@
             <span id="tabMode3Label">מצב 3</span>
             <span class="mode-count" id="mode3Total">0</span>
           </button>
+          <button type="button" class="mode-tab hidden" id="tabMode4" role="tab" aria-selected="false">
+            <span id="tabMode4Label">מצב 4</span>
+            <span class="mode-count" id="mode4Total">0</span>
+          </button>
         </div>
       </header>
 
@@ -119,12 +117,12 @@
             <div class="controls-quick-actions">
               <div class="dropdown-wrap hidden" id="examsDropdownWrap">
                 <button type="button" class="ctrl-btn" id="examsToggleBtn" aria-expanded="false" aria-haspopup="true">
-                  <span id="examsBtnLabel">מבחנים: הכל</span>
-                  <span>▾</span>
+                  <span id="examsBtnLabel">מקורות: הכל</span>
+                  <span class="icon-slot dropdown-caret" data-icon="chevronDown" data-icon-size="14"></span>
                 </button>
                 <div class="filter-popover" id="examsPopover" role="menu">
                   <div class="popover-head">
-                    <span id="examsPopoverTitle">סנן לפי מבחן / מקור</span>
+                    <span id="examsPopoverTitle">סנן לפי מקור</span>
                     <button type="button" class="text-link-btn" id="selectAllExamsBtn">בחר הכל</button>
                   </div>
                   <div class="menu-list" id="examsMenuList"></div>
@@ -134,7 +132,7 @@
               <div class="dropdown-wrap" id="topicsDropdownWrap">
                 <button type="button" class="ctrl-btn" id="topicsToggleBtn" aria-expanded="false" aria-haspopup="true">
                   <span id="topicsBtnLabel">נושאים: הכל</span>
-                  <span>▾</span>
+                  <span class="icon-slot dropdown-caret" data-icon="chevronDown" data-icon-size="14"></span>
                 </button>
                 <div class="filter-popover" id="topicsPopover" role="menu">
                   <div class="popover-head">
@@ -165,11 +163,13 @@
               <span class="pill-count" id="countReview">0</span>
             </button>
             <button type="button" class="pill-btn pill-solved" data-status="mastered">
-              <span id="pillLabelMastered">שולט ✓</span>
+              <span class="icon-slot" data-icon="check" data-icon-size="13"></span>
+              <span id="pillLabelMastered">שולט</span>
               <span class="pill-count" id="countMastered">0</span>
             </button>
             <button type="button" class="pill-btn pill-focus" data-status="focus">
-              <span id="pillLabelFocus">★ למיקוד</span>
+              <span class="icon-slot" data-icon="star" data-icon-size="13"></span>
+              <span id="pillLabelFocus">למיקוד</span>
               <span class="pill-count" id="countFocus">0</span>
             </button>
           </div>
@@ -179,13 +179,13 @@
         <div class="progress-strip">
           <span id="masteryText">שליטה: 0 מתוך 0 (0%)</span>
           <div class="progress-bar-bg">
-            <div class="progress-bar-fill" id="masteryFill" style="width: 0%;"></div>
+            <div class="progress-bar-fill" id="masteryFill" style="transform: scaleX(0);"></div>
           </div>
           <button type="button" class="reset-progress-btn" id="resetProgressBtn" title="איפוס מעקב במצב זה">איפוס</button>
           <button type="button" class="mobile-filters-toggle" id="mobileFiltersToggleBtn" aria-expanded="false" aria-controls="controlsDrawer">
             <span class="mobile-filters-label">סינון</span>
             <span class="mobile-filters-dot" aria-hidden="true"></span>
-            <span class="mobile-filters-caret" aria-hidden="true">▾</span>
+            <span class="icon-slot mobile-filters-caret" data-icon="chevronDown" data-icon-size="14"></span>
           </button>
         </div>
       </section>
@@ -194,78 +194,76 @@
       <main id="cardStage" aria-live="polite"></main>
     </div>
 
-    <!-- TEMP_TESTING_RESET_BTN (kept until app development finishes) -->
-    <button type="button" id="tempResetAllBtn" class="temp-reset-btn"><span class="icon-slot" data-icon="flask" data-icon-size="14"></span><span>איפוס טסטינג</span></button>
   </div>
 
   <!-- Unified Mobile Sticky Action Bar -->
   <div class="mobile-sticky-bar" id="mobileStickyBar"></div>
 
   <!-- Unified Quick Index / Search & Weakness Map Modal -->
-  <div class="modal-backdrop" id="indexModal" role="dialog" aria-modal="true" aria-labelledby="indexModalTitle">
+  <div class="modal-backdrop" id="indexModal" role="dialog" aria-modal="true" aria-labelledby="indexModalTitle" aria-hidden="true">
     <div class="modal-dialog">
       <div class="modal-header">
         <h2 class="modal-title" id="indexModalTitle">כל השאלות ומעקב שליטה</h2>
-        <button type="button" class="icon-btn" id="closeIndexBtn" aria-label="סגור חלון אינדקס"><span class="icon-slot" data-icon="x" data-icon-size="16"></span></button>
+        <button type="button" class="icon-btn modal-close-btn" id="closeIndexBtn" aria-label="סגור חלון אינדקס"><span class="icon-slot" data-icon="x" data-icon-size="16"></span></button>
       </div>
       <div class="weakness-map hidden" id="weaknessMapContainer"></div>
       <div class="modal-search-wrap">
-        <input type="search" id="indexSearchInput" class="modal-search-input" placeholder="חפש לפי נושא, מבחן או מילות מפתח..." />
+        <input type="search" id="indexSearchInput" class="modal-search-input" placeholder="חפש לפי נושא, מקור או מילת מפתח..." />
       </div>
       <div class="index-list" id="indexList"></div>
     </div>
   </div>
 
   <!-- Counterexample Bank Modal (Available from Home & Module C) -->
-  <div class="modal-backdrop" id="bankModal" role="dialog" aria-modal="true" aria-labelledby="bankModalTitle">
+  <div class="modal-backdrop" id="bankModal" role="dialog" aria-modal="true" aria-labelledby="bankModalTitle" aria-hidden="true">
     <div class="modal-dialog">
       <div class="modal-header">
         <h2 class="modal-title" id="bankModalTitle">בנק 8 הדוגמאות הנגדיות הקטלניות</h2>
-        <button type="button" class="icon-btn" id="closeBankBtn" aria-label="סגור חלון דוגמאות נגדיות"><span class="icon-slot" data-icon="x" data-icon-size="16"></span></button>
+        <button type="button" class="icon-btn modal-close-btn" id="closeBankBtn" aria-label="סגור חלון דוגמאות נגדיות"><span class="icon-slot" data-icon="x" data-icon-size="16"></span></button>
       </div>
       <div class="index-list" id="bankList"></div>
     </div>
   </div>
 
   <!-- Keyboard Shortcuts Modal -->
-  <div class="modal-backdrop" id="shortcutsModal" role="dialog" aria-modal="true" aria-labelledby="shortcutsModalTitle">
+  <div class="modal-backdrop" id="shortcutsModal" role="dialog" aria-modal="true" aria-labelledby="shortcutsModalTitle" aria-hidden="true">
     <div class="modal-dialog modal-dialog-sm">
       <div class="modal-header">
         <h2 class="modal-title" id="shortcutsModalTitle">קיצורי מקלדת</h2>
-        <button type="button" class="icon-btn" id="closeShortcutsBtn" aria-label="סגור חלון קיצורי מקלדת"><span class="icon-slot" data-icon="x" data-icon-size="16"></span></button>
+        <button type="button" class="icon-btn modal-close-btn" id="closeShortcutsBtn" aria-label="סגור חלון קיצורי מקלדת"><span class="icon-slot" data-icon="x" data-icon-size="16"></span></button>
       </div>
       <div class="shortcuts-list">
-        <div class="shortcut-row"><span class="shortcut-desc">הצג תשובה / פתרון מלא</span><span class="kbd-key">רווח</span></div>
+        <div class="shortcut-row"><span class="shortcut-desc">הצג תשובה / פתרון מלא (משפטים ופתוחות)</span><span class="kbd-key">רווח</span></div>
         <div class="shortcut-row"><span class="shortcut-desc">רמז הבא</span><span class="kbd-key">H</span></div>
-        <div class="shortcut-row"><span class="shortcut-desc">לחזור שוב / לחיזוק</span><span class="kbd-key">1</span></div>
-        <div class="shortcut-row"><span class="shortcut-desc">שולט / פתרתי לבד</span><span class="kbd-key">2</span></div>
-        <div class="shortcut-row"><span class="shortcut-desc">סימון ★ למיקוד</span><span class="kbd-key">F</span></div>
+        <div class="shortcut-row"><span class="shortcut-desc">נכון / לחיזוק (או אבחון בפתוחות)</span><span class="kbd-key">1</span></div>
+        <div class="shortcut-row"><span class="shortcut-desc">מלכודת / שולט</span><span class="kbd-key">2</span></div>
+        <div class="shortcut-row"><span class="shortcut-desc">סימון למיקוד</span><span class="kbd-key">F</span></div>
         <div class="shortcut-row"><span class="shortcut-desc">מעבר בין שאלות</span><span class="kbd-key">חיצים</span></div>
-        <div class="shortcut-row"><span class="shortcut-desc">חיפוש ורשימת כל השאלות</span><span class="kbd-key">/</span></div>
+        <div class="shortcut-row"><span class="shortcut-desc">חיפוש ורשימת פריטים (בספרייה)</span><span class="kbd-key">/</span></div>
         <div class="shortcut-row"><span class="shortcut-desc">סגירת חלון / תפריט</span><span class="kbd-key">Esc</span></div>
-        <div class="shortcut-row"><span class="shortcut-desc">פתיחת מקרא זה</span><span class="kbd-key">?</span></div>
+        <div class="shortcut-row"><span class="shortcut-desc">פתיחת מקרא קיצורים</span><span class="kbd-key">?</span></div>
       </div>
     </div>
   </div>
 
   <!-- Cloud Sync Modal -->
-  <div class="modal-backdrop" id="syncModal" role="dialog" aria-modal="true" aria-labelledby="syncModalTitle">
+  <div class="modal-backdrop" id="syncModal" role="dialog" aria-modal="true" aria-labelledby="syncModalTitle" aria-hidden="true">
     <div class="modal-dialog modal-dialog-sm">
       <div class="modal-header">
         <h2 class="modal-title" id="syncModalTitle">סנכרון בין מכשירים</h2>
-        <button type="button" class="icon-btn" id="closeSyncBtn" aria-label="סגור חלון סנכרון"><span class="icon-slot" data-icon="x" data-icon-size="16"></span></button>
+        <button type="button" class="icon-btn modal-close-btn" id="closeSyncBtn" aria-label="סגור חלון סנכרון"><span class="icon-slot" data-icon="x" data-icon-size="16"></span></button>
       </div>
       <div class="sync-modal-body">
-        <p class="sync-desc">הזן קוד סנכרון אישי (ללא התחברות) כדי לשמור ולהמשיך בדיוק מאותו מקום במאק, באייפד ובטלפון.</p>
+        <p class="sync-desc">סנכרן את כל ההתקדמות שלך בין מחשב לטלפון או טאבלט בעזרת קוד סנכרון אישי (ללא התחברות).</p>
         <div class="sync-status-banner" id="syncStatusBanner">מצב מקומי בלבד (לא מסונכרן)</div>
 
         <div class="sync-form-group" id="syncConnectBox">
-          <label for="syncCodeInput" class="sync-label">קוד סנכרון אישי (לפחות 3 תווים באנגלית/מספרים):</label>
+          <label for="syncCodeInput" class="sync-label">קוד סנכרון אישי (לפחות 12 תווים באנגלית או ספרות):</label>
           <div class="sync-input-row">
             <input type="text" id="syncCodeInput" class="modal-search-input sync-code-input" dir="ltr" autocomplete="off" />
-            <button type="button" class="ctrl-btn" id="genSyncCodeBtn" title="צור קוד אקראי">קוד אקראי</button>
+            <button type="button" class="ctrl-btn" id="genSyncCodeBtn" title="צור קוד אקראי">צור קוד אקראי</button>
           </div>
-          <button type="button" class="sync-primary-btn" id="connectSyncBtn">התחבר וסנכרן</button>
+          <button type="button" class="sync-primary-btn" id="connectSyncBtn">חבר וסנכרן</button>
         </div>
 
         <div class="sync-connected-box hidden" id="syncConnectedBox">
@@ -273,7 +271,7 @@
             <span>קוד פעיל:</span>
             <code class="sync-code-pill" id="syncActiveCodeText" dir="ltr"></code>
           </div>
-          <button type="button" class="sync-primary-btn" id="copySyncLinkBtn">העתק קישור מהיר לאייפד / טלפון</button>
+          <button type="button" class="sync-primary-btn" id="copySyncLinkBtn">העתק קישור מהיר למכשיר נוסף</button>
           <button type="button" class="ctrl-btn sync-disconnect-btn" id="disconnectSyncBtn">נתק סנכרון במכשיר זה</button>
         </div>
       </div>
@@ -281,7 +279,7 @@
   </div>
 
   <!-- Official Exam Solution PDF Viewer Modal -->
-  <div class="modal-backdrop" id="pdfSolutionModal" role="dialog" aria-modal="true" aria-labelledby="pdfSolutionTitle">
+  <div class="modal-backdrop" id="pdfSolutionModal" role="dialog" aria-modal="true" aria-labelledby="pdfSolutionTitle" aria-hidden="true">
     <div class="modal-dialog modal-dialog-pdf">
       <div class="modal-header">
         <div class="pdf-modal-title-wrap">
@@ -289,8 +287,11 @@
           <span class="pdf-modal-sub" id="pdfSolutionSub"></span>
         </div>
         <div class="pdf-modal-actions">
-          <a href="#" target="_blank" rel="noopener" class="ctrl-btn pdf-open-newtab-btn" id="pdfOpenNewTabBtn">פתח בכרטיסייה חדשה ↗</a>
-          <button type="button" class="icon-btn" id="closePdfSolutionBtn" aria-label="סגור פתרון רשמי"><span class="icon-slot" data-icon="x" data-icon-size="16"></span></button>
+          <a href="#" target="_blank" rel="noopener noreferrer" class="ctrl-btn pdf-open-newtab-btn" id="pdfOpenNewTabBtn">
+            <span>פתח בכרטיסייה חדשה</span>
+            <span class="icon-slot" data-icon="arrowUpRight" data-icon-size="14"></span>
+          </a>
+          <button type="button" class="icon-btn modal-close-btn" id="closePdfSolutionBtn" aria-label="סגור פתרון רשמי"><span class="icon-slot" data-icon="x" data-icon-size="16"></span></button>
         </div>
       </div>
       <div class="pdf-viewer-body">
@@ -299,28 +300,47 @@
     </div>
   </div>
 
+  <!-- Unified In-App Confirm Modal -->
+  <div class="modal-backdrop" id="confirmModal" role="dialog" aria-modal="true" aria-labelledby="confirmModalTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-sm">
+      <div class="modal-header">
+        <h2 class="modal-title" id="confirmModalTitle">אישור פעולה</h2>
+        <button type="button" class="icon-btn modal-close-btn" id="closeConfirmBtn" aria-label="סגור חלון אישור"><span class="icon-slot" data-icon="x" data-icon-size="16"></span></button>
+      </div>
+      <div class="confirm-modal-body">
+        <p class="confirm-modal-msg" id="confirmModalMsg"></p>
+        <div class="confirm-modal-actions">
+          <button type="button" class="secondary-action-btn" id="confirmCancelBtn">ביטול</button>
+          <button type="button" class="primary-action-btn" id="confirmOkBtn">אישור</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- Unified Toast -->
   <div class="toast" id="toastEl" role="status" aria-live="polite"></div>
 
   <!-- Firebase Compat SDK (Classic defer — works on HTTP and file://) -->
-  <script defer src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
-  <script defer src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+  <script defer src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js" crossorigin="anonymous"></script>
+  <script defer src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js" crossorigin="anonymous"></script>
 
   <!-- Core & Data Scripts (Classic defer — works on both file:// and HTTP) -->
-  <script defer src="js/core/icons.js?v=8"></script>
-  <script defer src="js/core/storage.js?v=9"></script>
-  <script defer src="js/core/sync.js?v=1"></script>
-  <script defer src="js/core/utils.js?v=8"></script>
+  <script defer src="js/core/icons.js?v=10"></script>
+  <script defer src="js/core/storage.js?v=10"></script>
+  <script defer src="js/core/sync.js?v=2"></script>
+  <script defer src="js/core/utils.js?v=10"></script>
   <script defer src="js/core/recall-matcher.js?v=1"></script>
-  <script defer src="js/core/ai-tutor.js?v=1"></script>
+  <script defer src="js/core/ai-tutor.js?v=4"></script>
   <script defer src="js/data/data-a.js?v=7"></script>
   <script defer src="js/data/data-b.js?v=4"></script>
   <script defer src="js/data/data-c.js?v=5"></script>
-  <script defer src="js/core/study-plan.js?v=3"></script>
-  <script defer src="js/core/deck-engine.js?v=19"></script>
-  <script defer src="js/modules/module-a.js?v=11"></script>
-  <script defer src="js/modules/module-b.js?v=10"></script>
-  <script defer src="js/modules/module-c.js?v=8"></script>
-  <script defer src="js/app.js?v=17"></script>
+  <script defer src="js/core/study-plan.js?v=6"></script>
+  <script defer src="js/core/deck-engine.js?v=28"></script>
+  <script defer src="js/core/daily-session.js?v=6"></script>
+  <script defer src="js/modules/module-a.js?v=15"></script>
+  <script defer src="js/modules/module-b.js?v=18"></script>
+  <script defer src="js/modules/module-c.js?v=13"></script>
+  <script defer src="js/modules/module-exam.js?v=4"></script>
+  <script defer src="js/app.js?v=28"></script>
 </body>
 </html>

@@ -30,11 +30,13 @@
   let isOpen = false;
   let isSettingsOpen = false;
   let isLoading = false;
+  let loadingCardKey = null;
   let activeAbortController = null;
+  let lastFocusedBeforeOpen = null;
   let explicitCardContext = null;
   let currentCardKey = '__general__';
   let activeQuote = '';
-  let pendingPrompt = null; // { text, quote }
+  let pendingPrompt = null; // { text, quote, cardKey }
   let currentSelectionText = '';
   let selectionDebounceTimer = null;
 
@@ -59,6 +61,7 @@
   let setupMsgEl = null;
   let saveKeyBtn = null;
   let removeKeyBtn = null;
+  let persistKeyCheckbox = null;
   let chatBodyEl = null;
   let messagesEl = null;
   let quickChipsEl = null;
@@ -71,20 +74,41 @@
   // =========================================================================
   function getApiKey() {
     try {
+      const sess = (sessionStorage.getItem(STORAGE_KEY_API) || '').trim();
+      if (sess) return sess;
       return (localStorage.getItem(STORAGE_KEY_API) || '').trim();
     } catch (e) {
       return '';
     }
   }
 
-  function setApiKey(key) {
+  function isKeyPersistedLocally() {
+    try {
+      return Boolean((localStorage.getItem(STORAGE_KEY_API) || '').trim());
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function setApiKey(key, persistLocally) {
     const clean = String(key || '').trim();
     try {
-      if (clean) localStorage.setItem(STORAGE_KEY_API, clean);
-      else localStorage.removeItem(STORAGE_KEY_API);
+      if (!clean) {
+        sessionStorage.removeItem(STORAGE_KEY_API);
+        localStorage.removeItem(STORAGE_KEY_API);
+      } else if (persistLocally) {
+        localStorage.setItem(STORAGE_KEY_API, clean);
+        sessionStorage.removeItem(STORAGE_KEY_API);
+      } else {
+        sessionStorage.setItem(STORAGE_KEY_API, clean);
+        localStorage.removeItem(STORAGE_KEY_API);
+      }
     } catch (e) { /* ignore storage restrictions */ }
     updateStatusIndicator();
-    if (window.DeckEngine && typeof window.DeckEngine.renderCard === 'function') {
+    const dailyView = document.getElementById('dailyView');
+    if (dailyView && !dailyView.classList.contains('hidden') && window.CalcDailySession && typeof window.CalcDailySession.refresh === 'function') {
+      window.CalcDailySession.refresh();
+    } else if (window.DeckEngine && typeof window.DeckEngine.renderCard === 'function') {
       const modView = document.getElementById('moduleView');
       if (modView && !modView.classList.contains('hidden')) {
         window.DeckEngine.renderCard();
@@ -199,7 +223,11 @@
   function extractCleanSelectionText(selection) {
     if (!selection || selection.isCollapsed || selection.rangeCount === 0) return '';
     const range = selection.getRangeAt(0);
-    const stage = document.getElementById('cardStage');
+    const modView = document.getElementById('moduleView');
+    const dailyView = document.getElementById('dailyView');
+    const stage = (dailyView && !dailyView.classList.contains('hidden'))
+      ? document.getElementById('dailyCardStage')
+      : (modView && !modView.classList.contains('hidden') ? document.getElementById('cardStage') : null);
     if (!stage) return '';
 
     const anchorNode = selection.anchorNode;
@@ -447,8 +475,12 @@
         || (ctx.card && (ctx.card.title || ctx.card.shortTitle || ctx.card.goalTitle))
         || 'כרטיסייה פעילה';
 
+      const rawCardId = ctx.cardId || (ctx.card && ctx.card.id) || '';
+      const computedCardKey = ctx.cardKey
+        || (rawCardId ? `${ctx.moduleId || 'mod'}:${ctx.mode || 'm'}:${rawCardId}` : '__general__');
+
       explicitCardContext = {
-        cardKey: ctx.cardKey || ctx.cardId || (ctx.card && ctx.card.id ? `${ctx.moduleId || 'mod'}:${ctx.mode || 'm'}:${ctx.card.id}` : '__general__'),
+        cardKey: computedCardKey,
         moduleId: ctx.moduleId || 'module',
         moduleTitle: ctx.moduleTitle || '',
         modeLabel: ctx.modeLabel || '',
@@ -468,6 +500,9 @@
     const resolved = resolveCardContext();
     const cardChanged = resolved.cardKey !== currentCardKey;
     currentCardKey = resolved.cardKey;
+    if (cardChanged && pendingPrompt && pendingPrompt.cardKey !== currentCardKey) {
+      pendingPrompt = null;
+    }
     if (cardChanged) {
       activeQuote = '';
     }
@@ -531,10 +566,6 @@
       if (ctx.hiddenText && !ctx.isRevealed) {
         parts.push(`\n[תוכן מוסתר כרגע מהסטודנט — להכוונה מדויקת בלבד, אין לספיילר!]\n${ctx.hiddenText}`);
       }
-    }
-
-    if (quote) {
-      parts.push(`\n[קטע שהסטודנט סימן בכרטיסייה להתמקדות]\n"${quote}"`);
     }
 
     return parts.join('\n');
@@ -662,12 +693,15 @@
   async function callGeminiAPI(systemPrompt, historyMessages, signal) {
     const apiKey = getApiKey();
     const model = getSelectedModel();
-    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
 
     // Build alternating contents array from valid recent turns
     const recent = historyMessages
       .filter(m => !m.isError && (m.role === 'user' || m.role === 'model') && m.text)
       .slice(-MAX_HISTORY_MESSAGES);
+    while (recent.length > 0 && recent[0].role !== 'user') {
+      recent.shift();
+    }
 
     const contents = [];
     for (let i = 0; i < recent.length; i++) {
@@ -689,7 +723,10 @@
 
     const res = await fetch(endpoint, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        'x-goog-api-key': apiKey
+      },
       signal,
       body: JSON.stringify({
         system_instruction: {
@@ -755,7 +792,7 @@
         showSettingsBtn: true
       };
     }
-    if (status === 404 || msg.includes('not found') || msg.includes('model')) {
+    if (status === 404 || msg.includes('not found') || msg.includes('not supported for generatecontent')) {
       return {
         text: 'המודל שנבחר אינו זמין כרגע. נסה להחליף מודל בהגדרות.',
         showSettingsBtn: true
@@ -784,11 +821,12 @@
   }
 
   function clearCurrentConversation() {
-    if (activeAbortController) {
+    if (activeAbortController && loadingCardKey === currentCardKey) {
       try { activeAbortController.abort(); } catch (e) { /* ignore */ }
       activeAbortController = null;
+      isLoading = false;
+      loadingCardKey = null;
     }
-    isLoading = false;
     conversationsByCard.set(currentCardKey, []);
     activeQuote = '';
     const ctx = resolveCardContext();
@@ -809,7 +847,8 @@
 
     // If no API key yet, preserve pending prompt & open setup
     if (!hasApiKey()) {
-      pendingPrompt = { text: cleanText, quote: quoteToUse };
+      const ctxForPending = resolveCardContext();
+      pendingPrompt = { text: cleanText, quote: quoteToUse, cardKey: ctxForPending.cardKey };
       setSetupMode(true);
       showSetupMessage('הזן מפתח Gemini API כדי לקבל את ההסבר מיד לאחר השמירה.', false);
       return;
@@ -835,6 +874,7 @@
     }
 
     isLoading = true;
+    loadingCardKey = currentCardKey;
     renderContextBar(ctx);
     renderMessages();
     updateInputState();
@@ -869,8 +909,9 @@
     } finally {
       if (activeAbortController === controller) {
         activeAbortController = null;
+        isLoading = false;
+        loadingCardKey = null;
       }
-      isLoading = false;
       if (currentCardKey === targetCardKey) {
         renderMessages();
         scrollMessagesToBottom();
@@ -917,7 +958,7 @@
     if (history.length === 0 && !isLoading) {
       messagesEl.innerHTML = `
         <div class="ai-empty-state">
-          <div class="ai-empty-icon">${iconSvg('messageCircle', 22)}</div>
+          <div class="ai-empty-icon">${iconSvg('messageCircle', 20)}</div>
           <p class="ai-empty-title">נתקעת בסעיף או תנאי סף?</p>
           <p class="ai-empty-desc">סמן כל טקסט או נוסחה בכרטיסייה ולחץ <strong>הסבר לי</strong>, או בחר שאלה מהירה למטה.</p>
         </div>
@@ -963,7 +1004,7 @@
       frag.appendChild(bubble);
     });
 
-    if (isLoading) {
+    if (isLoading && loadingCardKey === currentCardKey) {
       const loadingEl = document.createElement('div');
       loadingEl.className = 'ai-msg ai-msg-assistant is-loading';
       loadingEl.setAttribute('aria-live', 'polite');
@@ -986,15 +1027,16 @@
   }
 
   function updateInputState() {
+    const busyHere = isLoading && loadingCardKey === currentCardKey;
     if (sendBtnEl) {
-      sendBtnEl.disabled = isLoading;
+      sendBtnEl.disabled = busyHere;
     }
     if (promptInputEl) {
-      promptInputEl.disabled = isLoading;
+      promptInputEl.disabled = busyHere;
     }
     if (quickChipsEl) {
       quickChipsEl.querySelectorAll('.ai-chip-btn').forEach(btn => {
-        btn.disabled = isLoading;
+        btn.disabled = busyHere;
       });
     }
   }
@@ -1045,11 +1087,14 @@
         apiKeyInputEl.type = 'password';
       }
       if (toggleKeyVisBtn) {
-        toggleKeyVisBtn.textContent = 'הצג';
-        toggleKeyVisBtn.setAttribute('aria-label', 'הצג מפתח API');
+        toggleKeyVisBtn.textContent = 'הצגה';
+        toggleKeyVisBtn.setAttribute('aria-label', 'הצגת מפתח API');
       }
       if (modelSelectEl) {
         modelSelectEl.value = getSelectedModel();
+      }
+      if (persistKeyCheckbox) {
+        persistKeyCheckbox.checked = isKeyPersistedLocally();
       }
       if (removeKeyBtn) {
         removeKeyBtn.classList.toggle('hidden', !savedKey);
@@ -1094,12 +1139,18 @@
     currentCardKey = ctx.cardKey;
     if (cardChanged) {
       activeQuote = '';
+      if (pendingPrompt && pendingPrompt.cardKey !== currentCardKey) {
+        pendingPrompt = null;
+      }
     }
 
     if (opts.quote) {
       activeQuote = String(opts.quote).trim();
     }
 
+    if (!isOpen) {
+      lastFocusedBeforeOpen = document.activeElement;
+    }
     isOpen = true;
     backdropEl.classList.add('open');
     drawerEl.classList.add('open');
@@ -1117,7 +1168,7 @@
       if (hasApiKey() && !opts.forceSettings) {
         sendQuestion(opts.autoPrompt, opts.quote || '');
       } else {
-        pendingPrompt = { text: opts.autoPrompt, quote: opts.quote || '' };
+        pendingPrompt = { text: opts.autoPrompt, quote: opts.quote || '', cardKey: currentCardKey };
         showSetupMessage('שמור את מפתח ה-Gemini API וההסבר יופעל אוטומטית.', false);
       }
     } else if (!shouldShowSetup && promptInputEl && !isCoarsePointer()) {
@@ -1143,11 +1194,18 @@
 
   function close() {
     if (!initialized || !isOpen) return;
+    if (drawerEl && drawerEl.contains(document.activeElement)) {
+      try { document.activeElement.blur(); } catch (e) { /* ignore */ }
+    }
     isOpen = false;
     backdropEl.classList.remove('open');
     drawerEl.classList.remove('open');
     drawerEl.setAttribute('aria-hidden', 'true');
     updateStatusIndicator();
+    if (lastFocusedBeforeOpen && typeof lastFocusedBeforeOpen.focus === 'function' && document.contains(lastFocusedBeforeOpen)) {
+      try { lastFocusedBeforeOpen.focus(); } catch (e) { /* ignore */ }
+    }
+    lastFocusedBeforeOpen = null;
   }
 
   function toggle() {
@@ -1232,8 +1290,8 @@
     pillEl.id = 'aiSelectionPill';
     pillEl.className = 'ai-selection-pill';
     pillEl.setAttribute('aria-hidden', 'true');
-    pillEl.setAttribute('aria-label', 'הסבר את הטקסט המסומן באמצעות עוזר AI');
-    pillEl.innerHTML = `<span class="icon-slot">${iconSvg('sparkles', 14)}</span><span>הסבר לי</span>`;
+    pillEl.setAttribute('aria-label', 'הסבר לטקסט המסומן');
+    pillEl.innerHTML = `<span class="icon-slot">${iconSvg('messageCircle', 14)}</span><span>הסבר</span>`;
     document.body.appendChild(pillEl);
 
     // 2. Drawer Backdrop
@@ -1260,17 +1318,17 @@
     drawerEl.innerHTML = `
       <header class="ai-drawer-header">
         <div class="ai-drawer-title-group">
-          <span class="ai-drawer-title-icon">${iconSvg('sparkles', 17)}</span>
+          <span class="ai-drawer-title-icon">${iconSvg('messageCircle', 16)}</span>
           <h2 class="ai-drawer-title" id="aiTutorTitle">עוזר אישי — חדו״א 1ת</h2>
         </div>
         <div class="ai-drawer-actions">
           <button type="button" class="ai-icon-btn" id="aiSettingsToggleBtn" title="הגדרות מפתח Gemini API" aria-label="הגדרות מפתח Gemini API" aria-pressed="false">
             ${iconSvg('settings', 16)}
           </button>
-          <button type="button" class="ai-icon-btn" id="aiClearChatBtn" title="נקה שיחה לכרטיסייה זו" aria-label="נקה שיחה לכרטיסייה זו">
+          <button type="button" class="ai-icon-btn" id="aiClearChatBtn" title="ניקוי שיחה לכרטיסייה זו" aria-label="ניקוי שיחה לכרטיסייה זו">
             ${iconSvg('trash2', 16)}
           </button>
-          <button type="button" class="ai-icon-btn" id="aiCloseDrawerBtn" title="סגור עוזר אישי" aria-label="סגור עוזר אישי">
+          <button type="button" class="ai-icon-btn" id="aiCloseDrawerBtn" title="סגירת עוזר אישי" aria-label="סגירת עוזר אישי">
             ${iconSvg('x', 16)}
           </button>
         </div>
@@ -1290,15 +1348,15 @@
       </div>
 
       <section class="ai-setup-panel hidden" id="aiSetupPanel" aria-label="הגדרות Gemini API">
-        <p class="ai-setup-desc">הדבק מפתח Gemini API חינמי מ-Google AI Studio כדי להפעיל את העוזר האישי ואת בועת ההסבר בסימון טקסט.</p>
-        <p class="ai-privacy-note">המפתח נשמר אך ורק בדפדפן שלך (לעולם לא נשלח לקוד או לסנכרון הענן) — אף אדם אחר לא יכול להשתמש במכסה שלך.</p>
-        <a class="ai-studio-link" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">קבל מפתח חינמי ב-Google AI Studio ↗</a>
+        <p class="ai-setup-desc">הדבקת מפתח Gemini API מ-Google AI Studio להפעלת העוזר האישי והסבר על טקסט מסומן</p>
+        <p class="ai-privacy-note">המפתח נשמר מקומית בדפדפן בלבד ואינו נשלח לסנכרון הענן</p>
+        <a class="ai-studio-link" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer"><span>קבלת מפתח ב-Google AI Studio</span>${iconSvg('arrowUpRight', 13)}</a>
 
         <div class="ai-setup-field">
           <label class="ai-setup-label" for="aiApiKeyInput">מפתח Gemini API</label>
           <div class="ai-key-input-row">
             <input type="password" id="aiApiKeyInput" class="ai-input" dir="ltr" autocomplete="off" spellcheck="false" placeholder="AIza..." />
-            <button type="button" class="ai-btn-ghost" id="aiToggleKeyVisBtn" aria-label="הצג מפתח API">הצג</button>
+            <button type="button" class="ai-btn-ghost" id="aiToggleKeyVisBtn" aria-label="הצגת מפתח API">הצגה</button>
           </div>
         </div>
 
@@ -1309,11 +1367,16 @@
           </select>
         </div>
 
+        <label class="ai-setup-persist" for="aiPersistKeyCheckbox">
+          <input type="checkbox" id="aiPersistKeyCheckbox" />
+          <span>שמירת המפתח גם לאחר סגירת הדפדפן (לא מומלץ במחשב משותף)</span>
+        </label>
+
         <div class="ai-setup-msg hidden" id="aiSetupMsg" role="status" aria-live="polite"></div>
 
         <div class="ai-setup-actions">
-          <button type="button" class="ai-btn-primary" id="aiSaveKeyBtn">שמור מפתח</button>
-          <button type="button" class="ai-btn-danger hidden" id="aiRemoveKeyBtn">מחק מפתח</button>
+          <button type="button" class="ai-btn-primary" id="aiSaveKeyBtn">שמירת מפתח</button>
+          <button type="button" class="ai-btn-danger hidden" id="aiRemoveKeyBtn">מחיקת מפתח</button>
         </div>
       </section>
 
@@ -1323,8 +1386,8 @@
           ${quickChipsHtml}
         </div>
         <form class="ai-input-form" id="aiInputForm">
-          <textarea id="aiPromptInput" class="ai-prompt-input" rows="1" placeholder="שאל משהו שלא הבנת בכרטיסייה..." aria-label="שאל את העוזר האישי"></textarea>
-          <button type="submit" class="ai-send-btn" id="aiSendBtn" aria-label="שלח שאלה">
+          <textarea id="aiPromptInput" class="ai-prompt-input" rows="1" placeholder="שאלה על הכרטיסייה" aria-label="שאלה לעוזר האישי"></textarea>
+          <button type="submit" class="ai-send-btn" id="aiSendBtn" aria-label="שליחת שאלה">
             ${iconSvg('send', 16)}
           </button>
         </form>
@@ -1348,6 +1411,7 @@
     setupMsgEl = document.getElementById('aiSetupMsg');
     saveKeyBtn = document.getElementById('aiSaveKeyBtn');
     removeKeyBtn = document.getElementById('aiRemoveKeyBtn');
+    persistKeyCheckbox = document.getElementById('aiPersistKeyCheckbox');
     chatBodyEl = document.getElementById('aiChatBody');
     messagesEl = document.getElementById('aiMessages');
     quickChipsEl = document.getElementById('aiQuickChips');
@@ -1387,29 +1451,33 @@
     toggleKeyVisBtn.addEventListener('click', () => {
       const showing = apiKeyInputEl.type === 'text';
       apiKeyInputEl.type = showing ? 'password' : 'text';
-      toggleKeyVisBtn.textContent = showing ? 'הצג' : 'הסתר';
-      toggleKeyVisBtn.setAttribute('aria-label', showing ? 'הצג מפתח API' : 'הסתר מפתח API');
+      toggleKeyVisBtn.textContent = showing ? 'הצגה' : 'הסתרה';
+      toggleKeyVisBtn.setAttribute('aria-label', showing ? 'הצגת מפתח API' : 'הסתרת מפתח API');
     });
 
     saveKeyBtn.addEventListener('click', () => {
       const keyVal = apiKeyInputEl.value.trim();
       const modelVal = modelSelectEl.value;
       if (keyVal.length < 10) {
-        showSetupMessage('נא להדביק מפתח Gemini API תקין.', false);
+        showSetupMessage('יש להדביק מפתח Gemini API תקין', false);
         return;
       }
-      setApiKey(keyVal);
+      const persistLocally = Boolean(persistKeyCheckbox && persistKeyCheckbox.checked);
+      setApiKey(keyVal, persistLocally);
       setSelectedModel(modelVal);
       showSetupMessage('', false);
       setSetupMode(false);
-      toast('מפתח ה-Gemini נשמר מקומית במכשיר');
+      toast(persistLocally ? 'מפתח ה-Gemini נשמר מקומית במכשיר' : 'מפתח ה-Gemini נשמר לסשן הנוכחי בלבד');
 
-      if (pendingPrompt) {
+      if (pendingPrompt && (!pendingPrompt.cardKey || pendingPrompt.cardKey === currentCardKey)) {
         const queued = pendingPrompt;
         pendingPrompt = null;
         sendQuestion(queued.text, queued.quote);
-      } else if (promptInputEl && !isCoarsePointer()) {
-        promptInputEl.focus();
+      } else {
+        pendingPrompt = null;
+        if (promptInputEl && !isCoarsePointer()) {
+          promptInputEl.focus();
+        }
       }
     });
 
@@ -1494,7 +1562,26 @@
       }
     });
 
-    // Selection listeners inside #cardStage (desktop + mobile/iPad)
+    document.addEventListener('keydown', e => {
+      if (!isOpen || !drawerEl) return;
+      if (e.key === 'Tab') {
+        const focusables = Array.from(drawerEl.querySelectorAll(
+          'button:not([disabled]):not(.hidden), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])'
+        )).filter(el => el.offsetParent !== null);
+        if (focusables.length === 0) return;
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first.focus();
+        }
+      }
+    });
+
+    // Selection listeners inside #cardStage / #dailyCardStage (desktop + mobile/iPad)
     document.addEventListener('mouseup', () => scheduleSelectionCheck(20));
     document.addEventListener('keyup', () => scheduleSelectionCheck(60));
     document.addEventListener('selectionchange', () => scheduleSelectionCheck(150));

@@ -5,9 +5,22 @@
   'use strict';
 
   const { StorageAdapter, getModuleStats } = window.CalcStorage;
-  const { applyFontScale, changeFontScale, applyTheme, toggleTheme, showToast, renderKaTeX, createTabPill, triggerEnterAnimation } = window.CalcUtils;
+  const {
+    applyFontScale,
+    changeFontScale,
+    applyTheme,
+    toggleTheme,
+    showToast,
+    renderKaTeX,
+    createTabPill,
+    triggerEnterAnimation,
+    openModal,
+    closeModal,
+    isAnyModalOpen,
+    confirmDialog
+  } = window.CalcUtils;
 
-  let currentView = 'home'; // 'home' | 'modA' | 'modB' | 'modC'
+  let currentView = 'home'; // 'home' | 'daily' | 'modA' | 'modExam'
   let suppressHashEvent = false;
   let hasInitialRoute = false;
   let navPill = null;
@@ -23,7 +36,9 @@
 
   function syncUrlHash() {
     let targetHash = '#home';
-    if (currentView !== 'home') {
+    if (currentView === 'daily' && window.CalcDailySession) {
+      targetHash = window.CalcDailySession.getRouteHash();
+    } else if (currentView !== 'home') {
       const st = window.DeckEngine.getActiveState();
       const mode = st ? st.mode : 'mode1';
       targetHash = `#${currentView}/${mode}`;
@@ -44,15 +59,17 @@
     const statsB = getModuleStats('modB', dataB.MODE1_CARDS, dataB.MODE2_CARDS);
     const statsC = getModuleStats('modC', dataC.TF_CARDS, dataC.MCQ_CARDS);
 
-    const totalItems = statsA.total + statsB.total + statsC.total;
-    const totalMastered = statsA.mastered + statsB.mastered + statsC.mastered;
-    const totalReview = statsA.review + statsB.review + statsC.review;
-    const totalFocused = statsA.focused + statsB.focused + statsC.focused;
-    const totalWeaknesses = statsB.activeWeaknesses + statsC.activeWeaknesses;
-    const overallPct = totalItems ? Math.round((totalMastered / totalItems) * 100) : 0;
+    const totalExamPracticed = statsB.mastered + statsB.review + statsC.mastered + statsC.review;
 
     const srs = window.CalcStudyPlan.getDailySrsSnapshot();
     const dailySet = window.CalcStudyPlan.getDailySetSnapshot();
+    const strongPct = srs.totalModA ? Math.round((srs.strongCount / srs.totalModA) * 100) : 0;
+    const srsRecallSub = srs.reviewedToday > 0
+      ? `זכרת ${srs.rememberedToday} מתוך ${srs.reviewedToday} (${srs.recallPct}%)`
+      : 'טרם תורגלו היום';
+    const setTodaySub = dailySet.setsCompletedToday > 0
+      ? `הושלמו ${dailySet.setsCompletedToday} סטים היום`
+      : 'פתוחות, באגים ואמריקאיות';
 
     const srsRowsHtml = srs.rows
       .filter(r => r.total > 0)
@@ -73,11 +90,8 @@
       ? 'סבב שינון נוסף להיום'
       : (srs.done > 0 ? `המשך שינון יומי (${srs.remaining} נשארו)` : `התחל שינון יומי (${srs.remaining} כרטיסיות)`);
     const srsBadge = srs.isAllDone
-      ? 'הושלם להיום'
-      : `ממתינות היום: ${srs.remaining}`;
-    const srsStatsLine = srs.reviewedToday > 0
-      ? `<span>נבדקו היום: <strong>${srs.reviewedToday}</strong></span><span class="summary-dot" aria-hidden="true">·</span><span>זכרת: <strong>${srs.rememberedToday}</strong> (${srs.recallPct}%)</span><span class="summary-dot" aria-hidden="true">·</span><span>שולט לטווח ארוך: <strong>${srs.strongCount}/${srs.totalModA}</strong></span>`
-      : `<span>שליפה יומית מהזיכרון · מה שלא זכרת חוזר לחיזוק</span><span class="summary-dot" aria-hidden="true">·</span><span>שולט לטווח ארוך: <strong>${srs.strongCount}/${srs.totalModA}</strong></span>`;
+      ? `<span class="daily-card-badge is-active">הושלם להיום</span>`
+      : '';
 
     const presetButtonsHtml = dailySet.presets.map(p => `
       <button type="button" class="preset-pill ${p.id === dailySet.presetId ? 'active' : ''}" data-set-preset="${p.id}" aria-pressed="${p.id === dailySet.presetId ? 'true' : 'false'}">${p.label}</button>
@@ -98,20 +112,42 @@
 
     const setPrimaryLabel = dailySet.isAllDone
       ? 'הרכב סט נוסף להיום'
-      : (dailySet.done > 0 ? `המשך בסט היומי (${dailySet.total - dailySet.done} נשארו)` : 'התחל את הסט היומי');
+      : (dailySet.done > 0 ? `המשך תרגול יומי (${dailySet.total - dailySet.done} נשארו)` : 'התחל תרגול יומי');
 
     const homeEl = document.getElementById('homeView');
     homeEl.innerHTML = `
-      <section class="home-hero">
-        <div class="home-hero-top">
-          <h1 class="home-hero-title">חדו״א 1ת — הכנה לבוחן אמצע</h1>
-          <div class="home-hero-meta">
-            <span class="readiness-count">${totalMastered}/${totalItems} נשלטו</span>
-            <span class="readiness-pct">${overallPct}%</span>
+      <section class="home-hero home-hero-minimal">
+        <h1 class="home-hero-title">חדו״א 1ת — הכנה לבוחן אמצע</h1>
+        <div class="home-single-strip" aria-label="סיכום התקדמות">
+          <div class="home-strip-col">
+            <div class="home-strip-head">
+              <span>משפטים היום</span>
+            </div>
+            <div class="home-strip-big">${srs.reviewedToday}</div>
           </div>
-        </div>
-        <div class="readiness-track">
-          <div class="readiness-fill" style="width: ${overallPct}%;"></div>
+
+          <div class="home-strip-col">
+            <div class="home-strip-head">
+              <span>שאלות היום</span>
+            </div>
+            <div class="home-strip-big">${dailySet.practicedToday || 0}</div>
+          </div>
+
+          <span class="home-strip-sep" aria-hidden="true"></span>
+
+          <div class="home-strip-col">
+            <div class="home-strip-head">
+              <span>לטווח ארוך</span>
+            </div>
+            <div class="home-strip-big" dir="ltr">${srs.strongCount}<span class="home-metric-den">/${srs.totalModA}</span></div>
+          </div>
+
+          <div class="home-strip-col">
+            <div class="home-strip-head">
+              <span>סה״כ שאלות בוחן</span>
+            </div>
+            <div class="home-strip-big">${totalExamPracticed}</div>
+          </div>
         </div>
       </section>
 
@@ -121,10 +157,9 @@
         <article class="daily-card daily-srs-card ${srs.isAllDone ? 'is-done' : ''}">
           <div class="daily-card-head">
             <div class="daily-card-kicker">
-              ${window.CalcIcons.svg('repeat', { size: 15 })}
               <span>1 · שינון יומי</span>
             </div>
-            <span class="daily-card-badge ${srs.isAllDone ? 'is-active' : ''}">${srsBadge}</span>
+            ${srsBadge}
           </div>
 
           <div class="daily-card-body">
@@ -133,13 +168,10 @@
               <span class="daily-set-counter">${srs.done}/${srs.total}</span>
             </div>
             <div class="daily-set-bar">
-              <div class="daily-set-fill" style="width:${srs.pct}%;"></div>
+              <div class="daily-set-fill" style="transform:scaleX(${(srs.pct || 0) / 100});"></div>
             </div>
             <div class="daily-set-list">
               ${srsRowsHtml}
-            </div>
-            <div class="daily-inline-stats">
-              ${srsStatsLine}
             </div>
           </div>
 
@@ -151,12 +183,11 @@
           </div>
         </article>
 
-        <!-- Track 2: Daily Blind Practice Set (Topic-Free) -->
+        <!-- Track 2: Daily Practice Set -->
         <article class="daily-card daily-set-card ${dailySet.isAllDone ? 'is-done' : ''}">
           <div class="daily-card-head">
             <div class="daily-card-kicker">
-              ${window.CalcIcons.svg('target', { size: 15 })}
-              <span>2 · תרגול עיוור</span>
+              <span>2 · תרגול יומי</span>
             </div>
             <div class="preset-switcher" role="group" aria-label="גודל הסט היומי">
               ${presetButtonsHtml}
@@ -165,11 +196,11 @@
 
           <div class="daily-card-body">
             <div class="daily-set-title-row">
-              <h2 class="daily-card-title">הסט היומי שלך</h2>
+              <h2 class="daily-card-title">שאלות פתוחות, באגים ואמריקאיות</h2>
               <span class="daily-set-counter">${dailySet.done}/${dailySet.total}</span>
             </div>
             <div class="daily-set-bar">
-              <div class="daily-set-fill" style="width:${dailySet.pct}%;"></div>
+              <div class="daily-set-fill" style="transform:scaleX(${(dailySet.pct || 0) / 100});"></div>
             </div>
             <div class="daily-set-list">
               ${setRowsHtml}
@@ -181,12 +212,6 @@
               ${window.CalcIcons.svg(dailySet.isAllDone ? 'refreshCw' : 'play', { size: 14, filled: !dailySet.isAllDone })}
               <span>${setPrimaryLabel}</span>
             </button>
-            ${!dailySet.isAllDone ? `
-              <button type="button" class="ctrl-btn daily-secondary-btn" id="refreshDailySetBtn" title="הרכב סט עיוור חדש">
-                ${window.CalcIcons.svg('refreshCw', { size: 13 })}
-                <span>החלף סט</span>
-              </button>
-            ` : ''}
           </div>
         </article>
       </section>
@@ -195,20 +220,18 @@
       <section class="home-quick-bar" aria-label="גישה חופשית">
         <span class="home-quick-label">גישה חופשית</span>
         <div class="home-quick-links">
-          <button type="button" class="ctrl-btn" data-open-mod="modA" data-open-mode="mode1">משפטים וכלים (${statsA.mastered}/${statsA.total})</button>
-          <button type="button" class="ctrl-btn" data-open-mod="modB" data-open-mode="mode1">שאלות פתוחות (${statsB.mastered}/${statsB.total})</button>
-          <button type="button" class="ctrl-btn" data-open-mod="modC" data-open-mode="mode1">אמריקאיות והפרכות (${statsC.mastered}/${statsC.total})</button>
+          <button type="button" class="ctrl-btn" data-open-mod="modA" data-open-mode="mode1">משפטים וכלים</button>
+          <button type="button" class="ctrl-btn" data-open-mod="modExam" data-open-mode="mode1">שאלות בוחן</button>
           <button type="button" class="ctrl-btn" id="homeOpenBankBtn">דוגמאות נגדיות</button>
         </div>
       </section>
     `;
 
-    // Bind Daily SRS rows & primary CTA
+    // Bind Daily SRS rows & primary CTA -> dedicated Daily Session View
     homeEl.querySelectorAll('[data-srs-bucket]').forEach(btn => {
       btn.addEventListener('click', () => {
         const key = btn.getAttribute('data-srs-bucket');
-        const row = srs.rows.find(r => r.key === key);
-        if (row) openModule('modA', row.launchOptions);
+        openDaily('srs', key, {}, true);
       });
     });
 
@@ -219,8 +242,8 @@
           window.CalcStudyPlan.addExtraSrsBatch();
           renderHomeDashboard();
           showToast('הורכב סבב שינון נוסף להיום');
-        } else if (srs.nextRow) {
-          openModule('modA', srs.nextRow.launchOptions);
+        } else {
+          openDaily('srs', srs.nextRow ? srs.nextRow.key : null, {}, true);
         }
       });
     }
@@ -234,35 +257,25 @@
       });
     });
 
-    // Bind Daily Set row clicks
+    // Bind Daily Set row clicks -> dedicated Daily Session View
     homeEl.querySelectorAll('[data-set-bucket]').forEach(btn => {
       btn.addEventListener('click', () => {
         const key = btn.getAttribute('data-set-bucket');
-        const row = dailySet.rows.find(r => r.key === key);
-        if (row) openModule(row.mod, row.launchOptions);
+        openDaily('practice', key, {}, true);
       });
     });
 
-    // Bind Daily Set primary CTA & refresh
+    // Bind Daily Set primary CTA
     const setBtn = document.getElementById('startDailySetBtn');
     if (setBtn) {
       setBtn.addEventListener('click', () => {
         if (dailySet.isAllDone) {
           window.CalcStudyPlan.regenerateDailySet(true);
           renderHomeDashboard();
-          showToast('הורכב סט עיוור חדש להיום');
-        } else if (dailySet.nextRow) {
-          openModule(dailySet.nextRow.mod, dailySet.nextRow.launchOptions);
+          showToast('הורכב סט חדש להיום');
+        } else {
+          openDaily('practice', dailySet.nextRow ? dailySet.nextRow.key : null, {}, true);
         }
-      });
-    }
-
-    const refreshSetBtn = document.getElementById('refreshDailySetBtn');
-    if (refreshSetBtn) {
-      refreshSetBtn.addEventListener('click', () => {
-        window.CalcStudyPlan.regenerateDailySet(false);
-        renderHomeDashboard();
-        showToast('הסט היומי רוענן בשאלות חדשות');
       });
     }
 
@@ -288,11 +301,15 @@
 
   function openHome(updateHash = true) {
     const viewChanged = hasInitialRoute && currentView !== 'home';
+    if (window.CalcDailySession && window.CalcDailySession.isActive()) {
+      window.CalcDailySession.close();
+    }
     currentView = 'home';
     document.body.setAttribute('data-module', 'home');
     document.body.setAttribute('data-mode', 'mode1');
     const homeEl = document.getElementById('homeView');
     homeEl.classList.remove('hidden');
+    document.getElementById('dailyView').classList.add('hidden');
     document.getElementById('moduleView').classList.add('hidden');
     document.getElementById('mobileStickyBar').innerHTML = '';
     setNavActive('home', !hasInitialRoute);
@@ -306,19 +323,55 @@
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
+  function openDaily(kind, bucketKey, options = {}, updateHash = true) {
+    if (!window.CalcDailySession) {
+      openHome(updateHash);
+      return;
+    }
+    const viewChanged = hasInitialRoute && currentView !== 'daily';
+    currentView = 'daily';
+    document.getElementById('homeView').classList.add('hidden');
+    document.getElementById('moduleView').classList.add('hidden');
+    const dailyEl = document.getElementById('dailyView');
+    dailyEl.classList.remove('hidden');
+    setNavActive(null, !hasInitialRoute);
+    window.CalcDailySession.open(kind, bucketKey || null, options);
+    if (viewChanged) triggerEnterAnimation(dailyEl, 'view-enter');
+    hasInitialRoute = true;
+    if (updateHash) syncUrlHash();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
   function openModule(modId, options = {}, updateHash = true) {
-    const mod = window.CalcModules[modId];
+    // Map legacy modB / modC ids to merged modExam cleanly
+    let resolvedModId = modId;
+    const resolvedOpts = Object.assign({}, options);
+    if (modId === 'modB') {
+      resolvedModId = 'modExam';
+      if (!resolvedOpts.mode || resolvedOpts.mode === 'mode1') resolvedOpts.mode = 'mode1';
+      else if (resolvedOpts.mode === 'mode2') resolvedOpts.mode = 'mode2';
+    } else if (modId === 'modC') {
+      resolvedModId = 'modExam';
+      if (resolvedOpts.mode === 'mode2') resolvedOpts.mode = 'mode4';
+      else resolvedOpts.mode = 'mode3';
+    }
+
+    const mod = window.CalcModules[resolvedModId];
     if (!mod) {
       openHome(updateHash);
       return;
     }
-    const viewChanged = hasInitialRoute && currentView !== modId;
-    currentView = modId;
+    if (window.CalcDailySession && window.CalcDailySession.isActive()) {
+      window.CalcDailySession.close();
+    }
+    const viewChanged = hasInitialRoute && currentView !== resolvedModId;
+    currentView = resolvedModId;
     document.getElementById('homeView').classList.add('hidden');
+    document.getElementById('dailyView').classList.add('hidden');
     const modEl = document.getElementById('moduleView');
     modEl.classList.remove('hidden');
-    setNavActive(modId, !hasInitialRoute);
-    window.DeckEngine.mount(mod, options);
+    setNavActive(resolvedModId, !hasInitialRoute);
+    window.DeckEngine.mount(mod, resolvedOpts);
     if (viewChanged) triggerEnterAnimation(modEl, 'view-enter');
     hasInitialRoute = true;
     if (updateHash) syncUrlHash();
@@ -334,14 +387,22 @@
     }
 
     const [pathPart, queryPart] = raw.split('?');
-    const [modId, modePart] = pathPart.split('/');
+    const parts = pathPart.split('/');
+    const [head, seg1, seg2] = parts;
     const params = new URLSearchParams(queryPart || '');
     const cardId = params.get('card');
     const reveal = params.get('reveal') === '1';
 
-    if (window.CalcModules[modId]) {
-      openModule(modId, {
-        mode: (modePart === 'mode1' || modePart === 'mode2' || modePart === 'mode3') ? modePart : undefined,
+    if (head === 'daily') {
+      const kind = seg1 === 'srs' ? 'srs' : 'practice';
+      openDaily(kind, seg2 || null, { jumpToCardId: cardId || undefined, reveal }, false);
+      return;
+    }
+
+    const validMode = (seg1 === 'mode1' || seg1 === 'mode2' || seg1 === 'mode3' || seg1 === 'mode4') ? seg1 : undefined;
+    if (head === 'modA' || head === 'modExam' || head === 'modB' || head === 'modC') {
+      openModule(head, {
+        mode: validMode,
         jumpToCardId: cardId || undefined,
         reveal
       }, false);
@@ -353,6 +414,8 @@
   function refreshCurrentView() {
     if (currentView === 'home') {
       renderHomeDashboard();
+    } else if (currentView === 'daily' && window.CalcDailySession) {
+      window.CalcDailySession.refresh();
     } else {
       openModule(currentView, {}, false);
     }
@@ -408,18 +471,16 @@
     renderSyncStatus(window.CalcSync.getStatus());
 
     const openSync = () => {
-      renderSyncStatus(window.CalcSync.getStatus());
-      syncModal.classList.add('open');
+      const st = window.CalcSync.getStatus();
+      renderSyncStatus(st);
+      openModal(syncModal, { initialFocusEl: st.connected ? copyLinkBtn : codeInput });
     };
-    const closeSync = () => syncModal.classList.remove('open');
+    const closeSync = () => closeModal(syncModal);
 
     if (openBtn) openBtn.addEventListener('click', openSync);
     if (closeBtn) closeBtn.addEventListener('click', closeSync);
     syncModal.addEventListener('click', e => {
       if (e.target.id === 'syncModal') closeSync();
-    });
-    document.addEventListener('keydown', e => {
-      if (e.key === 'Escape' && syncModal.classList.contains('open')) closeSync();
     });
 
     if (genBtn && codeInput) {
@@ -434,7 +495,7 @@
       const res = await window.CalcSync.connect(codeInput.value);
       if (!res.ok) {
         if (res.reason === 'invalid') {
-          showToast('יש להזין קוד באורך 3 תווים לפחות (אותיות באנגלית/מספרים)');
+          showToast('יש להזין קוד באורך 12 תווים לפחות (אותיות באנגלית/מספרים, או צור קוד אקראי)');
         } else {
           showToast('לא ניתן להתחבר כרגע לענן, נסה שוב');
         }
@@ -456,9 +517,9 @@
         if (!url) return;
         try {
           await navigator.clipboard.writeText(url);
-          showToast('הקישור המהיר הועתק! פתח אותו באייפד או בטלפון');
+          showToast('הקישור המהיר הועתק — ניתן לפתוח אותו במכשיר נוסף');
         } catch (e) {
-          prompt('העתק את הקישור המהיר:', url);
+          showToast('לא ניתן להעתיק אוטומטית — ניתן להעתיק את הקוד למעלה');
         }
       });
     }
@@ -469,14 +530,36 @@
         showToast('הסנכרון נותק במכשיר זה (הנתונים בענן נשמרו)');
       });
     }
+
+    const pendingCode = window.CalcSync.getPendingUrlCode ? window.CalcSync.getPendingUrlCode() : '';
+    if (pendingCode) {
+      window.CalcSync.clearPendingUrlCode();
+      if (codeInput) codeInput.value = pendingCode;
+      if (connectBox && connectedBox) {
+        connectBox.classList.remove('hidden');
+        connectedBox.classList.add('hidden');
+      }
+      if (bannerEl) {
+        bannerEl.className = 'sync-status-banner is-syncing';
+        bannerEl.textContent = 'קוד סנכרון התקבל מהקישור — אשר התחברות כדי להחיל ולסנכרן את הנתונים.';
+      }
+      openModal(syncModal, { initialFocusEl: connectBtn || codeInput });
+    }
   }
 
   function init() {
-    // Support ?reset=1 URL param
-    const urlParams = new URLSearchParams(window.location.search);
-    if (urlParams.get('reset') === '1') {
-      StorageAdapter.clearAllModules();
-    }
+    // Support ?reset=1 URL param only after explicit user confirmation
+    let shouldPromptReset = false;
+    try {
+      const urlParams = new URLSearchParams(window.location.search);
+      if (urlParams.get('reset') === '1') {
+        urlParams.delete('reset');
+        const cleanQuery = urlParams.toString();
+        const cleanUrl = `${window.location.pathname}${cleanQuery ? '?' + cleanQuery : ''}${window.location.hash}`;
+        window.history.replaceState({}, '', cleanUrl);
+        shouldPromptReset = true;
+      }
+    } catch (e) { /* ignore */ }
 
     if (window.CalcIcons) window.CalcIcons.hydrateStaticIcons(document);
     applyTheme();
@@ -506,39 +589,25 @@
 
     // Keyboard shortcuts legend modal events
     const shortcutsModal = document.getElementById('shortcutsModal');
-    const openShortcutsModal = () => shortcutsModal && shortcutsModal.classList.add('open');
-    const closeShortcutsModal = () => shortcutsModal && shortcutsModal.classList.remove('open');
+    const openShortcutsModal = () => shortcutsModal && openModal(shortcutsModal);
+    const closeShortcutsModal = () => shortcutsModal && closeModal(shortcutsModal);
     document.getElementById('openShortcutsBtn').addEventListener('click', openShortcutsModal);
     document.getElementById('closeShortcutsBtn').addEventListener('click', closeShortcutsModal);
     shortcutsModal.addEventListener('click', e => {
       if (e.target.id === 'shortcutsModal') closeShortcutsModal();
     });
     document.addEventListener('keydown', e => {
-      if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
-      if (e.key === 'Escape' && shortcutsModal.classList.contains('open')) {
-        closeShortcutsModal();
-      } else if (e.key === '?') {
-        e.preventDefault();
-        if (shortcutsModal.classList.contains('open')) closeShortcutsModal();
-        else openShortcutsModal();
+      if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.isContentEditable) return;
+      if (e.key === '?') {
+        if (shortcutsModal.classList.contains('open')) {
+          e.preventDefault();
+          closeShortcutsModal();
+        } else if (!isAnyModalOpen()) {
+          e.preventDefault();
+          openShortcutsModal();
+        }
       }
     });
-
-    // Floating testing reset button (kept until app development finishes)
-    const tempResetBtn = document.getElementById('tempResetAllBtn');
-    if (tempResetBtn) {
-      tempResetBtn.addEventListener('click', () => {
-        if (!confirm('לאפס את כל ההתקדמות, הסימניות ונקודות התורפה בכל המודולים (טסטינג)?')) return;
-        StorageAdapter.clearAllModules();
-        window.DeckEngine.clearCachedStates();
-        if (currentView === 'home') {
-          renderHomeDashboard();
-        } else {
-          openModule(currentView, {}, false);
-        }
-        showToast('כל נתוני הטסטינג אופסו');
-      });
-    }
 
     // Bind DeckEngine controls once
     window.DeckEngine.bindGlobalControlEvents();
@@ -558,10 +627,27 @@
     window.addEventListener('hashchange', routeFromHash);
     routeFromHash();
 
+    if (shouldPromptReset) {
+      confirmDialog({
+        title: 'איפוס נתוני התקדמות',
+        message: 'לאפס את כל נתוני ההתקדמות המקומיים?',
+        confirmLabel: 'איפוס מלא',
+        danger: true
+      }).then(ok => {
+        if (!ok) return;
+        StorageAdapter.clearAllModules();
+        window.DeckEngine.clearCachedStates();
+        refreshCurrentView();
+        showToast('נתוני ההתקדמות המקומיים אופסו');
+      });
+    }
+
     // Ensure KaTeX re-renders once deferred auto-render script finishes loading
     window.addEventListener('load', () => {
       if (currentView === 'home') {
         renderKaTeX(document.getElementById('homeView'));
+      } else if (currentView === 'daily') {
+        renderKaTeX(document.getElementById('dailyView'));
       } else {
         window.DeckEngine.renderCard();
       }
@@ -570,6 +656,7 @@
 
   window.CalcApp = {
     openHome,
+    openDaily,
     openModule,
     syncUrlHash,
     refreshCurrentView

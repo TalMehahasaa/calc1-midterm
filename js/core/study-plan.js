@@ -88,10 +88,19 @@
 
   function getModStorage(mod) {
     const keys = STORAGE_KEYS[mod];
+    let weakness = keys.WEAKNESS ? StorageAdapter.getJSON(keys.WEAKNESS, {}) : {};
+    if (mod === 'modB' || mod === 'modC') {
+      const wB = StorageAdapter.getJSON(STORAGE_KEYS.modB.WEAKNESS, {});
+      const wC = StorageAdapter.getJSON(STORAGE_KEYS.modC.WEAKNESS, {});
+      weakness = Object.assign({}, wB);
+      Object.entries(wC).forEach(([k, v]) => {
+        weakness[k] = (weakness[k] || 0) + (Number(v) || 0);
+      });
+    }
     return {
       mastery: StorageAdapter.getJSON(keys.MASTERY, {}),
       focus: new Set(StorageAdapter.getJSON(keys.FOCUS, [])),
-      weakness: keys.WEAKNESS ? StorageAdapter.getJSON(keys.WEAKNESS, {}) : {}
+      weakness
     };
   }
 
@@ -108,7 +117,7 @@
     return SET_PRESETS[p] ? p : 'standard';
   }
 
-  function pickBlindCards(mod, mode, count, excludeIds) {
+  function pickBlindCards(mod, mode, count, excludeIds, strictExclude) {
     if (count <= 0) return [];
     const cards = getCardsForMode(mod, mode);
     if (cards.length === 0) return [];
@@ -128,19 +137,21 @@
       return false;
     };
 
+    const sortByTier = (list) => {
+      // Tier 1: Unmastered cards matching active weaknesses (blind reinforcement)
+      const tier1 = shuffleCopy(list.filter(c => st.mastery[c.id] !== 'mastered' && matchesWeakness(c)));
+      // Tier 2: Other unmastered cards
+      const tier2 = shuffleCopy(list.filter(c => st.mastery[c.id] !== 'mastered' && !matchesWeakness(c)));
+      // Tier 3: Focused or review cards
+      const tier3 = shuffleCopy(list.filter(c => st.mastery[c.id] === 'mastered' && st.focus.has(c.id)));
+      // Tier 4: Any remaining cards
+      const tier4 = shuffleCopy(list.filter(c => st.mastery[c.id] === 'mastered' && !st.focus.has(c.id)));
+      return [...tier1, ...tier2, ...tier3, ...tier4];
+    };
+
     const pool = cards.filter(c => !excludeSet.has(c.id));
-    const working = pool.length >= count ? pool : cards;
-
-    // Tier 1: Unmastered cards matching active weaknesses (blind reinforcement)
-    const tier1 = shuffleCopy(working.filter(c => st.mastery[c.id] !== 'mastered' && matchesWeakness(c)));
-    // Tier 2: Other unmastered cards
-    const tier2 = shuffleCopy(working.filter(c => st.mastery[c.id] !== 'mastered' && !matchesWeakness(c)));
-    // Tier 3: Focused or review cards
-    const tier3 = shuffleCopy(working.filter(c => st.mastery[c.id] === 'mastered' && st.focus.has(c.id)));
-    // Tier 4: Any remaining cards
-    const tier4 = shuffleCopy(working.filter(c => st.mastery[c.id] === 'mastered' && !st.focus.has(c.id)));
-
-    const combined = [...tier1, ...tier2, ...tier3, ...tier4];
+    const fallbackPool = strictExclude ? [] : cards.filter(c => excludeSet.has(c.id));
+    const combined = [...sortByTier(pool), ...sortByTier(fallbackPool)];
     const picked = [];
     const seen = new Set();
     for (const c of combined) {
@@ -210,6 +221,7 @@
       srsBatch: buildSrsBatch(today, loadSrsMap(), []),
       setPreset: presetId,
       set: buildSetForPreset(presetId, []),
+      practicedTodayIds: [],
       setsCompletedToday: 0
     };
     StorageAdapter.setJSON(PLAN_KEYS.DAILY, fresh);
@@ -231,7 +243,10 @@
       const prev = srs[cardId] || { box: 0, nextDue: today, lastReviewed: null };
 
       if (isMastered) {
-        const nextBox = Math.min(prev.box + 1, SRS_INTERVALS.length - 1);
+        const alreadyAdvancedToday = prev.lastReviewed === today && prev.box > 0;
+        const nextBox = alreadyAdvancedToday
+          ? prev.box
+          : Math.min(prev.box + 1, SRS_INTERVALS.length - 1);
         const days = SRS_INTERVALS[nextBox] || 1;
         srs[cardId] = {
           box: nextBox,
@@ -256,10 +271,12 @@
       } else {
         if (!daily.srsForgottenIds.includes(cardId)) daily.srsForgottenIds.push(cardId);
         daily.srsRememberedIds = daily.srsRememberedIds.filter(id => id !== cardId);
-        const bucket = SRS_BUCKETS.find(b => b.mode === mode);
-        if (bucket && daily.srsBatch && Array.isArray(daily.srsBatch[bucket.key])) {
-          if (!daily.srsBatch[bucket.key].includes(cardId)) {
-            daily.srsBatch[bucket.key].push(cardId);
+        if (window.CalcDailySession && window.CalcDailySession.isActive()) {
+          const bucket = SRS_BUCKETS.find(b => b.mode === mode);
+          if (bucket && daily.srsBatch && Array.isArray(daily.srsBatch[bucket.key])) {
+            if (!daily.srsBatch[bucket.key].includes(cardId)) {
+              daily.srsBatch[bucket.key].push(cardId);
+            }
           }
         }
       }
@@ -268,6 +285,13 @@
     }
 
     if (modId === 'modB' || modId === 'modC') {
+      daily.practicedTodayIds = Array.isArray(daily.practicedTodayIds) ? daily.practicedTodayIds : [];
+      daily.set.completedIds = Array.isArray(daily.set.completedIds) ? daily.set.completedIds : [];
+      let dirty = false;
+      if (!daily.practicedTodayIds.includes(cardId)) {
+        daily.practicedTodayIds.push(cardId);
+        dirty = true;
+      }
       const allSetIds = [
         ...(daily.set.open || []),
         ...(daily.set.bugs || []),
@@ -276,8 +300,9 @@
       ];
       if (allSetIds.includes(cardId) && !daily.set.completedIds.includes(cardId)) {
         daily.set.completedIds.push(cardId);
-        saveDailyState(daily);
+        dirty = true;
       }
+      if (dirty) saveDailyState(daily);
     }
   }
 
@@ -374,7 +399,8 @@
 
     const rows = SET_BUCKETS
       .map(b => {
-        const ids = daily.set[b.key] || [];
+        const validIds = new Set(getCardsForMode(b.mod, b.mode).map(c => c.id));
+        const ids = (daily.set[b.key] || []).filter(id => validIds.has(id));
         if (ids.length === 0) return null;
         const modSt = getModStorage(b.mod);
         const doneIds = ids.filter(id => completedSet.has(id));
@@ -422,7 +448,43 @@
       pct,
       isAllDone,
       nextRow,
+      practicedToday: Array.isArray(daily.practicedTodayIds)
+        ? daily.practicedTodayIds.length
+        : completedSet.size,
       setsCompletedToday: daily.setsCompletedToday || 0
+    };
+  }
+
+  function resizeSetForPreset(existingSet, presetId) {
+    const preset = SET_PRESETS[presetId] || SET_PRESETS.standard;
+    const prev = existingSet || {};
+    const completedIds = Array.isArray(prev.completedIds) ? prev.completedIds.slice() : [];
+    const completedSet = new Set(completedIds);
+
+    const resizeBucket = (key, mod, mode, targetCount) => {
+      const current = Array.isArray(prev[key]) ? prev[key] : [];
+      const doneInBucket = current.filter(id => completedSet.has(id));
+      const todoInBucket = current.filter(id => !completedSet.has(id));
+
+      // Never discard cards already completed today
+      const keepCount = Math.max(targetCount, doneInBucket.length);
+      if (doneInBucket.length + todoInBucket.length >= keepCount) {
+        return [...doneInBucket, ...todoInBucket.slice(0, keepCount - doneInBucket.length)];
+      }
+      const need = keepCount - (doneInBucket.length + todoInBucket.length);
+      const exclude = [...doneInBucket, ...todoInBucket, ...completedIds];
+      const extra = pickBlindCards(mod, mode, need, exclude, true);
+      const existingSet = new Set([...doneInBucket, ...todoInBucket]);
+      const uniqueExtra = extra.filter(id => !existingSet.has(id));
+      return [...doneInBucket, ...todoInBucket, ...uniqueExtra];
+    };
+
+    return {
+      open: resizeBucket('open', 'modB', 'mode1', preset.counts.open),
+      bugs: resizeBucket('bugs', 'modB', 'mode2', preset.counts.bugs),
+      tf: resizeBucket('tf', 'modC', 'mode1', preset.counts.tf),
+      mcq: resizeBucket('mcq', 'modC', 'mode2', preset.counts.mcq),
+      completedIds
     };
   }
 
@@ -432,7 +494,7 @@
     const daily = ensureDailyState();
     if (daily.setPreset === presetId) return;
     daily.setPreset = presetId;
-    daily.set = buildSetForPreset(presetId, daily.set.completedIds || []);
+    daily.set = resizeSetForPreset(daily.set, presetId);
     saveDailyState(daily);
   }
 

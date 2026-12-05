@@ -26,11 +26,20 @@
     }
   };
 
+  function safeJsonReviver(key, value) {
+    if (key === '__proto__' || key === 'constructor' || key === 'prototype') {
+      return undefined;
+    }
+    return value;
+  }
+
   const StorageAdapter = {
     getJSON(key, fallback) {
       try {
         const raw = localStorage.getItem(key);
-        return raw ? JSON.parse(raw) : fallback;
+        if (!raw) return fallback;
+        const parsed = JSON.parse(raw, safeJsonReviver);
+        return parsed !== null && parsed !== undefined ? parsed : fallback;
       } catch (e) {
         return fallback;
       }
@@ -69,6 +78,10 @@
 
   function getModuleStats(modKey, mode1Cards, mode2Cards, mode3Cards) {
     const keys = STORAGE_KEYS[modKey];
+    if (!keys) {
+      const empty = { total: 0, mastered: 0, review: 0, focused: 0 };
+      return { m1: empty, m2: empty, m3: empty, total: 0, mastered: 0, review: 0, focused: 0, pct: 0, activeWeaknesses: 0 };
+    }
     const masteryMap = StorageAdapter.getJSON(keys.MASTERY, {});
     const focusSet = new Set(StorageAdapter.getJSON(keys.FOCUS, []));
     const weaknessMap = keys.WEAKNESS ? StorageAdapter.getJSON(keys.WEAKNESS, {}) : {};

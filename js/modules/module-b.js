@@ -5,7 +5,7 @@
   'use strict';
 
   const { STORAGE_KEYS, StorageAdapter } = window.CalcStorage;
-  const { showToast, scrollCardIntoViewIfNeeded, renderKaTeX, truncateSafeMath, escapeAttr } = window.CalcUtils;
+  const { showToast, scrollCardIntoViewIfNeeded, renderKaTeX, truncateSafeMath, escapeAttr, openModal, closeModal } = window.CalcUtils;
 
   function loadGraderMisses() {
     return StorageAdapter.getJSON(STORAGE_KEYS.modB.GRADER_MISSES, []);
@@ -99,11 +99,14 @@
 
   let pdfModalBound = false;
 
+  function isSafePdfPath(filePath) {
+    return typeof filePath === 'string'
+      && /^docs\/sources\/[^\\]+?\.pdf$/i.test(filePath)
+      && !filePath.includes('..');
+  }
+
   function closeOfficialPdfModal() {
-    const modal = document.getElementById('pdfSolutionModal');
-    const frame = document.getElementById('pdfSolutionFrame');
-    if (modal) modal.classList.remove('open');
-    if (frame) frame.src = 'about:blank';
+    closeModal(document.getElementById('pdfSolutionModal'));
   }
 
   function openOfficialPdfModal(card, pdfInfo) {
@@ -111,7 +114,7 @@
     const frame = document.getElementById('pdfSolutionFrame');
     const subEl = document.getElementById('pdfSolutionSub');
     const newTabEl = document.getElementById('pdfOpenNewTabBtn');
-    if (!modal || !frame || !pdfInfo) return;
+    if (!modal || !frame || !pdfInfo || !isSafePdfPath(pdfInfo.file)) return;
 
     if (!pdfModalBound) {
       pdfModalBound = true;
@@ -122,15 +125,20 @@
       });
     }
 
-    const encodedUrl = `${encodeURI(pdfInfo.file)}#page=${pdfInfo.page}`;
+    const pageNum = Math.max(1, parseInt(pdfInfo.page, 10) || 1);
+    const encodedUrl = `${encodeURI(pdfInfo.file)}#page=${pageNum}`;
     if (subEl) {
-      subEl.textContent = `${card.exam || ''} • ${card.examRef || ''} • עמוד ${pdfInfo.page}`;
+      subEl.textContent = `${card.exam || ''} · ${card.examRef || ''} · עמוד ${pageNum}`;
     }
     if (newTabEl) {
       newTabEl.href = encodedUrl;
     }
     frame.src = `${encodedUrl}&view=FitH`;
-    modal.classList.add('open');
+    openModal(modal, {
+      onClose: () => {
+        frame.src = 'about:blank';
+      }
+    });
   }
 
   function getData() {
@@ -204,17 +212,27 @@
 
   function jumpToTheoremInModA(theoremCardId, currentCard, st, targetMode) {
     if (!window.CalcApp) return;
+    const returnTo = st && st.isDailySession
+      ? {
+        type: 'daily',
+        targetMod: 'modA',
+        dailyKind: st.dailyKind || 'practice',
+        dailyBucket: st.dailyBucket || 'open',
+        fromCardId: currentCard ? currentCard.id : null,
+        fromLabel: 'התרגול היומי'
+      }
+      : {
+        targetMod: 'modA',
+        fromMod: 'modExam',
+        fromMode: st.mode,
+        fromCardId: currentCard ? currentCard.id : null,
+        fromLabel: 'שאלות בוחן'
+      };
     window.CalcApp.openModule('modA', {
       mode: targetMode || 'mode1',
       jumpToCardId: theoremCardId || null,
       reveal: !!theoremCardId,
-      returnTo: {
-        targetMod: 'modA',
-        fromMod: 'modB',
-        fromMode: st.mode,
-        fromCardId: currentCard ? currentCard.id : null,
-        fromLabel: 'שאלות פתוחות'
-      }
+      returnTo
     });
   }
 
@@ -230,21 +248,28 @@
     });
     if (reasonKey === 'grader') {
       addGraderMiss(card.id);
-      st.weaknessMap['דגשי בודק והנמקה פורמלית'] = (st.weaknessMap['דגשי בודק והנמקה פורמלית'] || 0) + 1;
-    }
-    if (card.topic && !skillsToBump.includes(card.topic) && reasonKey !== 'algebra') {
-      st.weaknessMap[card.topic] = (st.weaknessMap[card.topic] || 0) + 1;
     }
 
     engine.saveState();
+    if (window.CalcStudyPlan && window.CalcStudyPlan.recordCardRating) {
+      window.CalcStudyPlan.recordCardRating('modB', st.mode, card.id, 'review');
+    }
     engine.updateCounters();
 
     const targetSkill = selectedSkill || getCardSkills(card)[0];
-    const reinforcingCard = findReinforcingCard(card, targetSkill, st);
+    const reinforcingCard = st.isDailySession ? null : findReinforcingCard(card, targetSkill, st);
     const theoremCardId = getTheoremCardId(card);
     const toolboxCardId = getToolboxCardId(card);
 
-    if (reinforcingCard) {
+    if (st.isDailySession) {
+      const dailyMsg = reasonKey === 'grader'
+        ? 'דגש הבודק נשמר לרשימת הדגשים שלך'
+        : reasonKey === 'algebra'
+          ? 'נרשם לליטוש חישוב/אלגברה'
+          : `נרשם לחיזוק: "${targetSkill}" (יתועדף בסטים הבאים)`;
+      showToast(dailyMsg);
+      st.extra.adaptiveBanner = null;
+    } else if (reinforcingCard) {
       const existingIdx = st.deck.findIndex(c => c.id === reinforcingCard.id);
       if (existingIdx > st.currentIndex) {
         st.deck.splice(existingIdx, 1);
@@ -289,13 +314,13 @@
       st.extra.adaptiveBanner = {
         text: reasonKey === 'grader'
           ? 'דגש הבודק נשמר לרשימת הדגשים שלך. מומלץ לתרגל "ציד באגים בהוכחות"!'
-          : `עברת כבר על כל השאלות ב-"${targetSkill}". מומלץ לרענן את המשפט במודול א׳!`,
+          : `עברת כבר על כל השאלות ב-"${targetSkill}". מומלץ לרענן את המשפט ב״משפטים וכלים״!`,
         theorem: card.relatedTheorem || targetSkill,
         theoremCardId,
         toolboxCardId: reasonKey === 'trigger' ? toolboxCardId : null,
         showBugHuntLink: true
       };
-      showToast(reasonKey === 'grader' ? 'דגש הבודק נשמר — מומלץ לתרגל ציד באגים' : `עברת על כל השאלות ב-"${targetSkill}" — מומלץ לרענן במודול א׳`);
+      showToast(reasonKey === 'grader' ? 'דגש הבודק נשמר — מומלץ לתרגל ציד באגים' : `עברת על כל השאלות ב-"${targetSkill}" — מומלץ לרענן ב״משפטים וכלים״`);
     }
 
     // Advance cleanly
@@ -332,12 +357,12 @@
     searchPlaceholder: 'חפש לפי מבחן (טכניון, 2025, 2026), נושא או מילה בשאלה...',
     blindLabel: 'מצב עיוור (ללא נושא ומקור)',
     examsLabel: 'סנן לפי מבחן עבר',
-    examsShortLabel: 'מבחנים',
-    progressNoun: 'פתרת',
+    examsShortLabel: 'מקורות',
+    progressNoun: 'שליטה',
     itemUnit: 'שאלות',
     itemSingular: 'שאלה',
-    badgeMastered: 'פתרתי ✓',
-    badgeReview: 'נתקעתי בעבר',
+    badgeMastered: 'שולט',
+    badgeReview: 'לחיזוק',
     showBankButton: false,
     storageKeys: STORAGE_KEYS.modB,
 
@@ -348,34 +373,23 @@
 
     statusLabels: {
       all: 'הכל',
-      unmastered: 'טרם פתרתי',
-      review: 'חיזוק חולשות',
-      mastered: 'פתרתי ✓',
-      focus: '★ למיקוד'
+      unmastered: 'טרם נשלט',
+      review: 'לחיזוק',
+      mastered: 'שולט',
+      focus: 'למיקוד'
     },
 
     ratingLabels: {
-      review: 'נתקעתי — חזק לי את הנושא',
+      review: 'נתקעתי — לחיזוק',
       reviewShort: 'נתקעתי',
-      mastered: 'פתרתי לבד ✓',
-      masteredShort: 'פתרתי ✓'
+      mastered: 'פתרתי לבד',
+      masteredShort: 'פתרתי'
     },
 
     ratingToast: {
-      mastered: 'מעולה! סומן כפתור',
+      mastered: 'מעולה! סומן כשולט',
       review: 'סומן לחיזוק'
     },
-
-    kbdHintHtml: `
-      קיצורי מקלדת:
-      <span class="kbd-key">H</span> רמז הבא
-      <span class="kbd-key">רווח</span> פתרון מלא
-      <span class="kbd-key">1</span> נתקעתי
-      <span class="kbd-key">2</span> פתרתי לבד
-      <span class="kbd-key">F</span> ★ מיקוד
-      <span class="kbd-key">חיצים</span> ניווט
-      <span class="kbd-key">/</span> כל השאלות
-    `,
 
     getSourceCards(mode) {
       const d = getData();
@@ -388,8 +402,8 @@
     },
 
     getExams(mode) {
-      if (mode === 'mode2') return [];
-      return getData().EXAMS;
+      const cards = this.getSourceCards(mode);
+      return getData().EXAMS.filter(ex => cards.some(c => c.exam === ex));
     },
 
     createExtraState() {
@@ -426,8 +440,8 @@
       if (st.mode === 'mode1') st.extra.revealLevel = 3;
     },
 
-    canRate() {
-      return true;
+    canRate(card, st) {
+      return st.mode === 'mode1' ? true : st.extra.bugAnswered;
     },
 
     matchesReviewFilter(card, st) {
@@ -455,7 +469,9 @@
       if (status === 'mastered') {
         removeGraderMiss(card.id);
         removeCardDiag(card.id);
-        getCardSkills(card).forEach(sk => {
+        const keysToDecrement = new Set(getCardSkills(card));
+        if (card.topic) keysToDecrement.add(card.topic);
+        keysToDecrement.forEach(sk => {
           if (st.weaknessMap[sk] > 0) {
             st.weaknessMap[sk] = Math.max(0, st.weaknessMap[sk] - 1);
             if (st.weaknessMap[sk] === 0) delete st.weaknessMap[sk];
@@ -474,7 +490,7 @@
       if (st.statusFilter === 'unmastered') {
         return {
           title: 'עברת על כל השאלות בסינון הזה!',
-          desc: 'לא נשארו שאלות שטרם פתרת. אפשר לעבור לחיזוק חולשות או לסקור הכל.'
+          desc: 'לא נשארו שאלות שטרם נשלטו. אפשר לעבור ללחיזוק או לסקור הכל.'
         };
       }
       if (st.statusFilter === 'review') {
@@ -487,8 +503,8 @@
         }
         return {
           title: 'סיימת את כל השאלות החדשות בנקודות התורפה שלך!',
-          desc: `נושאים שזוהו לחיזוק: ${weakSkills.slice(0, 3).map(([s]) => s).join(' • ')}. מומלץ לרענן את המשפטים הרלוונטיים במודול א׳ או לתרגל "ציד באגים בהוכחות".`,
-          extraActionHtml: `<button type="button" class="secondary-action-btn" id="emptyJumpModABtn">רענן משפטים במודול א׳</button>`,
+          desc: `נושאים שזוהו לחיזוק: ${weakSkills.slice(0, 3).map(([s]) => s).join(' · ')}. מומלץ לרענן את המשפטים הרלוונטיים ב״משפטים וכלים״ או לתרגל "ציד באגים בהוכחות".`,
+          extraActionHtml: `<button type="button" class="secondary-action-btn" id="emptyJumpModABtn">רענן ב״משפטים וכלים״</button>`,
           onMount(stage) {
             const btn = stage.querySelector('#emptyJumpModABtn');
             if (btn) btn.addEventListener('click', () => jumpToTheoremInModA(null, null, st));
@@ -497,14 +513,14 @@
       }
       if (st.statusFilter === 'mastered') {
         return {
-          title: 'עדיין לא סומנו שאלות כפתורות',
+          title: 'עדיין לא סומנו שאלות כשולט',
           desc: 'פתור שאלה על דף ולחץ "פתרתי לבד" כדי לסמן אותה במעקב.'
         };
       }
       if (st.statusFilter === 'focus') {
         return {
           title: 'אין עדיין שאלות מסומנות למיקוד',
-          desc: 'לחץ על "☆ למיקוד" בראש כל שאלה שתרצה לחזור אליה לפני הבוחן.'
+          desc: 'לחץ על "למיקוד" בראש כל שאלה שתרצה לחזור אליה לפני הבוחן.'
         };
       }
       return {
@@ -519,13 +535,13 @@
       return `
         <div class="adaptive-banner">
           <div class="adaptive-banner-main">
-            <span class="icon-slot" style="color:var(--amber);">${window.CalcIcons.svg('target', { size: 16 })}</span>
+            <span class="icon-slot adaptive-banner-icon">${window.CalcIcons.svg('target', { size: 16 })}</span>
             <span>${b.text}</span>
           </div>
-          <div style="display:flex; gap:0.5rem; align-items:center; flex-wrap:wrap;">
+          <div class="adaptive-banner-actions">
             ${b.showBugHuntLink && st.mode === 'mode1' ? `<button type="button" class="adaptive-banner-link" id="jumpBugHuntBtn">תרגל ציד באגים</button>` : ''}
-            ${b.toolboxCardId ? `<button type="button" class="adaptive-banner-link" id="jumpToolboxModABtn">רענן בארגז הכלים (מודול א׳) ↗</button>` : ''}
-            ${b.theorem ? `<button type="button" class="adaptive-banner-link" id="jumpTheoremModABtn">רענן במודול א׳: ${b.theorem} ↗</button>` : ''}
+            ${b.toolboxCardId ? `<button type="button" class="adaptive-banner-link" id="jumpToolboxModABtn"><span>רענן בארגז הכלים</span>${window.CalcIcons.svg('arrowUpRight', { size: 13 })}</button>` : ''}
+            ${b.theorem ? `<button type="button" class="adaptive-banner-link" id="jumpTheoremModABtn"><span>רענן במשפטים וכלים: ${b.theorem}</span>${window.CalcIcons.svg('arrowUpRight', { size: 13 })}</button>` : ''}
           </div>
         </div>
       `;
@@ -587,14 +603,16 @@
             : '';
 
           const pdfInfo = OFFICIAL_PDF_MAP[card.id] || null;
-          const pdfBarHTML = pdfInfo
+          const pdfSafe = pdfInfo && isSafePdfPath(pdfInfo.file);
+          const pdfPage = pdfSafe ? Math.max(1, parseInt(pdfInfo.page, 10) || 1) : 1;
+          const pdfBarHTML = pdfSafe
             ? `
               <div class="official-pdf-bar">
                 <button type="button" class="official-pdf-btn" id="openOfficialPdfBtn">
                   <span class="icon-slot">${window.CalcIcons.svg('fileText', { size: 15 })}</span>
-                  <span>פתח פתרון פורמלי רשמי (עמ׳ ${pdfInfo.page})</span>
+                  <span>פתח פתרון פורמלי רשמי (עמ׳ ${pdfPage})</span>
                 </button>
-                <a href="${encodeURI(pdfInfo.file)}#page=${pdfInfo.page}" target="_blank" rel="noopener" class="official-pdf-newtab">פתח PDF בכרטיסייה חדשה ↗</a>
+                <a href="${encodeURI(pdfInfo.file)}#page=${pdfPage}" target="_blank" rel="noopener noreferrer" class="official-pdf-newtab"><span>פתח PDF בכרטיסייה חדשה</span>${window.CalcIcons.svg('arrowUpRight', { size: 13 })}</a>
               </div>
             `
             : '';
@@ -604,7 +622,7 @@
               ${prevNoteBannerHTML}
               <div class="solution-box">
                 <div class="solution-header">
-                  <span class="section-label">פתרון פורמלי מלא (${card.exam} • ${card.examRef})</span>
+                  <span class="section-label">פתרון פורמלי מלא (${card.exam} · ${card.examRef})</span>
                   <span class="final-answer-pill">תשובה: ${card.finalAnswer}</span>
                 </div>
                 ${stepsHTML}
@@ -639,7 +657,7 @@
       if (!st.extra.bugAnswered) {
         hintBlock = st.extra.bugHintShown
           ? `<div class="hints-stack"><div class="hint-card"><div class="hint-card-title">רמז</div><div>${card.hint}</div></div></div>`
-          : `<div class="reveal-controls" style="padding-bottom:0.75rem;"><button type="button" class="hint-step-btn" id="bugHintBtn" style="min-height:36px;">רמז</button></div>`;
+          : `<div class="hint-strip"><div class="hint-trigger-row"><button type="button" class="hint-btn" id="bugHintBtn">הצג רמז</button></div></div>`;
       }
 
       const linesHTML = `
@@ -689,8 +707,8 @@
             <div class="question-text">${card.prompt}</div>
           </div>
         </div>
-        ${hintBlock}
         ${linesHTML}
+        ${hintBlock}
         ${feedbackHTML}
       `;
     },
@@ -698,7 +716,7 @@
     renderExtraFooter(card, st) {
       if (!st.extra.stuckDiagOpen) return '';
       const cardSkills = getCardSkills(card);
-      const primarySkill = cardSkills[0];
+      const safePrimarySkill = escapeAttr(cardSkills[0]);
 
       if (st.mode === 'mode2') {
         return `
@@ -707,33 +725,36 @@
               <span class="stuck-diag-title">מה בדיוק הפיל אותך בהוכחה?</span>
             </div>
             <div class="stuck-diag-chips">
-              <button type="button" class="diag-chip diag-chip-grader" data-diag-skill="${primarySkill}" data-diag-reason="grader">פספסתי תנאי סף / הצדקה חסרה</button>
-              <button type="button" class="diag-chip" data-diag-skill="${primarySkill}" data-diag-reason="technique">פספסתי קפיצה לוגית / משפט לא חוקי</button>
-              <button type="button" class="diag-chip" data-diag-skill="${primarySkill}" data-diag-reason="theorem">שכחתי את המשפט הרלוונטי</button>
-              <button type="button" class="diag-chip diag-skip" data-diag-skill="${primarySkill}" data-diag-reason="auto">דלג (זיהוי אוטומטי)</button>
+              <button type="button" class="diag-chip diag-chip-grader" data-diag-skill="${safePrimarySkill}" data-diag-reason="grader">פספסתי תנאי סף / הצדקה חסרה</button>
+              <button type="button" class="diag-chip" data-diag-skill="${safePrimarySkill}" data-diag-reason="technique">פספסתי קפיצה לוגית / משפט לא חוקי</button>
+              <button type="button" class="diag-chip" data-diag-skill="${safePrimarySkill}" data-diag-reason="theorem">שכחתי את המשפט הרלוונטי</button>
+              <button type="button" class="diag-chip diag-skip" data-diag-skill="${safePrimarySkill}" data-diag-reason="auto">דלג (זיהוי אוטומטי)</button>
             </div>
           </div>
         `;
       }
 
       const sel = st.extra.diagSelected || new Set();
-      const stepChipsHTML = (card.steps || []).map((step, idx) => {
-        const key = `step:${idx}`;
-        const active = sel.has(key);
-        return `
-          <button type="button" class="diag-toggle-chip ${active ? 'selected' : ''}" data-diag-key="${key}" aria-pressed="${active}">
-            <span class="diag-check-box" aria-hidden="true">${active ? '✓' : ''}</span>
-            <span class="diag-chip-text"><strong>שלב ${idx + 1}:</strong> ${truncateSafeMath(step.label, 78)}</span>
-          </button>
-        `;
-      }).join('');
+      const solutionRevealed = st.extra.revealLevel >= 3;
+      const stepChipsHTML = solutionRevealed
+        ? (card.steps || []).map((step, idx) => {
+          const key = `step:${idx}`;
+          const active = sel.has(key);
+          return `
+            <button type="button" class="diag-toggle-chip ${active ? 'selected' : ''}" data-diag-key="${key}" aria-pressed="${active}">
+              <span class="diag-check-box" aria-hidden="true">${active ? window.CalcIcons.svg('check', { size: 12 }) : ''}</span>
+              <span class="diag-chip-text"><strong>שלב ${idx + 1}:</strong> ${truncateSafeMath(step.label, 78)}</span>
+            </button>
+          `;
+        }).join('')
+        : '';
 
       const graderKey = 'grader';
       const graderActive = sel.has(graderKey);
-      const graderChipHTML = card.graderNote
+      const graderChipHTML = (solutionRevealed && card.graderNote)
         ? `
           <button type="button" class="diag-toggle-chip diag-chip-grader ${graderActive ? 'selected' : ''}" data-diag-key="${graderKey}" aria-pressed="${graderActive}">
-            <span class="diag-check-box" aria-hidden="true">${graderActive ? '✓' : ''}</span>
+            <span class="diag-check-box" aria-hidden="true">${graderActive ? window.CalcIcons.svg('check', { size: 12 }) : ''}</span>
             <span class="diag-chip-text"><strong>דגש בודק:</strong> ${truncateSafeMath(card.graderNote, 86)}</span>
           </button>
         `
@@ -749,7 +770,7 @@
         const active = sel.has(r.key);
         return `
           <button type="button" class="diag-toggle-chip is-compact ${active ? 'selected' : ''}" data-diag-key="${r.key}" aria-pressed="${active}">
-            <span class="diag-check-box" aria-hidden="true">${active ? '✓' : ''}</span>
+            <span class="diag-check-box" aria-hidden="true">${active ? window.CalcIcons.svg('check', { size: 12 }) : ''}</span>
             <span>${r.label}</span>
           </button>
         `;
@@ -780,7 +801,7 @@
             />
           </div>
           <div class="diag-footer-actions">
-            <button type="button" class="diag-submit-btn" id="submitDiagBtn">שמור אבחון והמשך ←</button>
+            <button type="button" class="diag-submit-btn" id="submitDiagBtn"><span>שמור אבחון והמשך</span>${window.CalcIcons.svg('arrowLeft', { size: 14 })}</button>
             <button type="button" class="diag-chip diag-skip" id="skipDiagBtn">דלג (זיהוי אוטומטי)</button>
           </div>
         </div>
@@ -788,24 +809,24 @@
     },
 
     bindBodyEvents(stage, card, st) {
-      const jumpBugHuntBtn = document.getElementById('jumpBugHuntBtn');
+      const jumpBugHuntBtn = stage.querySelector('#jumpBugHuntBtn');
       if (jumpBugHuntBtn) jumpBugHuntBtn.addEventListener('click', () => window.DeckEngine.switchMode('mode2'));
 
-      const jumpTheoremBtn = document.getElementById('jumpTheoremModABtn');
+      const jumpTheoremBtn = stage.querySelector('#jumpTheoremModABtn');
       if (jumpTheoremBtn && st.extra.adaptiveBanner) {
         jumpTheoremBtn.addEventListener('click', () => {
           jumpToTheoremInModA(st.extra.adaptiveBanner.theoremCardId, card, st, 'mode1');
         });
       }
 
-      const jumpToolboxBtn = document.getElementById('jumpToolboxModABtn');
+      const jumpToolboxBtn = stage.querySelector('#jumpToolboxModABtn');
       if (jumpToolboxBtn && st.extra.adaptiveBanner) {
         jumpToolboxBtn.addEventListener('click', () => {
           jumpToTheoremInModA(st.extra.adaptiveBanner.toolboxCardId, card, st, 'mode2');
         });
       }
 
-      const nextHintBtn = document.getElementById('nextHintBtn');
+      const nextHintBtn = stage.querySelector('#nextHintBtn');
       if (nextHintBtn) {
         nextHintBtn.addEventListener('click', () => {
           if (st.extra.revealLevel < 2) {
@@ -815,7 +836,7 @@
         });
       }
 
-      const revealFullBtn = document.getElementById('revealFullBtn');
+      const revealFullBtn = stage.querySelector('#revealFullBtn');
       if (revealFullBtn) {
         revealFullBtn.addEventListener('click', () => {
           st.extra.revealLevel = 3;
@@ -823,14 +844,14 @@
         });
       }
 
-      const openPdfBtn = document.getElementById('openOfficialPdfBtn');
+      const openPdfBtn = stage.querySelector('#openOfficialPdfBtn');
       if (openPdfBtn && OFFICIAL_PDF_MAP[card.id]) {
         openPdfBtn.addEventListener('click', () => {
           openOfficialPdfModal(card, OFFICIAL_PDF_MAP[card.id]);
         });
       }
 
-      const bugHintBtn = document.getElementById('bugHintBtn');
+      const bugHintBtn = stage.querySelector('#bugHintBtn');
       if (bugHintBtn) {
         bugHintBtn.addEventListener('click', () => {
           st.extra.bugHintShown = true;
@@ -872,11 +893,11 @@
           btn.classList.toggle('selected', active);
           btn.setAttribute('aria-pressed', String(active));
           const box = btn.querySelector('.diag-check-box');
-          if (box) box.textContent = active ? '✓' : '';
+          if (box) box.innerHTML = active ? window.CalcIcons.svg('check', { size: 12 }) : '';
         });
       });
 
-      const diagNoteInput = document.getElementById('diagNoteInput');
+      const diagNoteInput = stage.querySelector('#diagNoteInput');
       if (diagNoteInput) {
         diagNoteInput.addEventListener('input', e => {
           st.extra.diagNote = e.target.value;
@@ -884,13 +905,13 @@
         diagNoteInput.addEventListener('keydown', e => {
           if (e.key === 'Enter') {
             e.preventDefault();
-            const sub = document.getElementById('submitDiagBtn');
+            const sub = stage.querySelector('#submitDiagBtn');
             if (sub) sub.click();
           }
         });
       }
 
-      const submitDiagBtn = document.getElementById('submitDiagBtn');
+      const submitDiagBtn = stage.querySelector('#submitDiagBtn');
       if (submitDiagBtn) {
         submitDiagBtn.addEventListener('click', () => {
           const sel = st.extra.diagSelected || new Set();
@@ -947,10 +968,28 @@
         });
       }
 
-      const skipDiagBtn = document.getElementById('skipDiagBtn');
+      const skipDiagBtn = stage.querySelector('#skipDiagBtn');
       if (skipDiagBtn) {
         skipDiagBtn.addEventListener('click', () => {
           submitStuckDiagnosis(getCardSkills(card)[0], 'auto', card, st);
+        });
+      }
+    },
+
+    renderMobilePrimaryAction(card, st) {
+      if (st.mode !== 'mode2') return '';
+      return `
+        <button type="button" class="hint-btn" id="mobBugHintBtn" ${st.extra.bugHintShown ? 'disabled' : ''}>${st.extra.bugHintShown ? 'רמז הוצג' : 'הצג רמז'}</button>
+      `;
+    },
+
+    bindMobilePrimaryAction(bar, card, st) {
+      if (st.mode !== 'mode2') return;
+      const h = bar.querySelector('#mobBugHintBtn');
+      if (h) {
+        h.addEventListener('click', () => {
+          st.extra.bugHintShown = true;
+          window.DeckEngine.renderCard();
         });
       }
     },
@@ -1015,7 +1054,7 @@
       const skillsHtml = weakSkills.length > 0
         ? `
           <div class="weakness-map-head">
-            <span style="display:inline-flex; align-items:center; gap:0.4rem;">
+            <span class="weakness-map-head-title">
               ${window.CalcIcons.svg('target', { size: 16 })}
               <span>מפת נקודות התורפה שלך (שאלות אחרות לחיזוק)</span>
             </span>
@@ -1025,15 +1064,16 @@
             ${weakSkills.slice(0, 4).map(([skill, score]) => {
               const availCount = source.filter(c => getCardSkills(c).includes(skill) && st.masteryMap[c.id] !== 'mastered' && !isStuckStatus(st.masteryMap[c.id])).length;
               const thId = getTheoremCardId({ relatedTheorem: skill, topic: skill, skills: [skill] });
+              const safeSkill = escapeAttr(skill);
               return `
                 <div class="weakness-row">
                   <div class="weakness-row-info">
-                    <span class="weakness-skill-name">${skill}</span>
-                    <span class="weakness-skill-meta">עוצמת חולשה: ${score} • ${availCount > 0 ? `${availCount} שאלות אחרות זמינות לתרגול` : 'עברת על כל השאלות בנושא — רענן במודול א׳'}</span>
+                    <span class="weakness-skill-name">${safeSkill}</span>
+                    <span class="weakness-skill-meta">עוצמת חולשה: ${score} · ${availCount > 0 ? `${availCount} שאלות אחרות זמינות לתרגול` : 'עברת על כל השאלות בנושא — רענן ב״משפטים וכלים״'}</span>
                   </div>
                   ${availCount > 0
-                    ? `<button type="button" class="weakness-action-btn" data-practice-skill="${skill}">תרגל עכשיו</button>`
-                    : `<button type="button" class="weakness-action-btn" data-refresh-th="${thId || ''}">רענן במודול א׳ ↗</button>`
+                    ? `<button type="button" class="weakness-action-btn" data-practice-skill="${safeSkill}">תרגל עכשיו</button>`
+                    : `<button type="button" class="weakness-action-btn" data-refresh-th="${escapeAttr(thId || '')}"><span>רענן ב״משפטים וכלים״</span>${window.CalcIcons.svg('arrowUpRight', { size: 12 })}</button>`
                   }
                 </div>
               `;
@@ -1046,7 +1086,7 @@
         ? `
           <div class="grader-misses-box">
             <div class="weakness-map-head">
-              <span style="display:inline-flex; align-items:center; gap:0.4rem;">
+              <span class="weakness-map-head-title">
                 ${window.CalcIcons.svg('alertCircle', { size: 15 })}
                 <span>יומן נקודות נפילה ודגשי בודק (${loggedCards.length})</span>
               </span>
@@ -1057,12 +1097,12 @@
                 <div class="grader-miss-row">
                   <div class="grader-miss-body">
                     <div class="grader-miss-title">${c.shortTitle || c.examRef}</div>
-                    ${(diag.items || []).map(it => `<div class="grader-miss-note">• ${it}</div>`).join('')}
+                    ${(diag.items || []).map(it => `<div class="grader-miss-note">• ${escapeAttr(it)}</div>`).join('')}
                     ${diag.note ? `<div class="grader-miss-personal">הערה שלך: ${escapeAttr(diag.note)}</div>` : ''}
                   </div>
                   <div class="grader-miss-actions">
-                    <button type="button" class="weakness-action-btn" data-jump-miss="${c.id}">פתח שאלה</button>
-                    <button type="button" class="text-link-btn" data-dismiss-miss="${c.id}" title="הפנמתי">✓</button>
+                    <button type="button" class="weakness-action-btn" data-jump-miss="${escapeAttr(c.id)}">פתח שאלה</button>
+                    <button type="button" class="text-link-btn" data-dismiss-miss="${escapeAttr(c.id)}" title="הפנמתי" aria-label="סמן שהופנם">${window.CalcIcons.svg('check', { size: 14 })}</button>
                   </div>
                 </div>
               `).join('')}
@@ -1147,7 +1187,7 @@
     },
 
     getIndexMeta(card) {
-      return card.exam ? `${card.exam} (${card.examRef}) • ${card.topic}` : (card.topic || '');
+      return card.exam ? `${card.exam} (${card.examRef}) · ${card.topic}` : (card.topic || '');
     },
 
     getSearchText(card) {

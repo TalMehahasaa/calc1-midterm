@@ -30,8 +30,14 @@
 
   function applyFontScale(scale) {
     if (typeof scale === 'number') {
-      currentFontScale = Math.max(0.85, Math.min(1.25, Math.round(scale * 100) / 100));
-      StorageAdapter.setString(STORAGE_KEYS.FONT, currentFontScale.toFixed(2));
+      const next = Math.max(0.85, Math.min(1.25, Math.round(scale * 100) / 100));
+      if (next !== currentFontScale) {
+        currentFontScale = next;
+        StorageAdapter.setString(STORAGE_KEYS.FONT, currentFontScale.toFixed(2));
+      }
+    } else {
+      const stored = parseFloat(StorageAdapter.getString(STORAGE_KEYS.FONT, '1'));
+      currentFontScale = Number.isFinite(stored) ? Math.max(0.85, Math.min(1.25, stored)) : 1;
     }
     document.documentElement.style.setProperty('--card-scale', currentFontScale.toFixed(2));
     return currentFontScale;
@@ -44,8 +50,12 @@
 
   function applyTheme(theme) {
     if (theme) {
-      currentTheme = theme;
-      StorageAdapter.setString(STORAGE_KEYS.THEME, currentTheme);
+      if (theme !== currentTheme) {
+        currentTheme = theme;
+        StorageAdapter.setString(STORAGE_KEYS.THEME, currentTheme);
+      }
+    } else {
+      currentTheme = StorageAdapter.getString(STORAGE_KEYS.THEME, 'light');
     }
     document.documentElement.setAttribute('data-theme', currentTheme);
     const btn = document.getElementById('themeToggleBtn');
@@ -112,7 +122,10 @@
   }
 
   function scrollCardIntoViewIfNeeded() {
-    const stage = document.getElementById('cardStage');
+    const dailyView = document.getElementById('dailyView');
+    const stage = (dailyView && !dailyView.classList.contains('hidden'))
+      ? document.getElementById('dailyCardStage')
+      : document.getElementById('cardStage');
     if (!stage) return;
     const rect = stage.getBoundingClientRect();
     if (rect.top < 0 || rect.top > 180) {
@@ -127,11 +140,18 @@
     let tracking = false;
 
     el.addEventListener('touchstart', e => {
-      if (e.touches.length !== 1) return;
+      if (e.touches.length !== 1) {
+        tracking = false;
+        return;
+      }
       if (e.target.closest('.stmt-eq, .eq-block, .katex-display, .formula-box, .prompt-math-box')) return;
       startX = e.touches[0].clientX;
       startY = e.touches[0].clientY;
       tracking = true;
+    }, { passive: true });
+
+    el.addEventListener('touchcancel', () => {
+      tracking = false;
     }, { passive: true });
 
     el.addEventListener('touchend', e => {
@@ -149,11 +169,14 @@
 
   function closeAllPopovers() {
     document.querySelectorAll('.filter-popover.open').forEach(p => p.classList.remove('open'));
-    document.querySelectorAll('[aria-expanded="true"]').forEach(b => b.setAttribute('aria-expanded', 'false'));
+    document.querySelectorAll('.dropdown-wrap [aria-expanded="true"]').forEach(b => b.setAttribute('aria-expanded', 'false'));
   }
 
   function createTabPill(container, activeSelector) {
-    if (!container) return { update: () => {} };
+    if (!container) return { update: () => {}, destroy: () => {} };
+    if (typeof container._tabPillCleanup === 'function') {
+      container._tabPillCleanup();
+    }
     let pill = container.querySelector(':scope > .tab-pill-indicator');
     if (!pill) {
       pill = document.createElement('span');
@@ -164,10 +187,15 @@
     container.classList.add('has-pill');
 
     let initialized = false;
+    let destroyed = false;
 
     function update(instant = false) {
+      if (destroyed) return;
       const active = container.querySelector(activeSelector);
-      if (!active || active.offsetWidth === 0 || active.offsetHeight === 0) return;
+      if (!active || active.offsetWidth === 0 || active.offsetHeight === 0) {
+        pill.classList.remove('is-ready');
+        return;
+      }
 
       const snap = instant || !initialized;
       if (snap) pill.classList.add('is-instant');
@@ -184,45 +212,275 @@
       }
     }
 
+    let ro = null;
     if (typeof ResizeObserver === 'function') {
-      const ro = new ResizeObserver(() => update(true));
+      ro = new ResizeObserver(() => update(true));
       ro.observe(container);
     }
-    window.addEventListener('resize', () => update(true), { passive: true });
+    const onResize = () => update(true);
+    window.addEventListener('resize', onResize, { passive: true });
     if (document.fonts && document.fonts.ready) {
       document.fonts.ready.then(() => update(true));
     }
 
-    return { update };
+    const destroy = () => {
+      if (destroyed) return;
+      destroyed = true;
+      if (ro) ro.disconnect();
+      window.removeEventListener('resize', onResize);
+      if (container._tabPillCleanup === destroy) {
+        delete container._tabPillCleanup;
+      }
+    };
+    container._tabPillCleanup = destroy;
+
+    return { update, destroy };
   }
 
   function triggerEnterAnimation(el, className) {
     if (!el || !className) return;
+    if (el._enterCleanupTimer) {
+      clearTimeout(el._enterCleanupTimer);
+      el._enterCleanupTimer = null;
+    }
     el.classList.remove('view-enter', 'card-enter-next', 'card-enter-prev', 'card-enter-fade');
     void el.offsetWidth;
     el.classList.add(className);
+    const cleanup = () => {
+      el.classList.remove(className);
+      if (el._enterCleanupTimer) {
+        clearTimeout(el._enterCleanupTimer);
+        el._enterCleanupTimer = null;
+      }
+    };
+    el.addEventListener('animationend', cleanup, { once: true });
+    el._enterCleanupTimer = setTimeout(cleanup, 260);
   }
 
   function escapeAttr(str) {
-    return String(str || '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    if (str === null || str === undefined) return '';
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;');
   }
 
   function truncateSafeMath(str, maxLen) {
     const s = String(str || '').trim();
     if (s.length <= maxLen) return s;
+
+    // Track open $ or $$ delimiter state up to maxLen
+    let inMath = null; // null | '$' | '$$'
+    let openIdx = -1;
+    let i = 0;
+    while (i < maxLen && i < s.length) {
+      if (s[i] === '\\' && i + 1 < s.length && s[i + 1] === '$') {
+        i += 2;
+        continue;
+      }
+      if (s[i] === '$') {
+        const isDouble = s[i + 1] === '$';
+        const delim = isDouble ? '$$' : '$';
+        if (!inMath) {
+          inMath = delim;
+          openIdx = i;
+          i += delim.length;
+          continue;
+        } else if (inMath === delim) {
+          inMath = null;
+          openIdx = -1;
+          i += delim.length;
+          continue;
+        }
+      }
+      i++;
+    }
+
     let cut = s.slice(0, maxLen);
-    // Avoid slicing inside an inline $...$ formula
-    const dollarCount = (cut.match(/\$/g) || []).length;
-    if (dollarCount % 2 === 1) {
-      const nextDollar = s.indexOf('$', maxLen);
-      if (nextDollar !== -1 && nextDollar - maxLen <= 35) {
-        cut = s.slice(0, nextDollar + 1);
-      } else {
-        const lastDollar = cut.lastIndexOf('$');
-        if (lastDollar > 20) cut = cut.slice(0, lastDollar).trimEnd();
+    // If cut split a '$$' right down the middle (last char of cut is '$' and next char is '$')
+    if (inMath === '$' && openIdx === maxLen - 1 && s[maxLen] === '$') {
+      inMath = '$$';
+    }
+
+    if (inMath) {
+      const searchFrom = Math.max(maxLen, openIdx + inMath.length);
+      const closeIdx = s.indexOf(inMath, searchFrom);
+      if (closeIdx !== -1 && closeIdx - maxLen <= 35) {
+        cut = s.slice(0, closeIdx + inMath.length);
+      } else if (openIdx >= 0) {
+        cut = s.slice(0, openIdx).trimEnd();
       }
     }
     return cut.trimEnd() + '...';
+  }
+
+  // =========================================================================
+  // Shared Modal Controller (Focus Trap, Restore, Escape, aria-hidden)
+  // =========================================================================
+  const openModalStack = [];
+  let modalKeydownBound = false;
+
+  function isCoarsePointer() {
+    return typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches;
+  }
+
+  function getModalFocusables(modalEl) {
+    return Array.from(modalEl.querySelectorAll(
+      'button:not([disabled]):not(.hidden), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])'
+    )).filter(el => el.offsetParent !== null);
+  }
+
+  function bindGlobalModalKeydown() {
+    if (modalKeydownBound) return;
+    modalKeydownBound = true;
+    document.addEventListener('keydown', e => {
+      if (openModalStack.length === 0) return;
+      const topEntry = openModalStack[openModalStack.length - 1];
+      const modalEl = topEntry && topEntry.modalEl;
+      if (!modalEl || !modalEl.classList.contains('open')) return;
+
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        e.stopPropagation();
+        closeModal(modalEl);
+        return;
+      }
+
+      if (e.key === 'Tab') {
+        const focusables = getModalFocusables(modalEl);
+        if (focusables.length === 0) return;
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        if (e.shiftKey && (document.activeElement === first || !modalEl.contains(document.activeElement))) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && (document.activeElement === last || !modalEl.contains(document.activeElement))) {
+          e.preventDefault();
+          first.focus();
+        }
+      }
+    }, true);
+  }
+
+  function openModal(modalEl, options) {
+    if (!modalEl) return;
+    const opts = options || {};
+    bindGlobalModalKeydown();
+
+    const existingIdx = openModalStack.findIndex(item => item.modalEl === modalEl);
+    if (existingIdx !== -1) {
+      openModalStack.splice(existingIdx, 1);
+    }
+
+    const opener = (document.activeElement && document.activeElement !== document.body)
+      ? document.activeElement
+      : null;
+
+    openModalStack.push({
+      modalEl,
+      opener,
+      onClose: typeof opts.onClose === 'function' ? opts.onClose : null
+    });
+
+    modalEl.classList.add('open');
+    modalEl.setAttribute('aria-hidden', 'false');
+
+    if (!isCoarsePointer() || opts.focusAlways) {
+      setTimeout(() => {
+        if (!modalEl.classList.contains('open')) return;
+        const target = opts.initialFocusEl || getModalFocusables(modalEl)[0];
+        if (target && typeof target.focus === 'function') {
+          try { target.focus(); } catch (err) { /* ignore */ }
+        }
+      }, 40);
+    }
+  }
+
+  function closeModal(modalEl) {
+    if (!modalEl) return;
+    const idx = openModalStack.findIndex(item => item.modalEl === modalEl);
+    const entry = idx !== -1 ? openModalStack.splice(idx, 1)[0] : null;
+
+    if (modalEl.contains(document.activeElement)) {
+      try { document.activeElement.blur(); } catch (err) { /* ignore */ }
+    }
+
+    modalEl.classList.remove('open');
+    modalEl.setAttribute('aria-hidden', 'true');
+
+    if (entry && entry.onClose) {
+      try { entry.onClose(); } catch (err) { /* ignore */ }
+    }
+
+    if (entry && entry.opener && typeof entry.opener.focus === 'function' && document.contains(entry.opener)) {
+      try { entry.opener.focus(); } catch (err) { /* ignore */ }
+    }
+  }
+
+  function isAnyModalOpen() {
+    return Boolean(document.querySelector('.modal-backdrop.open'));
+  }
+
+  function confirmDialog(options) {
+    const opts = options || {};
+    const modalEl = document.getElementById('confirmModal');
+    const titleEl = document.getElementById('confirmModalTitle');
+    const msgEl = document.getElementById('confirmModalMsg');
+    const okBtn = document.getElementById('confirmOkBtn');
+    const cancelBtn = document.getElementById('confirmCancelBtn');
+    const closeBtn = document.getElementById('closeConfirmBtn');
+
+    if (!modalEl || !msgEl || !okBtn || !cancelBtn) {
+      return Promise.resolve(false);
+    }
+
+    return new Promise(resolve => {
+      let settled = false;
+      const finish = (result) => {
+        if (settled) return;
+        settled = true;
+        cleanup();
+        closeModal(modalEl);
+        resolve(result);
+      };
+
+      const onOk = () => finish(true);
+      const onCancel = () => finish(false);
+      const onBackdrop = (e) => {
+        if (e.target === modalEl) finish(false);
+      };
+
+      const cleanup = () => {
+        okBtn.removeEventListener('click', onOk);
+        cancelBtn.removeEventListener('click', onCancel);
+        if (closeBtn) closeBtn.removeEventListener('click', onCancel);
+        modalEl.removeEventListener('click', onBackdrop);
+      };
+
+      if (titleEl) titleEl.textContent = opts.title || 'אישור פעולה';
+      msgEl.textContent = opts.message || '';
+      okBtn.textContent = opts.confirmLabel || 'אישור';
+      cancelBtn.textContent = opts.cancelLabel || 'ביטול';
+      okBtn.classList.toggle('is-danger', Boolean(opts.danger));
+
+      okBtn.addEventListener('click', onOk);
+      cancelBtn.addEventListener('click', onCancel);
+      if (closeBtn) closeBtn.addEventListener('click', onCancel);
+      modalEl.addEventListener('click', onBackdrop);
+
+      openModal(modalEl, {
+        initialFocusEl: opts.danger ? cancelBtn : okBtn,
+        onClose: () => {
+          if (!settled) {
+            settled = true;
+            cleanup();
+            resolve(false);
+          }
+        }
+      });
+    });
   }
 
   window.CalcUtils = {
@@ -239,6 +497,10 @@
     createTabPill,
     triggerEnterAnimation,
     escapeAttr,
-    truncateSafeMath
+    truncateSafeMath,
+    openModal,
+    closeModal,
+    isAnyModalOpen,
+    confirmDialog
   };
 })();

@@ -123,7 +123,7 @@
           <div class="recall-unlocked-list">
             ${units.filter(u => unlockedSet.has(u.unitIdx)).map(u => `
               <div class="stmt-row selectable checked recall-unlocked-item">
-                <span class="stmt-check" aria-hidden="true">✓</span>
+                <span class="stmt-check" aria-hidden="true">${window.CalcIcons.svg('check', { size: 13 })}</span>
                 <div class="stmt-row-body">${renderUnitInner(u.data)}</div>
               </div>
             `).join('')}
@@ -145,7 +145,7 @@
               if (!st.extra.recalledTools.has(idx)) return '';
               return `
                 <div class="tool-row checked recall-unlocked-item" aria-label="כלי שנשלף">
-                  <span class="tool-checkbox" aria-hidden="true">✓</span>
+                  <span class="tool-checkbox" aria-hidden="true">${window.CalcIcons.svg('check', { size: 13 })}</span>
                   <div class="tool-content">
                     <div class="tool-name">${tool.name}</div>
                     <div class="tool-formula">${tool.formula}</div>
@@ -291,12 +291,12 @@
     indexBtnLabel: 'כל הכרטיסיות',
     indexModalTitle: 'כל הכרטיסיות — משפטים וכלים',
     searchPlaceholder: 'חפש משפט, הגדרה, נושא או דוגמה (למשל: ברנולי, קושי, e)...',
-    blindLabel: 'מיקס עיוור (ללא נושא)',
+    blindLabel: 'מצב עיוור (ללא נושא)',
     progressNoun: 'שליטה',
     itemUnit: 'כרטיסיות',
     itemSingular: 'כרטיסייה',
-    badgeMastered: 'שולט ✓',
-    badgeReview: 'לחזור שוב',
+    badgeMastered: 'שולט',
+    badgeReview: 'לחיזוק',
     showBankButton: false,
     storageKeys: STORAGE_KEYS.modA,
 
@@ -309,33 +309,22 @@
     statusLabels: {
       all: 'הכל',
       unmastered: 'טרם נשלט',
-      review: 'לחזור שוב',
-      mastered: 'שולט ✓',
-      focus: '★ למיקוד'
+      review: 'לחיזוק',
+      mastered: 'שולט',
+      focus: 'למיקוד'
     },
 
     ratingLabels: {
-      review: 'לחזור שוב',
-      reviewShort: 'לחזור שוב',
-      mastered: 'שולט ✓',
-      masteredShort: 'שולט ✓'
+      review: 'לחיזוק',
+      reviewShort: 'לחיזוק',
+      mastered: 'שולט',
+      masteredShort: 'שולט'
     },
 
     ratingToast: {
-      mastered: 'סומן כשולט ✓',
-      review: 'סומן ל"לחזור שוב"'
+      mastered: 'סומן כשולט',
+      review: 'סומן לחיזוק'
     },
-
-    kbdHintHtml: `
-      קיצורי מקלדת:
-      <span class="kbd-key">רווח</span> הצג תשובה
-      <span class="kbd-key">H</span> רמז
-      <span class="kbd-key">1</span> לחזור שוב
-      <span class="kbd-key">2</span> שולט
-      <span class="kbd-key">F</span> ★ מיקוד
-      <span class="kbd-key">חיצים</span> ניווט
-      <span class="kbd-key">/</span> כל הכרטיסיות
-    `,
 
     getSourceCards(mode) {
       const d = getData();
@@ -428,13 +417,13 @@
       if (st.statusFilter === 'focus') {
         return {
           title: 'אין עדיין כרטיסיות מסומנות למיקוד',
-          desc: 'לחץ על "☆ למיקוד" בראש כל כרטיסייה שתרצה לחזור אליה לפני הבוחן, והיא תופיע כאן.'
+          desc: 'לחץ על "למיקוד" בראש כל כרטיסייה שתרצה לחזור אליה לפני הבוחן, והיא תופיע כאן.'
         };
       }
       if (st.statusFilter === 'review') {
         return {
-          title: 'אין כרטיסיות המסומנות "לחזור שוב"',
-          desc: 'כרטיסיות שתסמן כ"לחזור שוב" במהלך התרגול ייאספו כאן לסבב חיזוק מהיר.'
+          title: 'אין כרטיסיות המסומנות "לחיזוק"',
+          desc: 'כרטיסיות שתסמן כ"לחיזוק" במהלך התרגול ייאספו כאן לסבב חיזוק מהיר.'
         };
       }
       if (st.statusFilter === 'unmastered') {
@@ -545,16 +534,16 @@
                 <div class="stmt-row stmt-dual-card ${bothChecked ? 'checked' : ''}" data-dual-item="${itemIdx}">
                   <div class="stmt-dual-bar">
                     <button type="button" class="dual-flip-btn" data-flip-item="${itemIdx}" title="החלף בין שתי הגרסאות">
-                      <span class="dual-flip-icon" aria-hidden="true">⇄</span>
+                      <span class="dual-flip-icon" aria-hidden="true">${window.CalcIcons.svg('arrowLeftRight', { size: 13 })}</span>
                       <span>החלף ל: ${otherData.label}</span>
                     </button>
                     <div class="dual-checks-group" role="group" aria-label="סימון שליטה בשתי הגרסאות">
                       <button type="button" class="dual-check-pill ${rChecked ? 'checked' : ''}" data-sub-idx="${rIdx}" role="checkbox" aria-checked="${rChecked}">
-                        <span class="stmt-check" aria-hidden="true">${rChecked ? '✓' : ''}</span>
+                        <span class="stmt-check" aria-hidden="true">${rChecked ? window.CalcIcons.svg('check', { size: 12 }) : ''}</span>
                         <span class="dual-check-label">${item.right.label}</span>
                       </button>
                       <button type="button" class="dual-check-pill ${lChecked ? 'checked' : ''}" data-sub-idx="${lIdx}" role="checkbox" aria-checked="${lChecked}">
-                        <span class="stmt-check" aria-hidden="true">${lChecked ? '✓' : ''}</span>
+                        <span class="stmt-check" aria-hidden="true">${lChecked ? window.CalcIcons.svg('check', { size: 12 }) : ''}</span>
                         <span class="dual-check-label">${item.left.label}</span>
                       </button>
                     </div>
@@ -570,7 +559,7 @@
               const checked = cardSubSet.has(idx);
               return `
                 <div class="stmt-row selectable ${checked ? 'checked' : ''}" data-sub-idx="${idx}" role="checkbox" aria-checked="${checked}" tabindex="0">
-                  <span class="stmt-check" aria-hidden="true">${checked ? '✓' : ''}</span>
+                  <span class="stmt-check" aria-hidden="true">${checked ? window.CalcIcons.svg('check', { size: 13 }) : ''}</span>
                   <div class="stmt-row-body">${innerBody}</div>
                 </div>
               `;
@@ -585,13 +574,13 @@
             ? `
               <div class="submastery-bar">
                 <div class="recall-header-left">
-                  <div class="answer-section-label" style="margin:0;">סמן סעיפים שאתה שולט בהם (כל גרסה בנפרד):</div>
+                  <div class="answer-section-label">סמן סעיפים שאתה שולט בהם (כל גרסה בנפרד):</div>
                   <span class="recall-counter ${allSubsMastered ? 'all-recalled' : ''}" id="subMasteryCounter">
                     ${masteredSubs} מתוך ${totalSubs} סעיפים
                   </span>
                 </div>
                 <button type="button" class="check-all-btn" id="checkAllSubBtn">
-                  ${allSubsMastered ? 'נקה סימון' : 'שולט בהכל ✓'}
+                  ${allSubsMastered ? 'נקה סימון' : 'שולט בהכל'}
                 </button>
               </div>
             `
@@ -630,7 +619,7 @@
             const checked = st.extra.recalledTools.has(idx);
             return `
               <button type="button" class="tool-row ${checked ? 'checked' : ''}" data-tool-idx="${idx}" aria-pressed="${checked}">
-                <span class="tool-checkbox" aria-hidden="true">${checked ? '✓' : ''}</span>
+                <span class="tool-checkbox" aria-hidden="true">${checked ? window.CalcIcons.svg('check', { size: 13 }) : ''}</span>
                 <div class="tool-content">
                   <div class="tool-name">${tool.name}</div>
                   <div class="tool-formula">${tool.formula}</div>
@@ -645,19 +634,21 @@
               ${selfCheckNotesHTML}
               <div class="recall-header">
                 <div class="recall-header-left">
-                  <div class="answer-section-label" style="margin:0;">סמן כל כלי שזכרת לבד:</div>
+                  <div class="answer-section-label">סמן כל כלי שזכרת לבד:</div>
                   <span class="recall-counter ${allRecalled ? 'all-recalled' : ''}" id="recallCounter">
                     שלפת ${recalledCount} מתוך ${totalTools} כלים
                   </span>
                 </div>
                 <button type="button" class="check-all-btn" id="checkAllToolsBtn">
-                  ${allRecalled ? 'נקה סימון' : 'זכרתי הכל ✓'}
+                  ${allRecalled ? 'נקה סימון' : 'זכרתי הכל'}
                 </button>
               </div>
               <div class="tools-list">${toolsHTML}</div>
-              <div class="trap-box">
-                <div class="trap-title">שים לב בבוחן</div>
-                <div>${card.pitfall}</div>
+              <div class="notes-card">
+                <div class="note-row">
+                  <span class="note-tag tag-trap">שים לב בבוחן</span>
+                  <span class="note-text">${card.pitfall}</span>
+                </div>
               </div>
             </div>
           `;
@@ -703,7 +694,7 @@
                 <div class="bank-formulas">${formulasHTML}</div>
               </div>
               <div class="notes-card">
-                <div class="bank-kills-label" style="margin-top:0;">איך כל טענה נופלת בבוחן (1 ל-1):</div>
+                <div class="bank-kills-label">איך כל טענה נופלת בבוחן (1 ל-1):</div>
                 ${refutationsHTML}
               </div>
             </div>
@@ -734,7 +725,7 @@
     },
 
     bindBodyEvents(stage, card, st) {
-      const revealBtn = document.getElementById('revealBtn');
+      const revealBtn = stage.querySelector('#revealBtn');
       if (revealBtn) {
         revealBtn.addEventListener('click', () => {
           st.extra.revealed = true;
@@ -742,7 +733,7 @@
         });
       }
 
-      const hintBtn = document.getElementById('hintBtn');
+      const hintBtn = stage.querySelector('#hintBtn');
       if (hintBtn) {
         hintBtn.addEventListener('click', () => {
           st.extra.hintLevel++;
@@ -751,8 +742,8 @@
       }
 
       // Progressive local recall form
-      const recallForm = document.getElementById('recallForm');
-      const recallInput = document.getElementById('recallInput');
+      const recallForm = stage.querySelector('#recallForm');
+      const recallInput = stage.querySelector('#recallInput');
       if (recallForm && recallInput) {
         recallForm.addEventListener('submit', e => {
           e.preventDefault();
@@ -760,7 +751,7 @@
         });
       }
 
-      const selfCheckRevealBtn = document.getElementById('recallRevealSelfCheckBtn');
+      const selfCheckRevealBtn = stage.querySelector('#recallRevealSelfCheckBtn');
       if (selfCheckRevealBtn) {
         selfCheckRevealBtn.addEventListener('click', () => {
           st.extra.revealed = true;
@@ -782,7 +773,7 @@
             counter.classList.toggle('all-recalled', allDone);
           }
           const checkAllBtn = document.getElementById('checkAllSubBtn');
-          if (checkAllBtn) checkAllBtn.textContent = allDone ? 'נקה סימון' : 'שולט בהכל ✓';
+          if (checkAllBtn) checkAllBtn.textContent = allDone ? 'נקה סימון' : 'שולט בהכל';
           const rMas = document.getElementById('rateMasteredBtn');
           const rRev = document.getElementById('rateReviewBtn');
           if (rMas) rMas.classList.toggle('recommended', allDone);
@@ -801,7 +792,7 @@
           el.classList.toggle('checked', checked);
           el.setAttribute('aria-checked', String(checked));
           const chk = el.querySelector('.stmt-check');
-          if (chk) chk.textContent = checked ? '✓' : '';
+          if (chk) chk.innerHTML = checked ? window.CalcIcons.svg('check', { size: 12 }) : '';
 
           // If inside a dual card, update its outer .stmt-dual-card.checked state when both halves are checked
           const dualCard = el.closest('.stmt-dual-card');
@@ -850,13 +841,13 @@
                 bodyEl.innerHTML = renderUnitInner(activeData);
                 window.CalcUtils.renderKaTeX(bodyEl);
               }
-              btn.innerHTML = `<span class="dual-flip-icon" aria-hidden="true">⇄</span><span>החלף ל: ${otherData.label}</span>`;
+              btn.innerHTML = `<span class="dual-flip-icon" aria-hidden="true">${window.CalcIcons.svg('arrowLeftRight', { size: 13 })}</span><span>החלף ל: ${otherData.label}</span>`;
               window.CalcUtils.renderKaTeX(btn);
             }
           });
         });
 
-        const checkAllSubBtn = document.getElementById('checkAllSubBtn');
+        const checkAllSubBtn = stage.querySelector('#checkAllSubBtn');
         if (checkAllSubBtn) {
           checkAllSubBtn.addEventListener('click', () => {
             const currentArr = (st.subMasteryMap[card.id] || []).filter(i => i >= 0 && i < total);
@@ -871,7 +862,7 @@
               el.classList.toggle('checked', checked);
               el.setAttribute('aria-checked', String(checked));
               const chk = el.querySelector('.stmt-check');
-              if (chk) chk.textContent = checked ? '✓' : '';
+              if (chk) chk.innerHTML = checked ? window.CalcIcons.svg('check', { size: 12 }) : '';
             });
             stage.querySelectorAll('.stmt-dual-card').forEach(dc => {
               dc.classList.toggle('checked', !allDone);
@@ -892,7 +883,7 @@
             counter.classList.toggle('all-recalled', allDone);
           }
           const checkAllBtn = document.getElementById('checkAllToolsBtn');
-          if (checkAllBtn) checkAllBtn.textContent = allDone ? 'נקה סימון' : 'זכרתי הכל ✓';
+          if (checkAllBtn) checkAllBtn.textContent = allDone ? 'נקה סימון' : 'זכרתי הכל';
           const rMas = document.getElementById('rateMasteredBtn');
           const rRev = document.getElementById('rateReviewBtn');
           if (rMas) rMas.classList.toggle('recommended', allDone);
@@ -909,18 +900,18 @@
               st.extra.recalledTools.delete(idx);
               btn.classList.remove('checked');
               btn.setAttribute('aria-pressed', 'false');
-              btn.querySelector('.tool-checkbox').textContent = '';
+              btn.querySelector('.tool-checkbox').innerHTML = '';
             } else {
               st.extra.recalledTools.add(idx);
               btn.classList.add('checked');
               btn.setAttribute('aria-pressed', 'true');
-              btn.querySelector('.tool-checkbox').textContent = '✓';
+              btn.querySelector('.tool-checkbox').innerHTML = window.CalcIcons.svg('check', { size: 13 });
             }
             updateMode2UI();
           });
         });
 
-        const checkAllBtn = document.getElementById('checkAllToolsBtn');
+        const checkAllBtn = stage.querySelector('#checkAllToolsBtn');
         if (checkAllBtn) {
           checkAllBtn.addEventListener('click', () => {
             const allDone = st.extra.recalledTools.size === card.tools.length;
@@ -931,7 +922,7 @@
               const checked = st.extra.recalledTools.has(idx);
               btn.classList.toggle('checked', checked);
               btn.setAttribute('aria-pressed', String(checked));
-              btn.querySelector('.tool-checkbox').textContent = checked ? '✓' : '';
+              btn.querySelector('.tool-checkbox').innerHTML = checked ? window.CalcIcons.svg('check', { size: 13 }) : '';
             });
             updateMode2UI();
           });
@@ -940,13 +931,19 @@
     },
 
     renderMobilePrimaryAction(card, st) {
+      const totalTools = card.tools ? card.tools.length : 1;
       const hintDisabled = st.extra.hintLevel > 0 && (
-        st.mode !== 'mode2' || st.extra.hintLevel >= (card.tools ? card.tools.length : 1)
+        st.mode !== 'mode2' || st.extra.hintLevel >= totalTools
       );
-      const hintLabel = hintDisabled ? 'רמז הוצג' : 'רמז';
+      let hintLabel = 'רמז';
+      if (hintDisabled) {
+        hintLabel = 'רמז הוצג';
+      } else if (st.mode === 'mode2' && st.extra.hintLevel > 0) {
+        hintLabel = `עוד רמז (${st.extra.hintLevel}/${totalTools})`;
+      }
       return `
-        <button type="button" class="reveal-btn" id="mobRevealBtn" style="flex:1;">הצג תשובה</button>
-        <button type="button" class="hint-btn" id="mobHintBtn" style="padding:0 0.75rem;" ${hintDisabled ? 'disabled' : ''}>${hintLabel}</button>
+        <button type="button" class="reveal-btn" id="mobRevealBtn">הצג תשובה</button>
+        <button type="button" class="hint-btn" id="mobHintBtn" ${hintDisabled ? 'disabled' : ''}>${hintLabel}</button>
       `;
     },
 
@@ -966,8 +963,11 @@
       }
       if ((e.key === 'h' || e.key === 'H' || e.key === 'י') && !st.extra.revealed) {
         e.preventDefault();
-        st.extra.hintLevel++;
-        window.DeckEngine.renderCard();
+        const maxHints = st.mode === 'mode2' ? (card.tools ? card.tools.length : 1) : 1;
+        if (st.extra.hintLevel < maxHints) {
+          st.extra.hintLevel++;
+          window.DeckEngine.renderCard();
+        }
         return true;
       }
       return false;

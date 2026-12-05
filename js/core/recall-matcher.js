@@ -608,10 +608,14 @@
     }
 
     // Mixed Hebrew + math keyword: match Hebrew words AND math expression if both exist
-    const hebrewOnly = trimmed.replace(/\$[^$]*\$/g, ' ').replace(/[0-9^/<>=|()\[\]\\]+/g, ' ');
-    const hebrewOk = phraseMatchesSegmentWords(hebrewOnly, segmentInfo.words);
+    const hebrewOnly = trimmed
+      .replace(/\$[^$]*\$/g, ' ')
+      .replace(/[0-9^/<>=|()\[\]\\≥≤≠∞εϵ±∓→⇒⇔∀∃∈∉]+/g, ' ')
+      .trim();
+    const hebrewOk = !hebrewOnly || phraseMatchesSegmentWords(hebrewOnly, segmentInfo.words);
     const normMathPart = normalizeMath(trimmed.replace(/[\u05D0-\u05EA]+/g, ''));
     const mathOk = !normMathPart || mathSubstringMatches(normMathPart, segmentInfo.normMath);
+    if (!hebrewOnly && !normMathPart) return false;
     return hebrewOk && mathOk;
   }
 

@@ -1,0 +1,141 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // This security rules file is designed for zero-login capability-code
+    // cloud sync and assumes the following data structure:
+    //
+    // Collection: sync_profiles
+    // Document ID: {code} - string matching ^[a-z0-9_-]{12,64}$
+    //   (High-entropy sync code acting as a bearer capability token;
+    //    collection listing and deletion are explicitly disabled.)
+    // Fields:
+    //   - data: map (required, max 16 keys, keys restricted to the
+    //     16 allowed calc1t_* localStorage sync keys; each present value
+    //     must be a string with size <= 100000; calc1t_theme must be
+    //     'light' or 'dark'; calc1t_plan_preset_v1 must be 'light',
+    //     'standard', or 'extended')
+    //   - clientUpdatedAt: int | float (required, >= 0) - client epoch ms
+    //   - updatedAt: timestamp (required, must equal request.time via
+    //     FieldValue.serverTimestamp())
+    //
+    // Security Note:
+    //   Because this app uses zero-login sync (no Firebase Auth in client),
+    //   anyone who knows or guesses {code} can get/create/update that
+    //   specific document. For stronger zero-trust production security,
+    //   enable Firebase App Check and/or Firebase Auth (e.g., Anonymous Auth
+    //   with owner UID binding).
+    //
+    // ===============================================================
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    // Validate required top-level fields exist
+    function hasRequiredFields(payload, fields) {
+      return payload.keys().hasAll(fields);
+    }
+
+    // Validate document contains only allowed top-level fields
+    function hasOnlyAllowedFields(payload, fields) {
+      return payload.keys().hasOnly(fields);
+    }
+
+    // Validate capability sync code format (12-64 lowercase alphanumeric, '_' or '-')
+    function isValidSyncCode(code) {
+      return code is string && code.matches('^[a-z0-9_-]{12,64}$');
+    }
+
+    // Safely validate an optional string entry inside a map without missing-key errors
+    function isValidOptionalString(mapData, key, maxLen) {
+      return !(key in mapData) ||
+             (mapData[key] is string && mapData[key].size() <= maxLen);
+    }
+
+    // Safely validate an optional enum string entry inside a map
+    function isValidOptionalEnum(mapData, key, allowedValues) {
+      return !(key in mapData) ||
+             (mapData[key] is string && mapData[key] in allowedValues);
+    }
+
+    // ===============================================================
+    // Domain Validators (Used in BOTH create and update)
+    // ===============================================================
+
+    function isValidSyncDataMap(data) {
+      let allowedKeys = [
+        'calc1t_font_scale',
+        'calc1t_theme',
+        'calc1t_modA_focus',
+        'calc1t_modA_mastery',
+        'calc1t_modA_submastery',
+        'calc1t_modB_focus',
+        'calc1t_modB_mastery',
+        'calc1t_modB_weakness',
+        'calc1t_modB_grader_misses',
+        'calc1t_modB_diag_log',
+        'calc1t_modC_focus',
+        'calc1t_modC_mastery',
+        'calc1t_modC_weakness',
+        'calc1t_plan_srs_v1',
+        'calc1t_plan_daily_v1',
+        'calc1t_plan_preset_v1'
+      ];
+      return data is map &&
+             data.size() <= 16 &&
+             data.keys().hasOnly(allowedKeys) &&
+             isValidOptionalString(data, 'calc1t_font_scale', 100000) &&
+             isValidOptionalString(data, 'calc1t_theme', 100000) &&
+             isValidOptionalEnum(data, 'calc1t_theme', ['light', 'dark']) &&
+             isValidOptionalString(data, 'calc1t_modA_focus', 100000) &&
+             isValidOptionalString(data, 'calc1t_modA_mastery', 100000) &&
+             isValidOptionalString(data, 'calc1t_modA_submastery', 100000) &&
+             isValidOptionalString(data, 'calc1t_modB_focus', 100000) &&
+             isValidOptionalString(data, 'calc1t_modB_mastery', 100000) &&
+             isValidOptionalString(data, 'calc1t_modB_weakness', 100000) &&
+             isValidOptionalString(data, 'calc1t_modB_grader_misses', 100000) &&
+             isValidOptionalString(data, 'calc1t_modB_diag_log', 100000) &&
+             isValidOptionalString(data, 'calc1t_modC_focus', 100000) &&
+             isValidOptionalString(data, 'calc1t_modC_mastery', 100000) &&
+             isValidOptionalString(data, 'calc1t_modC_weakness', 100000) &&
+             isValidOptionalString(data, 'calc1t_plan_srs_v1', 100000) &&
+             isValidOptionalString(data, 'calc1t_plan_daily_v1', 100000) &&
+             isValidOptionalString(data, 'calc1t_plan_preset_v1', 100000) &&
+             isValidOptionalEnum(data, 'calc1t_plan_preset_v1', ['light', 'standard', 'extended']);
+    }
+
+    function isValidSyncProfile(payload) {
+      let allowedFields = ['data', 'clientUpdatedAt', 'updatedAt'];
+      return hasOnlyAllowedFields(payload, allowedFields) &&
+             hasRequiredFields(payload, allowedFields) &&
+             (payload.clientUpdatedAt is int || payload.clientUpdatedAt is float) &&
+             payload.clientUpdatedAt >= 0 &&
+             payload.updatedAt == request.time &&
+             isValidSyncDataMap(payload.data);
+    }
+
+    // ===============================================================
+    // Collection Rules
+    // ===============================================================
+
+    // Default deny all collections and subcollections
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Zero-login sync profiles keyed by high-entropy sync code
+    match /sync_profiles/{code} {
+      allow get: if isValidSyncCode(code);
+      allow list: if false;
+      allow create: if isValidSyncCode(code) && isValidSyncProfile(request.resource.data);
+      allow update: if isValidSyncCode(code) && isValidSyncProfile(request.resource.data);
+      allow delete: if false;
+    }
+  }
+}
