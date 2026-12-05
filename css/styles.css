@@ -4012,17 +4012,24 @@ h1, h2, h3,
 
 .mode-count,
 .pill-count,
-.card-counter,
 .daily-metric-val,
 .readiness-pct,
+.readiness-count,
+.daily-set-counter,
 .daily-set-row-meta,
-.kbd-key,
+.card-counter {
+  font-family: var(--font-sans);
+  font-variant-numeric: tabular-nums;
+}
+
 .sync-code-pill {
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
 }
 
 .kbd-key {
+  font-family: var(--font-sans);
+  font-variant-numeric: tabular-nums;
   border-radius: 5px;
   font-size: 0.75rem;
   font-weight: 500;
