@@ -313,6 +313,16 @@
     const unit = mod.itemUnit || 'כרטיסיות';
     document.getElementById('masteryText').textContent = `${noun}: ${totalMastered} מתוך ${source.length} ${unit} (${pct}%)`;
     document.getElementById('masteryFill').style.width = `${pct}%`;
+
+    const mobToggle = document.getElementById('mobileFiltersToggleBtn');
+    if (mobToggle) {
+      const allTopics = mod.getTopics ? mod.getTopics(st.mode) : [];
+      const allExams = mod.getExams ? mod.getExams(st.mode) : [];
+      const hasTopicFilter = allTopics.length > 0 && st.selectedTopics && st.selectedTopics.size < allTopics.length;
+      const hasExamFilter = allExams.length > 0 && st.selectedExams && st.selectedExams.size < allExams.length;
+      const hasActive = st.statusFilter !== 'all' || hasTopicFilter || hasExamFilter;
+      mobToggle.classList.toggle('has-active-filter', hasActive);
+    }
   }
 
   function rebuildDeck(shouldShuffle, jumpToCardId, customFilterFn) {
@@ -524,7 +534,7 @@
           </div>
           <button type="button" class="focus-btn ${isFocused ? 'active' : ''}" id="focusBtn" aria-pressed="${isFocused}" aria-label="${isFocused ? 'הסר מרשימת המיקוד' : 'הוסף לרשימת המיקוד'}">
             <span class="icon-slot">${window.CalcIcons.svg('star', { size: 15, filled: isFocused })}</span>
-            <span>למיקוד</span>
+            <span class="focus-btn-label">למיקוד</span>
           </button>
         </div>
 
@@ -1106,6 +1116,15 @@
     });
 
     document.getElementById('resetProgressBtn').addEventListener('click', resetCurrentModeProgress);
+
+    const mobFiltersBtn = document.getElementById('mobileFiltersToggleBtn');
+    const controlsPanel = document.getElementById('controlsPanel');
+    if (mobFiltersBtn && controlsPanel) {
+      mobFiltersBtn.addEventListener('click', () => {
+        const expanded = controlsPanel.classList.toggle('mobile-expanded');
+        mobFiltersBtn.setAttribute('aria-expanded', String(expanded));
+      });
+    }
     document.getElementById('openIndexBtn').addEventListener('click', openIndexModal);
     document.getElementById('closeIndexBtn').addEventListener('click', closeIndexModal);
     document.getElementById('indexModal').addEventListener('click', e => {

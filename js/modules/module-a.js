@@ -465,9 +465,13 @@
     },
 
     renderMobilePrimaryAction(card, st) {
+      const hintDisabled = st.extra.hintLevel > 0 && (
+        st.mode === 'mode1' || st.extra.hintLevel >= (card.tools ? card.tools.length : 1)
+      );
+      const hintLabel = hintDisabled ? 'רמז הוצג' : 'רמז';
       return `
-        <button type="button" class="reveal-btn" id="mobRevealBtn" style="flex:1; min-height:42px;">הצג תשובה</button>
-        <button type="button" class="hint-btn" id="mobHintBtn" style="min-height:42px; padding:0 0.75rem;">רמז</button>
+        <button type="button" class="reveal-btn" id="mobRevealBtn" style="flex:1;">הצג תשובה</button>
+        <button type="button" class="hint-btn" id="mobHintBtn" style="padding:0 0.75rem;" ${hintDisabled ? 'disabled' : ''}>${hintLabel}</button>
       `;
     },
 

@@ -1655,10 +1655,11 @@ html[data-theme="dark"] .primary-action-btn {
   }
 
   .mode-tab {
-    font-size: 0.85rem;
-    padding: 0.4rem 0.35rem;
-    flex-direction: column;
-    gap: 0.12rem;
+    font-size: 0.82rem;
+    padding: 0.32rem 0.5rem;
+    min-height: 36px;
+    flex-direction: row;
+    gap: 0.35rem;
   }
 
   .card-prompt,
@@ -1668,7 +1669,7 @@ html[data-theme="dark"] .primary-action-btn {
   }
 
   .reveal-wrap {
-    padding: 0 0.95rem 1.05rem;
+    display: none;
   }
 
   .answer-sheet {
@@ -1690,12 +1691,12 @@ html[data-theme="dark"] .primary-action-btn {
     left: 0;
     right: 0;
     background: var(--surface);
-    border-top: 1.5px solid var(--border-ink);
+    border-top: 1px solid var(--border-soft);
     padding: 0.55rem 0.7rem calc(0.55rem + env(safe-area-inset-bottom));
     gap: 0.45rem;
     align-items: center;
     z-index: 900;
-    box-shadow: 0 -4px 16px rgba(15, 23, 42, 0.1);
+    box-shadow: 0 -4px 20px rgba(15, 23, 42, 0.08);
   }
 
   .mobile-sticky-bar.hidden {
@@ -1727,9 +1728,14 @@ html[data-theme="dark"] .primary-action-btn {
   }
 
   .sticky-center .reveal-btn,
-  .sticky-center .rate-btn {
+  .sticky-center .rate-btn,
+  .mobile-sticky-bar button {
     min-height: 44px;
     font-size: 0.92rem;
+  }
+
+  .sticky-center .reveal-btn,
+  .sticky-center .rate-btn {
     flex: 1;
   }
 
@@ -2969,14 +2975,424 @@ html[data-theme="dark"] .tf-btn.tf-false:hover:not(:disabled) { color: #0B1220; 
   color: var(--ink);
 }
 
+/* Mobile-only short labels, brand & filter toggle hidden on desktop */
+.nav-label-short,
+.global-nav-brand-mobile,
+.mobile-filters-toggle {
+  display: none;
+}
+
+.controls-drawer {
+  display: contents;
+}
+
+.temp-reset-btn {
+  position: fixed;
+  bottom: 0.75rem;
+  left: 0.75rem;
+  z-index: 800;
+  font-family: inherit;
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--crimson);
+  background: var(--crimson-soft);
+  border: 1px dashed var(--crimson-border);
+  border-radius: 999px;
+  padding: 0.25rem 0.75rem;
+  cursor: pointer;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
 /* Responsive adjustments for unified shell */
 @media (max-width: 640px) {
-  .global-nav { padding: 0.1rem 0 0.45rem; gap: 0.4rem; }
-  .global-nav-tabs { gap: 0.18rem; }
-  .global-nav-btn { padding: 0.28rem 0.5rem; font-size: 0.8rem; }
-  .status-pills { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; -ms-overflow-style: none; padding-bottom: 2px; }
-  .status-pills::-webkit-scrollbar { display: none; }
-  .pill-btn { flex-shrink: 0; }
+  .app-shell {
+    padding: 0.5rem 0.6rem calc(6.5rem + env(safe-area-inset-bottom, 0px));
+    gap: 0.65rem;
+  }
+
+  body[data-module="home"] .app-shell {
+    padding-bottom: calc(1.5rem + env(safe-area-inset-bottom, 0px));
+  }
+
+  /* 2-row Mobile Navbar: Compact Brand + Utils on top, 4-col Tab Grid below */
+  .global-nav {
+    flex-direction: column-reverse;
+    align-items: stretch;
+    padding: 0.1rem 0 0.4rem;
+    gap: 0.38rem;
+  }
+
+  .global-nav-utils {
+    width: 100%;
+    justify-content: space-between;
+    gap: 0.5rem;
+  }
+
+  .global-nav-brand-mobile {
+    display: inline-flex;
+    align-items: center;
+    font-size: 0.94rem;
+    font-weight: 800;
+    color: var(--ink);
+    letter-spacing: -0.01em;
+  }
+
+  .util-pill-group {
+    padding: 2px;
+    gap: 2px;
+    border-radius: 9px;
+  }
+
+  .util-icon-btn {
+    min-width: 36px;
+    min-height: 36px;
+    padding: 0 0.4rem;
+    font-size: 0.84rem;
+    border-radius: 7px;
+  }
+
+  .util-shortcuts-btn,
+  .util-shortcuts-divider {
+    display: none;
+  }
+
+  .global-nav-tabs {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0.22rem;
+    width: 100%;
+    overflow: visible;
+    padding: 0.18rem;
+    background: var(--surface-subtle);
+    border: 1px solid var(--border-soft);
+    border-radius: 11px;
+  }
+
+  .global-nav-btn {
+    flex-direction: column;
+    justify-content: center;
+    gap: 0.12rem;
+    min-height: 42px;
+    padding: 0.24rem 0.15rem;
+    font-size: 0.72rem;
+    line-height: 1.1;
+    border-radius: 8px;
+    text-align: center;
+  }
+
+  /* Compact Module Header & Collapsible Filters on Mobile so Card sits HIGH */
+  #moduleView {
+    gap: 0.5rem !important;
+  }
+
+  .top-header {
+    padding: 0.55rem 0.75rem;
+    gap: 0.45rem;
+  }
+
+  .brand-title {
+    font-size: 1.05rem;
+  }
+
+  .brand-sub {
+    display: none;
+  }
+
+  #openIndexBtn {
+    min-height: 36px;
+    min-width: auto;
+    padding: 0.25rem 0.7rem;
+    font-size: 0.8rem;
+  }
+
+  .controls-panel {
+    padding: 0.45rem 0.65rem;
+    gap: 0.55rem;
+  }
+
+  .controls-drawer {
+    display: none;
+    flex-direction: column;
+    gap: 0.55rem;
+    padding-top: 0.5rem;
+    border-top: 1px solid var(--border-soft);
+    order: 2;
+  }
+
+  .controls-panel.mobile-expanded .controls-drawer {
+    display: flex;
+  }
+
+  .progress-strip {
+    order: 1;
+    gap: 0.45rem;
+    font-size: 0.78rem;
+  }
+
+  .controls-panel:not(.mobile-expanded) #resetProgressBtn {
+    display: none;
+  }
+
+  .mobile-filters-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    min-height: 34px;
+    padding: 0.2rem 0.65rem;
+    border-radius: 8px;
+    border: 1px solid var(--border-ink);
+    background: var(--surface-subtle);
+    color: var(--ink);
+    font-family: inherit;
+    font-size: 0.78rem;
+    font-weight: 700;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: background 0.15s ease, border-color 0.15s ease;
+  }
+
+  .mobile-filters-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--accent);
+    display: none;
+  }
+
+  .mobile-filters-toggle.has-active-filter {
+    border-color: var(--accent-border);
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+
+  .mobile-filters-toggle.has-active-filter .mobile-filters-dot {
+    display: inline-block;
+  }
+
+  .mobile-filters-caret {
+    font-size: 0.72rem;
+    transition: transform 0.18s ease;
+  }
+
+  .controls-panel.mobile-expanded .mobile-filters-caret {
+    transform: rotate(180deg);
+  }
+
+  /* Hero Flashcard Stage on Mobile */
+  .card-header {
+    padding: 0.6rem 0.85rem;
+  }
+
+  .focus-btn {
+    min-width: 38px;
+    min-height: 38px;
+    width: 38px;
+    height: 38px;
+    padding: 0;
+    justify-content: center;
+    border-radius: 50%;
+    border-color: var(--border-soft);
+  }
+
+  .focus-btn-label {
+    display: none;
+  }
+
+  body[data-module="modA"] .index-card:not(:has(.answer-sheet)) .card-prompt {
+    min-height: clamp(270px, 44vh, 380px);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+    padding: 1.75rem 1.25rem;
+    gap: 0.65rem;
+  }
+
+  body[data-module="modA"] .prompt-title {
+    font-size: 1.45rem;
+    line-height: 1.35;
+  }
+
+  body[data-module="modA"] .index-card:not(:has(.answer-sheet)) .hint-box {
+    width: 100%;
+    text-align: right;
+    margin-top: 0.5rem;
+  }
+
+  body[data-module="modB"] .index-card:not(:has(.answer-sheet)) .card-prompt,
+  body[data-module="modC"] .index-card:not(:has(.answer-sheet)) .card-prompt {
+    min-height: clamp(160px, 24vh, 230px);
+    padding: 1.2rem 1rem 1rem;
+  }
+
+  /* Hide testing reset pill during practice modules on mobile; keep only on Home */
+  body:not([data-module="home"]) .temp-reset-btn {
+    display: none;
+  }
+
+  .nav-label-full {
+    display: none;
+  }
+
+  .nav-label-short {
+    display: inline;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 100%;
+  }
+
+  /* Filter Popovers as Mobile Bottom Sheet (prevents RTL right-edge overflow) */
+  .filter-popover {
+    position: fixed;
+    top: auto;
+    bottom: calc(0.75rem + env(safe-area-inset-bottom, 0px));
+    left: 0.75rem;
+    right: 0.75rem;
+    width: auto;
+    max-height: 70vh;
+    border-radius: 16px;
+    padding: 0.85rem;
+    z-index: 960;
+    box-shadow: 0 -8px 32px rgba(15, 30, 54, 0.24), 0 0 0 100vmax rgba(15, 23, 42, 0.42);
+  }
+
+  .filter-popover .menu-list {
+    max-height: 52vh;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .filter-popover .menu-item,
+  .filter-popover .menu-row {
+    min-height: 42px;
+  }
+
+  /* Status Pills: Wrap cleanly instead of clipping left-most pill */
+  .status-pills {
+    flex-wrap: wrap;
+    overflow-x: visible;
+    gap: 0.35rem;
+    padding-bottom: 0;
+  }
+
+  .pill-btn {
+    flex-shrink: 0;
+    min-height: 36px;
+    padding: 0.3rem 0.65rem;
+    font-size: 0.8rem;
+  }
+
+  .reset-progress-btn {
+    min-height: 36px;
+    padding: 0.3rem 0.65rem;
+    font-size: 0.78rem;
+  }
+
+  /* KaTeX Math & Card Width Optimization */
+  .answer-sheet {
+    padding: 0.85rem 0.65rem;
+  }
+
+  .stmt-row {
+    padding: 0.6rem 0.65rem;
+    gap: 0.5rem;
+  }
+
+  .stmt-row-body {
+    min-width: 0;
+    width: 100%;
+  }
+
+  .stmt-eq,
+  .eq-block {
+    padding: 0.45rem 0.5rem;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    text-align: left;
+    scrollbar-width: thin;
+  }
+
+  .katex-display {
+    font-size: 0.82em;
+    overflow-x: auto;
+    overflow-y: hidden;
+    -webkit-overflow-scrolling: touch;
+    padding: 0.25rem 0.15rem;
+    text-align: left;
+  }
+
+  .mobile-sticky-bar button {
+    min-height: 44px;
+  }
+
+  .katex-display > .katex {
+    display: inline-block;
+    min-width: min-content;
+  }
+
+  .stmt-eq .katex-display,
+  .eq-block .katex-display,
+  .prompt-math-box .katex-display,
+  .bank-formula-box .katex-display {
+    overflow-x: auto;
+    text-align: left;
+  }
+
+  /* Move temporary testing reset button into flow on mobile so it never overlaps cards */
+  .temp-reset-btn {
+    position: static;
+    align-self: flex-start;
+    margin-top: 0.35rem;
+    min-height: 40px;
+    padding: 0.4rem 0.85rem;
+  }
+
+  /* Mobile Touch Target Improvements (>= 40-44px) */
+  .ctrl-btn {
+    min-height: 40px;
+    padding: 0.35rem 0.75rem;
+    font-size: 0.84rem;
+  }
+
+  .icon-btn {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .hint-pill-btn {
+    min-height: 40px;
+    padding: 0.35rem 0.9rem;
+  }
+
+  .elim-btn {
+    width: 44px;
+    min-width: 44px;
+  }
+
+  .preset-pill {
+    min-height: 38px;
+    padding: 0.3rem 0.7rem;
+    font-size: 0.82rem;
+  }
+
+  .daily-set-row {
+    min-height: 44px;
+    padding: 0.6rem 0.75rem;
+  }
+
+  .daily-primary-btn,
+  .daily-secondary-btn,
+  .home-quick-tools .ctrl-btn,
+  .sync-primary-btn,
+  .sync-code-input,
+  .sync-input-row .ctrl-btn {
+    min-height: 44px;
+  }
+
   .readiness-stats { grid-template-columns: repeat(2, 1fr); }
   .module-card-actions { grid-template-columns: 1fr; }
   .tf-actions { grid-template-columns: 1fr; padding: 0 0.95rem 0.85rem; }
