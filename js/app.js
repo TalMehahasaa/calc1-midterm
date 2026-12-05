@@ -52,12 +52,17 @@
     const dailySet = window.CalcStudyPlan.getDailySetSnapshot();
 
     const srsHasBatch = srs.dailyBatchIds.length > 0;
+    const srsDailyTotal = srs.rememberedToday + srs.dailyBatchIds.length;
+    const srsDailyPct = srsDailyTotal > 0 ? Math.round((srs.rememberedToday / srsDailyTotal) * 100) : 0;
     const srsPrimaryLabel = srsHasBatch
       ? (srs.reviewedToday > 0 ? `המשך שינון יומי (${srs.dailyBatchIds.length})` : `התחל שינון יומי (${srs.dailyBatchIds.length} משפטים)`)
       : 'עוד 10 משפטים להיום';
-    const srsBadge = srs.reviewedToday > 0
-      ? `היום: ${srs.reviewedToday} • זכרת ${srs.recallPct}%`
-      : `ממתינים היום: ${srs.dailyBatchIds.length}`;
+    const srsBadge = srsHasBatch
+      ? `ממתינים היום: ${srs.dailyBatchIds.length}`
+      : 'הושלם להיום';
+    const srsStatsLine = srs.reviewedToday > 0
+      ? `<span>נבדקו היום: <strong>${srs.reviewedToday}</strong></span><span class="summary-dot" aria-hidden="true">·</span><span>זכרת: <strong>${srs.rememberedToday}</strong> (${srs.recallPct}%)</span><span class="summary-dot" aria-hidden="true">·</span><span>בזיכרון: <strong>${srs.strongCount}/${srs.totalModA}</strong></span>`
+      : `<span>שליפה יומית מהזיכרון</span><span class="summary-dot" aria-hidden="true">·</span><span>בזיכרון: <strong>${srs.strongCount}/${srs.totalModA}</strong></span>`;
 
     const presetButtonsHtml = dailySet.presets.map(p => `
       <button type="button" class="preset-pill ${p.id === dailySet.presetId ? 'active' : ''}" data-set-preset="${p.id}" aria-pressed="${p.id === dailySet.presetId ? 'true' : 'false'}">${p.label}</button>
@@ -98,23 +103,26 @@
       <!-- Daily Study Hub: 2 Focused Tracks -->
       <section class="daily-hub" aria-label="תוכנית היום">
         <!-- Track 1: Daily Theorem & Tool Recall (SRS) -->
-        <article class="daily-card daily-srs-card">
+        <article class="daily-card daily-srs-card ${!srsHasBatch ? 'is-done' : ''}">
           <div class="daily-card-head">
             <div class="daily-card-kicker">
               ${window.CalcIcons.svg('repeat', { size: 15 })}
               <span>1 · שינון יומי</span>
             </div>
-            <span class="daily-card-badge ${srs.reviewedToday > 0 ? 'is-active' : ''}">${srsBadge}</span>
+            <span class="daily-card-badge ${!srsHasBatch ? 'is-active' : ''}">${srsBadge}</span>
           </div>
 
           <div class="daily-card-body">
-            <h2 class="daily-card-title">משפטים והגדרות</h2>
+            <div class="daily-set-title-row">
+              <h2 class="daily-card-title">משפטים והגדרות</h2>
+              <span class="daily-set-counter">${srs.rememberedToday}/${srsDailyTotal}</span>
+            </div>
+            <div class="daily-set-bar">
+              <div class="daily-set-fill" style="width:${srsDailyPct}%;"></div>
+            </div>
             <p class="daily-card-desc">שליפה יומית מהזיכרון. מה שלא זכרת חוזר לחיזוק.</p>
             <div class="daily-inline-stats">
-              <span><strong>${srs.reviewedToday}</strong> נבדקו היום</span>
-              <span class="summary-dot" aria-hidden="true">·</span>
-              <span><strong>${srs.strongCount}/${srs.totalModA}</strong> בזיכרון</span>
-              ${srs.recallPct !== null ? `<span class="summary-dot" aria-hidden="true">·</span><span><strong>${srs.recallPct}%</strong> זכירה</span>` : ''}
+              ${srsStatsLine}
             </div>
           </div>
 
