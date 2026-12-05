@@ -1,0 +1,413 @@
+// =========================================================================
+// Daily Study Plan Engine:
+//   1. Daily Theorem & Tool Recall (Light Spaced Repetition for modA)
+//   2. Daily Blind Practice Set (Topic-free, Weakness-aware for modB & modC)
+// =========================================================================
+(function () {
+  'use strict';
+
+  const { STORAGE_KEYS, StorageAdapter } = window.CalcStorage;
+
+  const PLAN_KEYS = {
+    SRS: 'calc1t_plan_srs_v1',
+    DAILY: 'calc1t_plan_daily_v1',
+    PRESET: 'calc1t_plan_preset_v1'
+  };
+
+  // Leitner-style intervals in days after remembering a card
+  const SRS_INTERVALS = [1, 2, 4, 7, 10];
+
+  const SET_PRESETS = {
+    light: {
+      id: 'light',
+      label: 'קל',
+      counts: { open: 1, bugs: 0, tf: 2, mcq: 1 }
+    },
+    standard: {
+      id: 'standard',
+      label: 'רגיל',
+      counts: { open: 2, bugs: 1, tf: 3, mcq: 1 }
+    },
+    extended: {
+      id: 'extended',
+      label: 'מורחב',
+      counts: { open: 3, bugs: 1, tf: 4, mcq: 2 }
+    }
+  };
+
+  const SET_BUCKETS = [
+    { key: 'open', mod: 'modB', mode: 'mode1', label: 'שאלות פתוחות ממבחני עבר' },
+    { key: 'bugs', mod: 'modB', mode: 'mode2', label: 'ציד באגים בהוכחות' },
+    { key: 'tf', mod: 'modC', mode: 'mode1', label: 'נכון או מלכודת?' },
+    { key: 'mcq', mod: 'modC', mode: 'mode2', label: 'סימולטור אמריקאי' }
+  ];
+
+  function getTodayKey() {
+    const d = new Date();
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${y}-${m}-${day}`;
+  }
+
+  function addDays(dateKey, days) {
+    const [y, m, d] = dateKey.split('-').map(Number);
+    const dt = new Date(y, m - 1, d);
+    dt.setDate(dt.getDate() + days);
+    const ny = dt.getFullYear();
+    const nm = String(dt.getMonth() + 1).padStart(2, '0');
+    const nd = String(dt.getDate()).padStart(2, '0');
+    return `${ny}-${nm}-${nd}`;
+  }
+
+  function shuffleCopy(arr) {
+    const a = arr.slice();
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+
+  function getCardsForMode(mod, mode) {
+    const data = window.CalcData && window.CalcData[mod];
+    if (!data) return [];
+    if (mod === 'modC') {
+      return mode === 'mode1' ? (data.TF_CARDS || []) : (data.MCQ_CARDS || []);
+    }
+    return mode === 'mode1' ? (data.MODE1_CARDS || []) : (data.MODE2_CARDS || []);
+  }
+
+  function getModStorage(mod) {
+    const keys = STORAGE_KEYS[mod];
+    return {
+      mastery: StorageAdapter.getJSON(keys.MASTERY, {}),
+      focus: new Set(StorageAdapter.getJSON(keys.FOCUS, [])),
+      weakness: keys.WEAKNESS ? StorageAdapter.getJSON(keys.WEAKNESS, {}) : {}
+    };
+  }
+
+  function loadSrsMap() {
+    return StorageAdapter.getJSON(PLAN_KEYS.SRS, {});
+  }
+
+  function saveSrsMap(map) {
+    StorageAdapter.setJSON(PLAN_KEYS.SRS, map);
+  }
+
+  function getSavedPreset() {
+    const p = StorageAdapter.getString(PLAN_KEYS.PRESET, 'standard');
+    return SET_PRESETS[p] ? p : 'standard';
+  }
+
+  function pickBlindCards(mod, mode, count, excludeIds) {
+    if (count <= 0) return [];
+    const cards = getCardsForMode(mod, mode);
+    if (cards.length === 0) return [];
+
+    const st = getModStorage(mod);
+    const activeWeakSkills = new Set(
+      Object.entries(st.weakness || {})
+        .filter(([, v]) => v > 0)
+        .map(([k]) => k)
+    );
+    const excludeSet = new Set(excludeIds || []);
+
+    const matchesWeakness = (card) => {
+      if (activeWeakSkills.size === 0) return false;
+      if (card.topic && activeWeakSkills.has(card.topic)) return true;
+      if (Array.isArray(card.skills) && card.skills.some(s => activeWeakSkills.has(s))) return true;
+      return false;
+    };
+
+    const pool = cards.filter(c => !excludeSet.has(c.id));
+    const working = pool.length >= count ? pool : cards;
+
+    // Tier 1: Unmastered cards matching active weaknesses (blind reinforcement)
+    const tier1 = shuffleCopy(working.filter(c => st.mastery[c.id] !== 'mastered' && matchesWeakness(c)));
+    // Tier 2: Other unmastered cards
+    const tier2 = shuffleCopy(working.filter(c => st.mastery[c.id] !== 'mastered' && !matchesWeakness(c)));
+    // Tier 3: Focused or review cards
+    const tier3 = shuffleCopy(working.filter(c => st.mastery[c.id] === 'mastered' && st.focus.has(c.id)));
+    // Tier 4: Any remaining cards
+    const tier4 = shuffleCopy(working.filter(c => st.mastery[c.id] === 'mastered' && !st.focus.has(c.id)));
+
+    const combined = [...tier1, ...tier2, ...tier3, ...tier4];
+    const picked = [];
+    const seen = new Set();
+    for (const c of combined) {
+      if (picked.length >= count) break;
+      if (!seen.has(c.id)) {
+        seen.add(c.id);
+        picked.push(c.id);
+      }
+    }
+    return picked;
+  }
+
+  function buildSetForPreset(presetId, excludeIds) {
+    const preset = SET_PRESETS[presetId] || SET_PRESETS.standard;
+    const set = {
+      open: pickBlindCards('modB', 'mode1', preset.counts.open, excludeIds),
+      bugs: pickBlindCards('modB', 'mode2', preset.counts.bugs, excludeIds),
+      tf: pickBlindCards('modC', 'mode1', preset.counts.tf, excludeIds),
+      mcq: pickBlindCards('modC', 'mode2', preset.counts.mcq, excludeIds),
+      completedIds: []
+    };
+    return set;
+  }
+
+  function ensureDailyState() {
+    const today = getTodayKey();
+    const saved = StorageAdapter.getJSON(PLAN_KEYS.DAILY, null);
+    if (saved && saved.date === today && saved.set) {
+      return saved;
+    }
+    const presetId = getSavedPreset();
+    const fresh = {
+      date: today,
+      srsReviewedIds: [],
+      srsRememberedIds: [],
+      srsForgottenIds: [],
+      setPreset: presetId,
+      set: buildSetForPreset(presetId, []),
+      setsCompletedToday: 0
+    };
+    StorageAdapter.setJSON(PLAN_KEYS.DAILY, fresh);
+    return fresh;
+  }
+
+  function saveDailyState(state) {
+    StorageAdapter.setJSON(PLAN_KEYS.DAILY, state);
+  }
+
+  // Called automatically by DeckEngine whenever a card is rated
+  function recordCardRating(modId, mode, cardId, status) {
+    const today = getTodayKey();
+    const daily = ensureDailyState();
+    const isMastered = status === 'mastered';
+
+    if (modId === 'modA') {
+      const srs = loadSrsMap();
+      const prev = srs[cardId] || { box: 0, nextDue: today, lastReviewed: null };
+
+      if (isMastered) {
+        const nextBox = Math.min(prev.box + 1, SRS_INTERVALS.length - 1);
+        const days = SRS_INTERVALS[nextBox] || 1;
+        srs[cardId] = {
+          box: nextBox,
+          nextDue: addDays(today, days),
+          lastReviewed: today
+        };
+      } else {
+        srs[cardId] = {
+          box: 0,
+          nextDue: today,
+          lastReviewed: today
+        };
+      }
+      saveSrsMap(srs);
+
+      if (!daily.srsReviewedIds.includes(cardId)) {
+        daily.srsReviewedIds.push(cardId);
+      }
+      if (isMastered) {
+        if (!daily.srsRememberedIds.includes(cardId)) daily.srsRememberedIds.push(cardId);
+        daily.srsForgottenIds = daily.srsForgottenIds.filter(id => id !== cardId);
+      } else {
+        if (!daily.srsForgottenIds.includes(cardId)) daily.srsForgottenIds.push(cardId);
+        daily.srsRememberedIds = daily.srsRememberedIds.filter(id => id !== cardId);
+      }
+      saveDailyState(daily);
+      return;
+    }
+
+    if (modId === 'modB' || modId === 'modC') {
+      const allSetIds = [
+        ...(daily.set.open || []),
+        ...(daily.set.bugs || []),
+        ...(daily.set.tf || []),
+        ...(daily.set.mcq || [])
+      ];
+      if (allSetIds.includes(cardId) && !daily.set.completedIds.includes(cardId)) {
+        daily.set.completedIds.push(cardId);
+        saveDailyState(daily);
+      }
+    }
+  }
+
+  function getDailySrsSnapshot() {
+    const today = getTodayKey();
+    const daily = ensureDailyState();
+    const srs = loadSrsMap();
+
+    const m1Cards = getCardsForMode('modA', 'mode1');
+    const m2Cards = getCardsForMode('modA', 'mode2');
+    const allModA = [...m1Cards, ...m2Cards];
+
+    const rememberedTodaySet = new Set(daily.srsRememberedIds || []);
+    const reviewedTodaySet = new Set(daily.srsReviewedIds || []);
+
+    // Theorems (mode1) queue: forgotten/due first, then new cards
+    const dueTheorems = [];
+    const newTheorems = [];
+    m1Cards.forEach(c => {
+      const entry = srs[c.id];
+      if (!entry) {
+        newTheorems.push(c.id);
+      } else if (entry.nextDue <= today && !rememberedTodaySet.has(c.id)) {
+        dueTheorems.push({ id: c.id, box: entry.box });
+      }
+    });
+    dueTheorems.sort((a, b) => a.box - b.box);
+    const dueTheoremIds = dueTheorems.map(x => x.id);
+
+    // Daily batch: all due theorems + up to 10 new theorems (capped at 15 if many due)
+    const newQuota = dueTheoremIds.length >= 10 ? 5 : 10;
+    const dailyTheoremIds = [
+      ...dueTheoremIds,
+      ...newTheorems.slice(0, newQuota)
+    ];
+
+    // Extra batch if user already finished today's batch and wants to keep going
+    const extraTheoremIds = newTheorems.length > 0
+      ? newTheorems.slice(0, 10)
+      : shuffleCopy(m1Cards.map(c => c.id).filter(id => !reviewedTodaySet.has(id))).slice(0, 10);
+
+    // Tools (mode2) due or new
+    const dueToolsIds = m2Cards
+      .filter(c => {
+        const entry = srs[c.id];
+        return !entry || (entry.nextDue <= today && !rememberedTodaySet.has(c.id));
+      })
+      .map(c => c.id);
+
+    const reviewedToday = reviewedTodaySet.size;
+    const rememberedToday = rememberedTodaySet.size;
+    const recallPct = reviewedToday > 0 ? Math.round((rememberedToday / reviewedToday) * 100) : null;
+    const strongCount = allModA.filter(c => srs[c.id] && srs[c.id].box >= 2).length;
+
+    return {
+      totalModA: allModA.length,
+      dueCount: dueTheoremIds.length,
+      newCount: newTheorems.length,
+      dailyBatchIds: dailyTheoremIds,
+      extraBatchIds: extraTheoremIds.length > 0 ? extraTheoremIds : shuffleCopy(m1Cards.map(c => c.id)).slice(0, 10),
+      dueToolsIds,
+      toolsTotal: m2Cards.length,
+      reviewedToday,
+      rememberedToday,
+      recallPct,
+      strongCount
+    };
+  }
+
+  function getDailySetSnapshot() {
+    const daily = ensureDailyState();
+    const presetId = daily.setPreset || getSavedPreset();
+    const completedSet = new Set(daily.set.completedIds || []);
+
+    const rows = SET_BUCKETS
+      .map(b => {
+        const ids = daily.set[b.key] || [];
+        if (ids.length === 0) return null;
+        const modSt = getModStorage(b.mod);
+        const doneIds = ids.filter(id => completedSet.has(id));
+        const remainingIds = ids.filter(id => !completedSet.has(id));
+        const solvedCount = doneIds.filter(id => modSt.mastery[id] === 'mastered').length;
+
+        return {
+          ...b,
+          ids,
+          total: ids.length,
+          done: doneIds.length,
+          solved: solvedCount,
+          remainingIds,
+          isDone: remainingIds.length === 0,
+          launchOptions: {
+            mode: b.mode,
+            blindMix: true,
+            statusFilter: 'all',
+            resetExams: true,
+            cardIds: remainingIds.length > 0 ? remainingIds : ids,
+            planContext: {
+              kind: 'dailySet',
+              title: 'הסט היומי העיוור',
+              stepLabel: b.label
+            }
+          }
+        };
+      })
+      .filter(Boolean);
+
+    const total = rows.reduce((acc, r) => acc + r.total, 0);
+    const done = rows.reduce((acc, r) => acc + r.done, 0);
+    const solved = rows.reduce((acc, r) => acc + r.solved, 0);
+    const pct = total > 0 ? Math.round((done / total) * 100) : 0;
+    const isAllDone = total > 0 && done >= total;
+    const nextRow = rows.find(r => !r.isDone) || rows[0] || null;
+
+    return {
+      presetId,
+      presets: Object.values(SET_PRESETS),
+      rows,
+      total,
+      done,
+      solved,
+      pct,
+      isAllDone,
+      nextRow,
+      setsCompletedToday: daily.setsCompletedToday || 0
+    };
+  }
+
+  function setDailyPreset(presetId) {
+    if (!SET_PRESETS[presetId]) return;
+    StorageAdapter.setString(PLAN_KEYS.PRESET, presetId);
+    const daily = ensureDailyState();
+    if (daily.setPreset === presetId) return;
+    daily.setPreset = presetId;
+    daily.set = buildSetForPreset(presetId, daily.set.completedIds || []);
+    saveDailyState(daily);
+  }
+
+  function regenerateDailySet(markPreviousCompleted) {
+    const daily = ensureDailyState();
+    const prevAllIds = [
+      ...(daily.set.open || []),
+      ...(daily.set.bugs || []),
+      ...(daily.set.tf || []),
+      ...(daily.set.mcq || [])
+    ];
+    if (markPreviousCompleted) {
+      daily.setsCompletedToday = (daily.setsCompletedToday || 0) + 1;
+    }
+    daily.set = buildSetForPreset(daily.setPreset || getSavedPreset(), prevAllIds);
+    saveDailyState(daily);
+  }
+
+  function getSrsLaunchOptions(mode, cardIds, stepLabel) {
+    return {
+      mode,
+      blindMix: false,
+      statusFilter: 'all',
+      resetExams: true,
+      cardIds: cardIds && cardIds.length > 0 ? cardIds : undefined,
+      resetTopics: !(cardIds && cardIds.length > 0),
+      planContext: {
+        kind: 'dailySrs',
+        title: 'שינון יומי',
+        stepLabel: stepLabel || (mode === 'mode1' ? 'משפטים והגדרות' : 'ארגז כלים לפי מטרה')
+      }
+    };
+  }
+
+  window.CalcStudyPlan = {
+    getDailySrsSnapshot,
+    getDailySetSnapshot,
+    getSrsLaunchOptions,
+    setDailyPreset,
+    regenerateDailySet,
+    recordCardRating
+  };
+})();

@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>הכנה לבוחן אמצע — חדו״א 1ת (104012)</title>
+
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- KaTeX -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" crossorigin="anonymous"></script>
+
+  <!-- Unified Stylesheet -->
+  <link rel="stylesheet" href="css/styles.css?v=14" />
+</head>
+<body data-module="home" data-mode="mode1">
+  <div class="app-shell">
+    <!-- Persistent Top App Bar -->
+    <nav class="global-nav" aria-label="ניווט ראשי">
+      <div class="global-nav-tabs" role="tablist">
+        <button type="button" class="global-nav-btn active" data-nav="home" aria-current="page">
+          <span class="icon-slot" data-icon="home" data-icon-size="16"></span>
+          <span>ראשי</span>
+        </button>
+        <button type="button" class="global-nav-btn" data-nav="modA">
+          <span class="icon-slot" data-icon="bookOpen" data-icon-size="16"></span>
+          <span>משפטים וכלים</span>
+        </button>
+        <button type="button" class="global-nav-btn" data-nav="modB">
+          <span class="icon-slot" data-icon="fileText" data-icon-size="16"></span>
+          <span>שאלות פתוחות</span>
+        </button>
+        <button type="button" class="global-nav-btn" data-nav="modC">
+          <span class="icon-slot" data-icon="listChecks" data-icon-size="16"></span>
+          <span>שאלות אמריקאיות והפרכות</span>
+        </button>
+      </div>
+      <div class="global-nav-utils">
+        <div class="util-pill-group" role="group" aria-label="תצוגה וגופן">
+          <button type="button" class="util-icon-btn" id="fontDecBtn" title="הקטן גופן" aria-label="הקטן גופן">א-</button>
+          <span class="util-divider" aria-hidden="true"></span>
+          <button type="button" class="util-icon-btn" id="fontIncBtn" title="הגדל גופן" aria-label="הגדל גופן">א+</button>
+          <span class="util-divider" aria-hidden="true"></span>
+          <button type="button" class="util-icon-btn" id="themeToggleBtn" title="החלף מצב בהיר/כהה" aria-label="עבור למצב כהה"><span class="icon-slot" data-icon="moon" data-icon-size="15"></span></button>
+          <span class="util-divider" aria-hidden="true"></span>
+          <button type="button" class="util-icon-btn" id="openShortcutsBtn" title="קיצורי מקלדת" aria-label="קיצורי מקלדת">?</button>
+        </div>
+      </div>
+    </nav>
+
+    <!-- View 1: Home Dashboard (Hub) -->
+    <div id="homeView" class="home-view"></div>
+
+    <!-- View 2: Unified Module Stage (Shared by Modules A, B, and C) -->
+    <div id="moduleView" class="hidden" style="display:flex; flex-direction:column; gap:0.85rem;">
+      <!-- Study Plan Context Bar (shown when launched from Roadmap / Next Action) -->
+      <div id="planContextBar" class="plan-context-bar hidden"></div>
+
+      <!-- Module Header + Mode Switcher -->
+      <header class="top-header">
+        <div class="header-row">
+          <div class="brand">
+            <h1 class="brand-title" id="modTitle">חדו״א 1ת</h1>
+            <div class="brand-sub" id="modSub"></div>
+          </div>
+          <div class="header-actions">
+            <button type="button" class="icon-btn" id="openIndexBtn" title="רשימת כל הפריטים וחיפוש">כל השאלות</button>
+          </div>
+        </div>
+
+        <div class="mode-switcher" role="tablist">
+          <button type="button" class="mode-tab active" id="tabMode1" role="tab" aria-selected="true">
+            <span id="tabMode1Label">מצב 1</span>
+            <span class="mode-count" id="mode1Total">0</span>
+          </button>
+          <button type="button" class="mode-tab" id="tabMode2" role="tab" aria-selected="false">
+            <span id="tabMode2Label">מצב 2</span>
+            <span class="mode-count" id="mode2Total">0</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Unified Controls & Filter Strip -->
+      <section class="controls-panel" aria-label="סינון ומעקב">
+        <div class="controls-bar">
+          <label class="blind-toggle" title="מערבב ומסתיר את הנושא והמקור עד חשיפת התשובה">
+            <input type="checkbox" id="blindMixToggle" checked />
+            <span class="toggle-track"><span class="toggle-thumb"></span></span>
+            <span id="blindToggleLabel">מצב עיוור (ללא נושא ומקור)</span>
+          </label>
+
+          <div class="controls-quick-actions">
+            <div class="dropdown-wrap hidden" id="examsDropdownWrap">
+              <button type="button" class="ctrl-btn" id="examsToggleBtn" aria-expanded="false" aria-haspopup="true">
+                <span id="examsBtnLabel">מבחנים: הכל</span>
+                <span>▾</span>
+              </button>
+              <div class="filter-popover" id="examsPopover" role="menu">
+                <div class="popover-head">
+                  <span id="examsPopoverTitle">סנן לפי מבחן / מקור</span>
+                  <button type="button" class="text-link-btn" id="selectAllExamsBtn">בחר הכל</button>
+                </div>
+                <div class="menu-list" id="examsMenuList"></div>
+              </div>
+            </div>
+
+            <div class="dropdown-wrap" id="topicsDropdownWrap">
+              <button type="button" class="ctrl-btn" id="topicsToggleBtn" aria-expanded="false" aria-haspopup="true">
+                <span id="topicsBtnLabel">נושאים: הכל</span>
+                <span>▾</span>
+              </button>
+              <div class="filter-popover" id="topicsPopover" role="menu">
+                <div class="popover-head">
+                  <span>סנן לפי נושא (פעיל גם בעיוור)</span>
+                  <button type="button" class="text-link-btn" id="selectAllTopicsBtn">בחר הכל</button>
+                </div>
+                <div class="menu-list" id="topicsMenuList"></div>
+              </div>
+            </div>
+
+            <button type="button" class="ctrl-btn hidden" id="openBankBtn" title="בנק 8 הדוגמאות הנגדיות הקטלניות">בנק דוגמאות נגדיות</button>
+            <button type="button" class="ctrl-btn" id="shuffleBtn" title="ערבב סדר">ערבב</button>
+          </div>
+        </div>
+
+        <!-- Unified 5 Status Pills -->
+        <div class="status-pills" id="statusPillsRow" role="group" aria-label="סינון לפי סטטוס">
+          <button type="button" class="pill-btn active" data-status="all">
+            <span id="pillLabelAll">הכל</span>
+            <span class="pill-count" id="countAll">0</span>
+          </button>
+          <button type="button" class="pill-btn" data-status="unmastered">
+            <span id="pillLabelUnmastered">טרם נשלט</span>
+            <span class="pill-count" id="countUnmastered">0</span>
+          </button>
+          <button type="button" class="pill-btn pill-review" data-status="review">
+            <span id="pillLabelReview">לחיזוק</span>
+            <span class="pill-count" id="countReview">0</span>
+          </button>
+          <button type="button" class="pill-btn pill-solved" data-status="mastered">
+            <span id="pillLabelMastered">שולט ✓</span>
+            <span class="pill-count" id="countMastered">0</span>
+          </button>
+          <button type="button" class="pill-btn pill-focus" data-status="focus">
+            <span id="pillLabelFocus">★ למיקוד</span>
+            <span class="pill-count" id="countFocus">0</span>
+          </button>
+        </div>
+
+        <!-- Unified Progress Strip -->
+        <div class="progress-strip">
+          <span id="masteryText">שליטה: 0 מתוך 0 (0%)</span>
+          <div class="progress-bar-bg">
+            <div class="progress-bar-fill" id="masteryFill" style="width: 0%;"></div>
+          </div>
+          <button type="button" class="reset-progress-btn" id="resetProgressBtn" title="איפוס מעקב במצב זה">איפוס</button>
+        </div>
+      </section>
+
+      <!-- Main Card Stage -->
+      <main id="cardStage" aria-live="polite"></main>
+    </div>
+
+    <!-- TEMP_TESTING_RESET_BTN (kept until app development finishes) -->
+    <button type="button" id="tempResetAllBtn" style="position:fixed; bottom:0.75rem; left:0.75rem; z-index:800; font-family:inherit; font-size:0.74rem; font-weight:700; color:var(--crimson); background:var(--crimson-soft); border:1px dashed var(--crimson-border); border-radius:999px; padding:0.25rem 0.75rem; cursor:pointer; box-shadow:0 2px 8px rgba(0,0,0,0.08); display:inline-flex; align-items:center; gap:0.35rem;"><span class="icon-slot" data-icon="flask" data-icon-size="14"></span><span>איפוס טסטינג</span></button>
+  </div>
+
+  <!-- Unified Mobile Sticky Action Bar -->
+  <div class="mobile-sticky-bar" id="mobileStickyBar"></div>
+
+  <!-- Unified Quick Index / Search & Weakness Map Modal -->
+  <div class="modal-backdrop" id="indexModal" role="dialog" aria-modal="true" aria-labelledby="indexModalTitle">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h2 class="modal-title" id="indexModalTitle">כל השאלות ומעקב שליטה</h2>
+        <button type="button" class="icon-btn" id="closeIndexBtn" aria-label="סגור חלון אינדקס"><span class="icon-slot" data-icon="x" data-icon-size="16"></span></button>
+      </div>
+      <div class="weakness-map hidden" id="weaknessMapContainer"></div>
+      <div class="modal-search-wrap">
+        <input type="search" id="indexSearchInput" class="modal-search-input" placeholder="חפש לפי נושא, מבחן או מילות מפתח..." />
+      </div>
+      <div class="index-list" id="indexList"></div>
+    </div>
+  </div>
+
+  <!-- Counterexample Bank Modal (Available from Home & Module C) -->
+  <div class="modal-backdrop" id="bankModal" role="dialog" aria-modal="true" aria-labelledby="bankModalTitle">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h2 class="modal-title" id="bankModalTitle">בנק 8 הדוגמאות הנגדיות הקטלניות</h2>
+        <button type="button" class="icon-btn" id="closeBankBtn" aria-label="סגור חלון דוגמאות נגדיות"><span class="icon-slot" data-icon="x" data-icon-size="16"></span></button>
+      </div>
+      <div class="index-list" id="bankList"></div>
+    </div>
+  </div>
+
+  <!-- Keyboard Shortcuts Modal -->
+  <div class="modal-backdrop" id="shortcutsModal" role="dialog" aria-modal="true" aria-labelledby="shortcutsModalTitle">
+    <div class="modal-dialog modal-dialog-sm">
+      <div class="modal-header">
+        <h2 class="modal-title" id="shortcutsModalTitle">קיצורי מקלדת</h2>
+        <button type="button" class="icon-btn" id="closeShortcutsBtn" aria-label="סגור חלון קיצורי מקלדת"><span class="icon-slot" data-icon="x" data-icon-size="16"></span></button>
+      </div>
+      <div class="shortcuts-list">
+        <div class="shortcut-row"><span class="shortcut-desc">הצג תשובה / פתרון מלא</span><span class="kbd-key">רווח</span></div>
+        <div class="shortcut-row"><span class="shortcut-desc">רמז הבא</span><span class="kbd-key">H</span></div>
+        <div class="shortcut-row"><span class="shortcut-desc">לחזור שוב / לחיזוק</span><span class="kbd-key">1</span></div>
+        <div class="shortcut-row"><span class="shortcut-desc">שולט / פתרתי לבד</span><span class="kbd-key">2</span></div>
+        <div class="shortcut-row"><span class="shortcut-desc">סימון ★ למיקוד</span><span class="kbd-key">F</span></div>
+        <div class="shortcut-row"><span class="shortcut-desc">מעבר בין שאלות</span><span class="kbd-key">חיצים</span></div>
+        <div class="shortcut-row"><span class="shortcut-desc">חיפוש ורשימת כל השאלות</span><span class="kbd-key">/</span></div>
+        <div class="shortcut-row"><span class="shortcut-desc">סגירת חלון / תפריט</span><span class="kbd-key">Esc</span></div>
+        <div class="shortcut-row"><span class="shortcut-desc">פתיחת מקרא זה</span><span class="kbd-key">?</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Unified Toast -->
+  <div class="toast" id="toastEl" role="status" aria-live="polite"></div>
+
+  <!-- Core & Data Scripts (Classic defer — works on both file:// and HTTP) -->
+  <script defer src="js/core/icons.js?v=6"></script>
+  <script defer src="js/core/storage.js?v=5"></script>
+  <script defer src="js/core/utils.js?v=5"></script>
+  <script defer src="js/data/data-a.js?v=5"></script>
+  <script defer src="js/data/data-b.js?v=4"></script>
+  <script defer src="js/data/data-c.js?v=5"></script>
+  <script defer src="js/core/study-plan.js?v=2"></script>
+  <script defer src="js/core/deck-engine.js?v=6"></script>
+  <script defer src="js/modules/module-a.js?v=8"></script>
+  <script defer src="js/modules/module-b.js?v=7"></script>
+  <script defer src="js/modules/module-c.js?v=7"></script>
+  <script defer src="js/app.js?v=10"></script>
+</body>
+</html>
