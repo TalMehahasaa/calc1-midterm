@@ -256,6 +256,18 @@ canvas {
   border: 1px solid var(--border-soft);
 }
 
+.mode-switcher.has-three-modes {
+  grid-template-columns: repeat(3, 1fr);
+}
+
+@media (max-width: 540px) {
+  .mode-switcher.has-three-modes .mode-tab {
+    font-size: 0.8rem;
+    padding: 0.32rem 0.35rem;
+    gap: 0.25rem;
+  }
+}
+
 .mode-tab {
   min-height: 36px;
   padding: 0.35rem 0.65rem;
@@ -1456,15 +1468,21 @@ html[data-theme="dark"] .primary-action-btn {
   inset: 0;
   background: rgba(15, 23, 42, 0.52);
   backdrop-filter: blur(2px);
-  display: none;
+  display: flex;
   align-items: center;
   justify-content: center;
   padding: 1rem;
   z-index: 1000;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 170ms ease-out, visibility 170ms ease-out;
 }
 
 .modal-backdrop.open {
-  display: flex;
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
 }
 
 .modal-dialog {
@@ -1478,6 +1496,14 @@ html[data-theme="dark"] .primary-action-btn {
   flex-direction: column;
   overflow: hidden;
   box-shadow: 0 20px 45px rgba(0, 0, 0, 0.25);
+  opacity: 0;
+  transform: translateY(8px) scale(0.975);
+  transition: opacity 180ms var(--ease-out), transform 200ms var(--ease-out);
+}
+
+.modal-backdrop.open .modal-dialog {
+  opacity: 1;
+  transform: translateY(0) scale(1);
 }
 
 .modal-header {
@@ -1791,18 +1817,18 @@ html[data-theme="dark"] .primary-action-btn {
 
 .global-nav-btn {
   min-height: 34px;
-  padding: 0.32rem 0.68rem;
+  padding: 0.32rem 0.62rem;
   border-radius: 8px;
   border: 1px solid transparent;
   background: transparent;
   color: var(--ink-secondary);
   font-family: inherit;
-  font-size: 0.85rem;
+  font-size: 0.84rem;
   font-weight: 600;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
-  gap: 0.38rem;
+  gap: 0.35rem;
   transition: color 150ms var(--ease-out), background-color 150ms var(--ease-out), border-color 150ms var(--ease-out), opacity 150ms var(--ease-out), transform 150ms var(--ease-out);
   white-space: nowrap;
   flex-shrink: 0;
@@ -2981,10 +3007,9 @@ html[data-theme="dark"] .tf-btn.tf-false:hover:not(:disabled) { color: #0B1220; 
 }
 
 .temp-reset-btn {
-  position: fixed;
-  bottom: 12px;
-  inset-inline-end: 12px;
-  z-index: 800;
+  position: static;
+  align-self: flex-start;
+  margin-top: 0.25rem;
   font-family: inherit;
   font-size: 0.75rem;
   font-weight: 500;
@@ -2992,7 +3017,7 @@ html[data-theme="dark"] .tf-btn.tf-false:hover:not(:disabled) { color: #0B1220; 
   background: var(--surface);
   border: 1px solid var(--border-ink);
   border-radius: var(--radius-control);
-  padding: 4px 10px;
+  padding: 5px 12px;
   cursor: pointer;
   box-shadow: var(--shadow-sm);
   display: inline-flex;
@@ -3492,6 +3517,38 @@ html[data-theme="dark"] .plan-context-back-btn:hover {
 .daily-srs-card {
   border-color: var(--border-ink);
   border-inline-start: 3px solid var(--accent);
+}
+
+.daily-srs-card.is-done {
+  border-color: var(--teal-border);
+  border-inline-start-color: var(--teal);
+}
+
+.daily-srs-card.is-done .daily-card-kicker {
+  color: var(--teal);
+}
+
+.daily-srs-card.is-done .daily-set-fill {
+  background: var(--teal);
+}
+
+/* Mode 3 Counterexample Claims List */
+.ce-claims-list {
+  margin: 0.7rem 0 0;
+  padding: 0.75rem 1.45rem 0.75rem 0.9rem;
+  background: var(--surface-subtle);
+  border: 1px solid var(--border-soft);
+  border-radius: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  font-size: 0.94rem;
+  line-height: 1.55;
+  color: var(--ink);
+}
+
+.ce-claims-list li {
+  padding-inline-start: 0.15rem;
 }
 
 .daily-set-card {
@@ -4152,4 +4209,216 @@ input:focus-visible {
   align-items: center;
   flex-wrap: wrap;
   gap: 8px;
+}
+
+/* =========================================================================
+   Minimal High-Craft Motion System
+   GPU-only (transform + opacity), RTL-aware, respects prefers-reduced-motion
+   ========================================================================= */
+
+/* 1. Sliding Tab Indicator Pills (Global Nav & Mode Switcher) */
+.global-nav-tabs,
+.mode-switcher {
+  position: relative;
+}
+
+.global-nav-btn,
+.mode-tab {
+  position: relative;
+  z-index: 1;
+}
+
+.tab-pill-indicator {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 0;
+  pointer-events: none;
+  border-radius: 8px;
+  background: var(--surface);
+  border: 1px solid var(--border-ink);
+  box-shadow: 0 1px 3px rgba(15, 30, 54, 0.07);
+  opacity: 0;
+  transform: translate3d(0, 0, 0);
+  transition:
+    transform 220ms var(--ease-out),
+    width 220ms var(--ease-out),
+    height 220ms var(--ease-out),
+    opacity 140ms ease-out;
+  will-change: transform, width;
+}
+
+html[data-theme="dark"] .tab-pill-indicator {
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.28);
+}
+
+.tab-pill-indicator.is-ready {
+  opacity: 1;
+}
+
+.tab-pill-indicator.is-instant {
+  transition: none !important;
+}
+
+.mode-switcher .tab-pill-indicator {
+  border-radius: 7px;
+  border-color: var(--accent-border);
+  box-shadow: 0 1px 4px rgba(15, 30, 54, 0.06);
+}
+
+/* When the sliding pill is active, let it render the surface so it glides seamlessly */
+.global-nav-tabs.has-pill .global-nav-btn.active,
+html[data-theme="dark"] .global-nav-tabs.has-pill .global-nav-btn.active {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+}
+
+.mode-switcher.has-pill .mode-tab.active {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+}
+
+/* 2. View & Flashcard Transitions */
+@keyframes viewEnter {
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+#cardStage {
+  position: relative;
+}
+
+/* Multi-Step Card Viewport (Emil Kowalski style: stationary frame, smooth height morph + inner slide) */
+.card-step-viewport {
+  position: relative;
+  overflow: hidden;
+  transition: height 340ms cubic-bezier(0.26, 1, 0.5, 1);
+}
+
+.card-step-slide {
+  width: 100%;
+}
+
+.card-step-slide.step-ghost {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  pointer-events: none;
+  user-select: none;
+}
+
+@keyframes stepSlideInFromLeft {
+  from {
+    opacity: 0;
+    transform: translate3d(-105%, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes stepSlideOutToRight {
+  from {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    opacity: 0;
+    transform: translate3d(105%, 0, 0);
+  }
+}
+
+@keyframes stepSlideInFromRight {
+  from {
+    opacity: 0;
+    transform: translate3d(105%, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes stepSlideOutToLeft {
+  from {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    opacity: 0;
+    transform: translate3d(-105%, 0, 0);
+  }
+}
+
+@keyframes cardContentEnter {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.view-enter {
+  animation: viewEnter 180ms var(--ease-out) both;
+}
+
+.card-step-slide.step-enter-next {
+  animation: stepSlideInFromLeft 340ms cubic-bezier(0.26, 1, 0.5, 1) both;
+}
+
+.card-step-slide.step-exit-next {
+  animation: stepSlideOutToRight 340ms cubic-bezier(0.26, 1, 0.5, 1) forwards;
+}
+
+.card-step-slide.step-enter-prev {
+  animation: stepSlideInFromRight 340ms cubic-bezier(0.26, 1, 0.5, 1) both;
+}
+
+.card-step-slide.step-exit-prev {
+  animation: stepSlideOutToLeft 340ms cubic-bezier(0.26, 1, 0.5, 1) forwards;
+}
+
+.index-card.card-content-enter .card-prompt,
+.index-card.card-content-enter .card-meta-group {
+  animation: cardContentEnter 170ms var(--ease-out) both;
+}
+
+/* 3. Tactile Micro-Press Feedback */
+.global-nav-btn:active,
+.mode-tab:active,
+.pill-btn:active,
+.ctrl-btn:active,
+.nav-btn:not(:disabled):active,
+.rate-btn:active,
+.daily-primary-btn:active,
+.preset-pill:active,
+.reveal-btn:active,
+.sticky-nav-btn:not(:disabled):active {
+  transform: scale(0.98);
+  transition-duration: 90ms;
+}
+
+/* 4. Accessibility: Respect OS Reduced Motion Preference */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

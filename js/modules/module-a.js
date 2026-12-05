@@ -1,5 +1,5 @@
 // =========================================================================
-// Module A Descriptor: Theorems & Definitions (36) + Toolbox by Goal (12)
+// Module A Descriptor: Theorems & Definitions (36) + Toolbox by Goal (12) + Killer Counterexamples (8)
 // =========================================================================
 (function () {
   'use strict';
@@ -28,7 +28,8 @@
 
     modes: {
       mode1: { label: 'שליפת משפטים והגדרות' },
-      mode2: { label: 'ארגז הכלים לפי מטרה' }
+      mode2: { label: 'ארגז הכלים לפי מטרה' },
+      mode3: { label: 'דוגמאות נגד קטלניות' }
     },
 
     statusLabels: {
@@ -64,11 +65,18 @@
 
     getSourceCards(mode) {
       const d = getData();
-      return mode === 'mode1' ? d.MODE1_CARDS : d.MODE2_CARDS;
+      if (mode === 'mode1') return d.MODE1_CARDS;
+      if (mode === 'mode2') return d.MODE2_CARDS;
+      return d.MODE3_CARDS || [];
     },
 
-    getTopics() {
-      return getData().TOPICS;
+    getTopics(mode) {
+      const d = getData();
+      if (mode === 'mode3') {
+        const present = new Set((d.MODE3_CARDS || []).map(c => c.topic));
+        return d.TOPICS.filter(t => present.has(t));
+      }
+      return d.TOPICS;
     },
 
     createExtraState() {
@@ -155,12 +163,26 @@
     },
 
     renderBody(card, st) {
-      const promptKicker = st.mode === 'mode1'
-        ? 'נסח בראש (או על דף) את המשפט / ההגדרה ואת תנאי הסף:'
-        : 'שליפה הפוכה — שלוף מהזיכרון את כל הכלים והמשפטים שמשיגים מטרה זו:';
+      let promptKicker;
+      let promptTitle;
+      let promptSub = '';
 
-      const promptTitle = st.mode === 'mode1' ? card.title : card.goalTitle;
-      const promptSub = st.mode === 'mode2' ? `<div class="prompt-sub">${card.goalHint}</div>` : '';
+      if (st.mode === 'mode1') {
+        promptKicker = 'נסח בראש (או על דף) את המשפט / ההגדרה ואת תנאי הסף:';
+        promptTitle = card.title;
+      } else if (st.mode === 'mode2') {
+        promptKicker = 'שליפה הפוכה — שלוף מהזיכרון את כל הכלים והמשפטים שמשיגים מטרה זו:';
+        promptTitle = card.goalTitle;
+        promptSub = `<div class="prompt-sub">${card.goalHint}</div>`;
+      } else {
+        promptKicker = 'שליפת דוגמה נגדית — שלוף את הסדרה או הקבוצה שמפילה את הטענות הבאות:';
+        promptTitle = 'איזו דוגמה נגדית קטלנית מפריכה את הטענות הבאות?';
+        promptSub = `
+          <ul class="ce-claims-list">
+            ${(card.claims || []).map(cl => `<li>${cl}</li>`).join('')}
+          </ul>
+        `;
+      }
 
       let hintHTML = '';
       let hintBtnDisabled = false;
@@ -176,7 +198,7 @@
           `;
           hintBtnDisabled = true;
           hintBtnLabel = 'רמז הוצג';
-        } else {
+        } else if (st.mode === 'mode2') {
           const maxHints = Math.min(st.extra.hintLevel, card.tools.length);
           const peekedNames = card.tools.slice(0, maxHints).map((t, i) => `${i + 1}. ${t.name}`).join('<br>');
           hintHTML = `
@@ -187,6 +209,15 @@
           `;
           hintBtnDisabled = maxHints >= card.tools.length;
           hintBtnLabel = hintBtnDisabled ? 'כל הרמזים הוצגו' : `עוד רמז (${maxHints}/${card.tools.length})`;
+        } else {
+          hintHTML = `
+            <div class="hint-box">
+              <div class="hint-label">רמז — סוג הדוגמה הנגדית:</div>
+              <div>${card.title}</div>
+            </div>
+          `;
+          hintBtnDisabled = true;
+          hintBtnLabel = 'רמז הוצג';
         }
       }
 
@@ -263,7 +294,7 @@
               ${noteRows.length ? `<div class="notes-card">${noteRows.join('')}</div>` : ''}
             </div>
           `;
-        } else {
+        } else if (st.mode === 'mode2') {
           const totalTools = card.tools.length;
           const recalledCount = st.extra.recalledTools.size;
           const allRecalled = recalledCount === totalTools;
@@ -299,6 +330,23 @@
               <div class="trap-box">
                 <div class="trap-title">שים לב בבוחן</div>
                 <div>${card.pitfall}</div>
+              </div>
+            </div>
+          `;
+        } else {
+          answerHTML = `
+            <div class="answer-sheet">
+              <div>
+                <div class="answer-section-label">הדוגמה הנגדית הקטלנית — ${card.title}</div>
+                <div class="bank-formulas">
+                  ${(card.formulas || []).map(f => `<div class="bank-formula-box">${f}</div>`).join('')}
+                </div>
+              </div>
+              <div class="notes-card">
+                <div class="bank-kills-label" style="margin-top:0;">כל מה שהיא מפילה בבוחן:</div>
+                <ul class="bank-kills-list">
+                  ${(card.kills || []).map(k => `<li>${k}</li>`).join('')}
+                </ul>
               </div>
             </div>
           `;
@@ -466,7 +514,7 @@
 
     renderMobilePrimaryAction(card, st) {
       const hintDisabled = st.extra.hintLevel > 0 && (
-        st.mode === 'mode1' || st.extra.hintLevel >= (card.tools ? card.tools.length : 1)
+        st.mode !== 'mode2' || st.extra.hintLevel >= (card.tools ? card.tools.length : 1)
       );
       const hintLabel = hintDisabled ? 'רמז הוצג' : 'רמז';
       return `
@@ -509,7 +557,8 @@
     getSearchText(card) {
       const itemsText = (card.items || []).map(i => `${i.label || ''} ${i.note || ''}`).join(' ');
       const toolsText = (card.tools || []).map(t => `${t.name || ''} ${t.when || ''}`).join(' ');
-      return `${card.title || ''} ${card.goalTitle || ''} ${card.topic || ''} ${card.trigger || ''} ${card.trap || ''} ${itemsText} ${toolsText}`;
+      const ceText = [...(card.claims || []), ...(card.formulas || []), ...(card.kills || [])].join(' ');
+      return `${card.title || ''} ${card.goalTitle || ''} ${card.topic || ''} ${card.trigger || ''} ${card.trap || ''} ${itemsText} ${toolsText} ${ceText}`;
     }
   };
 

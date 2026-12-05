@@ -5,17 +5,20 @@
   'use strict';
 
   const { StorageAdapter, getModuleStats } = window.CalcStorage;
-  const { applyFontScale, changeFontScale, applyTheme, toggleTheme, showToast, renderKaTeX } = window.CalcUtils;
+  const { applyFontScale, changeFontScale, applyTheme, toggleTheme, showToast, renderKaTeX, createTabPill, triggerEnterAnimation } = window.CalcUtils;
 
   let currentView = 'home'; // 'home' | 'modA' | 'modB' | 'modC'
   let suppressHashEvent = false;
+  let hasInitialRoute = false;
+  let navPill = null;
 
-  function setNavActive(viewId) {
+  function setNavActive(viewId, instant = false) {
     document.querySelectorAll('.global-nav-btn[data-nav]').forEach(btn => {
       const isAct = btn.getAttribute('data-nav') === viewId;
       btn.classList.toggle('active', isAct);
       btn.setAttribute('aria-current', isAct ? 'page' : 'false');
     });
+    if (navPill) navPill.update(instant);
   }
 
   function syncUrlHash() {
@@ -37,7 +40,7 @@
     const dataB = window.CalcData.modB;
     const dataC = window.CalcData.modC;
 
-    const statsA = getModuleStats('modA', dataA.MODE1_CARDS, dataA.MODE2_CARDS);
+    const statsA = getModuleStats('modA', dataA.MODE1_CARDS, dataA.MODE2_CARDS, dataA.MODE3_CARDS);
     const statsB = getModuleStats('modB', dataB.MODE1_CARDS, dataB.MODE2_CARDS);
     const statsC = getModuleStats('modC', dataC.TF_CARDS, dataC.MCQ_CARDS);
 
@@ -51,18 +54,30 @@
     const srs = window.CalcStudyPlan.getDailySrsSnapshot();
     const dailySet = window.CalcStudyPlan.getDailySetSnapshot();
 
-    const srsHasBatch = srs.dailyBatchIds.length > 0;
-    const srsDailyTotal = srs.rememberedToday + srs.dailyBatchIds.length;
-    const srsDailyPct = srsDailyTotal > 0 ? Math.round((srs.rememberedToday / srsDailyTotal) * 100) : 0;
-    const srsPrimaryLabel = srsHasBatch
-      ? (srs.reviewedToday > 0 ? `המשך שינון יומי (${srs.dailyBatchIds.length})` : `התחל שינון יומי (${srs.dailyBatchIds.length} משפטים)`)
-      : 'עוד 10 משפטים להיום';
-    const srsBadge = srsHasBatch
-      ? `ממתינים היום: ${srs.dailyBatchIds.length}`
-      : 'הושלם להיום';
+    const srsRowsHtml = srs.rows
+      .filter(r => r.total > 0)
+      .map(r => {
+        const metaHtml = r.isDone
+          ? `${window.CalcIcons.svg('check', { size: 13 })} <span>${r.done}/${r.total}</span>`
+          : `<span>${r.done}/${r.total}</span>`;
+        return `
+          <button type="button" class="daily-set-row ${r.isDone ? 'is-done' : ''}" data-srs-bucket="${r.key}">
+            <span class="daily-set-row-label">${r.label}</span>
+            <span class="daily-set-row-meta ${r.isDone ? 'is-done' : ''}">${metaHtml}</span>
+            <span class="daily-set-row-arrow" aria-hidden="true">${window.CalcIcons.svg('arrowLeft', { size: 14 })}</span>
+          </button>
+        `;
+      }).join('');
+
+    const srsPrimaryLabel = srs.isAllDone
+      ? 'סבב שינון נוסף להיום'
+      : (srs.done > 0 ? `המשך שינון יומי (${srs.remaining} נשארו)` : `התחל שינון יומי (${srs.remaining} כרטיסיות)`);
+    const srsBadge = srs.isAllDone
+      ? 'הושלם להיום'
+      : `ממתינות היום: ${srs.remaining}`;
     const srsStatsLine = srs.reviewedToday > 0
       ? `<span>נבדקו היום: <strong>${srs.reviewedToday}</strong></span><span class="summary-dot" aria-hidden="true">·</span><span>זכרת: <strong>${srs.rememberedToday}</strong> (${srs.recallPct}%)</span><span class="summary-dot" aria-hidden="true">·</span><span>שולט לטווח ארוך: <strong>${srs.strongCount}/${srs.totalModA}</strong></span>`
-      : `<span>שליפה יומית מהזיכרון</span><span class="summary-dot" aria-hidden="true">·</span><span>שולט לטווח ארוך: <strong>${srs.strongCount}/${srs.totalModA}</strong></span>`;
+      : `<span>שליפה יומית מהזיכרון · מה שלא זכרת חוזר לחיזוק</span><span class="summary-dot" aria-hidden="true">·</span><span>שולט לטווח ארוך: <strong>${srs.strongCount}/${srs.totalModA}</strong></span>`;
 
     const presetButtonsHtml = dailySet.presets.map(p => `
       <button type="button" class="preset-pill ${p.id === dailySet.presetId ? 'active' : ''}" data-set-preset="${p.id}" aria-pressed="${p.id === dailySet.presetId ? 'true' : 'false'}">${p.label}</button>
@@ -102,37 +117,36 @@
 
       <!-- Daily Study Hub: 2 Focused Tracks -->
       <section class="daily-hub" aria-label="תוכנית היום">
-        <!-- Track 1: Daily Theorem & Tool Recall (SRS) -->
-        <article class="daily-card daily-srs-card ${!srsHasBatch ? 'is-done' : ''}">
+        <!-- Track 1: Daily Theorem, Tool & Counterexample Recall (SRS) -->
+        <article class="daily-card daily-srs-card ${srs.isAllDone ? 'is-done' : ''}">
           <div class="daily-card-head">
             <div class="daily-card-kicker">
               ${window.CalcIcons.svg('repeat', { size: 15 })}
               <span>1 · שינון יומי</span>
             </div>
-            <span class="daily-card-badge ${!srsHasBatch ? 'is-active' : ''}">${srsBadge}</span>
+            <span class="daily-card-badge ${srs.isAllDone ? 'is-active' : ''}">${srsBadge}</span>
           </div>
 
           <div class="daily-card-body">
             <div class="daily-set-title-row">
-              <h2 class="daily-card-title">משפטים והגדרות</h2>
-              <span class="daily-set-counter">${srs.rememberedToday}/${srsDailyTotal}</span>
+              <h2 class="daily-card-title">משפטים, כלים ודוגמאות נגד</h2>
+              <span class="daily-set-counter">${srs.done}/${srs.total}</span>
             </div>
             <div class="daily-set-bar">
-              <div class="daily-set-fill" style="width:${srsDailyPct}%;"></div>
+              <div class="daily-set-fill" style="width:${srs.pct}%;"></div>
             </div>
-            <p class="daily-card-desc">שליפה יומית מהזיכרון. מה שלא זכרת חוזר לחיזוק.</p>
+            <div class="daily-set-list">
+              ${srsRowsHtml}
+            </div>
             <div class="daily-inline-stats">
               ${srsStatsLine}
             </div>
           </div>
 
           <div class="daily-card-actions">
-            <button type="button" class="daily-primary-btn" id="startDailySrsBtn">
-              ${window.CalcIcons.svg('play', { size: 14, filled: true })}
+            <button type="button" class="daily-primary-btn ${srs.isAllDone ? 'is-teal' : ''}" id="startDailySrsBtn">
+              ${window.CalcIcons.svg(srs.isAllDone ? 'refreshCw' : 'play', { size: 14, filled: !srs.isAllDone })}
               <span>${srsPrimaryLabel}</span>
-            </button>
-            <button type="button" class="ctrl-btn daily-secondary-btn" id="startDailyToolsBtn">
-              <span>ארגז הכלים (${srs.dueToolsIds.length}/${srs.toolsTotal})</span>
             </button>
           </div>
         </article>
@@ -189,21 +203,25 @@
       </section>
     `;
 
-    // Bind Daily SRS buttons
+    // Bind Daily SRS rows & primary CTA
+    homeEl.querySelectorAll('[data-srs-bucket]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const key = btn.getAttribute('data-srs-bucket');
+        const row = srs.rows.find(r => r.key === key);
+        if (row) openModule('modA', row.launchOptions);
+      });
+    });
+
     const srsBtn = document.getElementById('startDailySrsBtn');
     if (srsBtn) {
       srsBtn.addEventListener('click', () => {
-        const ids = srsHasBatch ? srs.dailyBatchIds : srs.extraBatchIds;
-        const label = srsHasBatch ? 'משפטים והגדרות' : 'סבב משפטים נוסף';
-        openModule('modA', window.CalcStudyPlan.getSrsLaunchOptions('mode1', ids, label));
-      });
-    }
-
-    const toolsBtn = document.getElementById('startDailyToolsBtn');
-    if (toolsBtn) {
-      toolsBtn.addEventListener('click', () => {
-        const ids = srs.dueToolsIds.length > 0 ? srs.dueToolsIds : null;
-        openModule('modA', window.CalcStudyPlan.getSrsLaunchOptions('mode2', ids, 'ארגז הכלים לפי מטרה'));
+        if (srs.isAllDone) {
+          window.CalcStudyPlan.addExtraSrsBatch();
+          renderHomeDashboard();
+          showToast('הורכב סבב שינון נוסף להיום');
+        } else if (srs.nextRow) {
+          openModule('modA', srs.nextRow.launchOptions);
+        }
       });
     }
 
@@ -269,14 +287,18 @@
   }
 
   function openHome(updateHash = true) {
+    const viewChanged = hasInitialRoute && currentView !== 'home';
     currentView = 'home';
     document.body.setAttribute('data-module', 'home');
     document.body.setAttribute('data-mode', 'mode1');
-    document.getElementById('homeView').classList.remove('hidden');
+    const homeEl = document.getElementById('homeView');
+    homeEl.classList.remove('hidden');
     document.getElementById('moduleView').classList.add('hidden');
     document.getElementById('mobileStickyBar').innerHTML = '';
-    setNavActive('home');
+    setNavActive('home', !hasInitialRoute);
     renderHomeDashboard();
+    if (viewChanged) triggerEnterAnimation(homeEl, 'view-enter');
+    hasInitialRoute = true;
     if (updateHash) syncUrlHash();
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
@@ -287,11 +309,15 @@
       openHome(updateHash);
       return;
     }
+    const viewChanged = hasInitialRoute && currentView !== modId;
     currentView = modId;
     document.getElementById('homeView').classList.add('hidden');
-    document.getElementById('moduleView').classList.remove('hidden');
-    setNavActive(modId);
+    const modEl = document.getElementById('moduleView');
+    modEl.classList.remove('hidden');
+    setNavActive(modId, !hasInitialRoute);
     window.DeckEngine.mount(mod, options);
+    if (viewChanged) triggerEnterAnimation(modEl, 'view-enter');
+    hasInitialRoute = true;
     if (updateHash) syncUrlHash();
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
@@ -312,7 +338,7 @@
 
     if (window.CalcModules[modId]) {
       openModule(modId, {
-        mode: (modePart === 'mode1' || modePart === 'mode2') ? modePart : undefined,
+        mode: (modePart === 'mode1' || modePart === 'mode2' || modePart === 'mode3') ? modePart : undefined,
         jumpToCardId: cardId || undefined,
         reveal
       }, false);
@@ -452,6 +478,7 @@
     if (window.CalcIcons) window.CalcIcons.hydrateStaticIcons(document);
     applyTheme();
     applyFontScale();
+    navPill = createTabPill(document.querySelector('.global-nav-tabs'), '.global-nav-btn.active');
 
     // Global nav buttons
     document.querySelectorAll('.global-nav-btn[data-nav]').forEach(btn => {

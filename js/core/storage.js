@@ -65,30 +65,32 @@
     }
   };
 
-  function getModuleStats(modKey, mode1Cards, mode2Cards) {
+  function getModuleStats(modKey, mode1Cards, mode2Cards, mode3Cards) {
     const keys = STORAGE_KEYS[modKey];
     const masteryMap = StorageAdapter.getJSON(keys.MASTERY, {});
     const focusSet = new Set(StorageAdapter.getJSON(keys.FOCUS, []));
     const weaknessMap = keys.WEAKNESS ? StorageAdapter.getJSON(keys.WEAKNESS, {}) : {};
 
     const calc = (cards) => {
-      const total = cards.length;
-      const mastered = cards.filter(c => masteryMap[c.id] === 'mastered').length;
-      const review = cards.filter(c => masteryMap[c.id] === 'review' || masteryMap[c.id] === 'stuck').length;
-      const focused = cards.filter(c => focusSet.has(c.id)).length;
+      const list = cards || [];
+      const total = list.length;
+      const mastered = list.filter(c => masteryMap[c.id] === 'mastered').length;
+      const review = list.filter(c => masteryMap[c.id] === 'review' || masteryMap[c.id] === 'stuck').length;
+      const focused = list.filter(c => focusSet.has(c.id)).length;
       return { total, mastered, review, focused };
     };
 
     const m1 = calc(mode1Cards);
     const m2 = calc(mode2Cards);
-    const total = m1.total + m2.total;
-    const mastered = m1.mastered + m2.mastered;
-    const review = m1.review + m2.review;
-    const focused = m1.focused + m2.focused;
+    const m3 = calc(mode3Cards);
+    const total = m1.total + m2.total + m3.total;
+    const mastered = m1.mastered + m2.mastered + m3.mastered;
+    const review = m1.review + m2.review + m3.review;
+    const focused = m1.focused + m2.focused + m3.focused;
     const activeWeaknesses = Object.values(weaknessMap).filter(v => v > 0).length;
 
     return {
-      m1, m2, total, mastered, review, focused,
+      m1, m2, m3, total, mastered, review, focused,
       pct: total ? Math.round((mastered / total) * 100) : 0,
       activeWeaknesses
     };

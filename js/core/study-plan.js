@@ -17,6 +17,12 @@
   // Leitner-style intervals in days after remembering a card
   const SRS_INTERVALS = [1, 2, 4, 7, 10];
 
+  const SRS_BUCKETS = [
+    { key: 'theorems', mode: 'mode1', label: 'משפטים והגדרות', newQuota: 8, busyQuota: 5, busyThreshold: 8 },
+    { key: 'tools', mode: 'mode2', label: 'ארגז הכלים לפי מטרה', newQuota: 3, busyQuota: 2, busyThreshold: 4 },
+    { key: 'counterexamples', mode: 'mode3', label: 'דוגמאות נגד קטלניות', newQuota: 2, busyQuota: 1, busyThreshold: 3 }
+  ];
+
   const SET_PRESETS = {
     light: {
       id: 'light',
@@ -75,7 +81,9 @@
     if (mod === 'modC') {
       return mode === 'mode1' ? (data.TF_CARDS || []) : (data.MCQ_CARDS || []);
     }
-    return mode === 'mode1' ? (data.MODE1_CARDS || []) : (data.MODE2_CARDS || []);
+    if (mode === 'mode1') return data.MODE1_CARDS || [];
+    if (mode === 'mode2') return data.MODE2_CARDS || [];
+    return data.MODE3_CARDS || [];
   }
 
   function getModStorage(mod) {
@@ -157,10 +165,40 @@
     return set;
   }
 
+  function buildSrsBatch(today, srs, excludeIds) {
+    const excludeSet = new Set(excludeIds || []);
+    const batch = {};
+    SRS_BUCKETS.forEach(b => {
+      const cards = getCardsForMode('modA', b.mode);
+      const due = [];
+      const fresh = [];
+      cards.forEach(c => {
+        if (excludeSet.has(c.id)) return;
+        const entry = srs[c.id];
+        if (!entry) {
+          fresh.push(c.id);
+        } else if (entry.nextDue <= today) {
+          due.push({ id: c.id, box: entry.box });
+        }
+      });
+      due.sort((a, b2) => a.box - b2.box);
+      const quota = due.length >= b.busyThreshold ? b.busyQuota : b.newQuota;
+      batch[b.key] = [
+        ...due.map(x => x.id),
+        ...fresh.slice(0, quota)
+      ];
+    });
+    return batch;
+  }
+
   function ensureDailyState() {
     const today = getTodayKey();
     const saved = StorageAdapter.getJSON(PLAN_KEYS.DAILY, null);
     if (saved && saved.date === today && saved.set) {
+      if (!saved.srsBatch) {
+        saved.srsBatch = buildSrsBatch(today, loadSrsMap(), saved.srsRememberedIds || []);
+        StorageAdapter.setJSON(PLAN_KEYS.DAILY, saved);
+      }
       return saved;
     }
     const presetId = getSavedPreset();
@@ -169,6 +207,7 @@
       srsReviewedIds: [],
       srsRememberedIds: [],
       srsForgottenIds: [],
+      srsBatch: buildSrsBatch(today, loadSrsMap(), []),
       setPreset: presetId,
       set: buildSetForPreset(presetId, []),
       setsCompletedToday: 0
@@ -217,6 +256,12 @@
       } else {
         if (!daily.srsForgottenIds.includes(cardId)) daily.srsForgottenIds.push(cardId);
         daily.srsRememberedIds = daily.srsRememberedIds.filter(id => id !== cardId);
+        const bucket = SRS_BUCKETS.find(b => b.mode === mode);
+        if (bucket && daily.srsBatch && Array.isArray(daily.srsBatch[bucket.key])) {
+          if (!daily.srsBatch[bucket.key].includes(cardId)) {
+            daily.srsBatch[bucket.key].push(cardId);
+          }
+        }
       }
       saveDailyState(daily);
       return;
@@ -237,50 +282,42 @@
   }
 
   function getDailySrsSnapshot() {
-    const today = getTodayKey();
     const daily = ensureDailyState();
     const srs = loadSrsMap();
 
     const m1Cards = getCardsForMode('modA', 'mode1');
     const m2Cards = getCardsForMode('modA', 'mode2');
-    const allModA = [...m1Cards, ...m2Cards];
+    const m3Cards = getCardsForMode('modA', 'mode3');
+    const allModA = [...m1Cards, ...m2Cards, ...m3Cards];
 
     const rememberedTodaySet = new Set(daily.srsRememberedIds || []);
     const reviewedTodaySet = new Set(daily.srsReviewedIds || []);
 
-    // Theorems (mode1) queue: forgotten/due first, then new cards
-    const dueTheorems = [];
-    const newTheorems = [];
-    m1Cards.forEach(c => {
-      const entry = srs[c.id];
-      if (!entry) {
-        newTheorems.push(c.id);
-      } else if (entry.nextDue <= today && !rememberedTodaySet.has(c.id)) {
-        dueTheorems.push({ id: c.id, box: entry.box });
-      }
+    const rows = SRS_BUCKETS.map(b => {
+      const validIds = new Set(getCardsForMode('modA', b.mode).map(c => c.id));
+      const ids = (daily.srsBatch && daily.srsBatch[b.key] ? daily.srsBatch[b.key] : []).filter(id => validIds.has(id));
+      const doneIds = ids.filter(id => rememberedTodaySet.has(id));
+      const remainingIds = ids.filter(id => !rememberedTodaySet.has(id));
+
+      return {
+        key: b.key,
+        mode: b.mode,
+        label: b.label,
+        ids,
+        total: ids.length,
+        done: doneIds.length,
+        remainingIds,
+        isDone: remainingIds.length === 0,
+        launchOptions: getSrsLaunchOptions(b.mode, remainingIds.length > 0 ? remainingIds : ids, b.label)
+      };
     });
-    dueTheorems.sort((a, b) => a.box - b.box);
-    const dueTheoremIds = dueTheorems.map(x => x.id);
 
-    // Daily batch: all due theorems + up to 10 new theorems (capped at 15 if many due)
-    const newQuota = dueTheoremIds.length >= 10 ? 5 : 10;
-    const dailyTheoremIds = [
-      ...dueTheoremIds,
-      ...newTheorems.slice(0, newQuota)
-    ];
-
-    // Extra batch if user already finished today's batch and wants to keep going
-    const extraTheoremIds = newTheorems.length > 0
-      ? newTheorems.slice(0, 10)
-      : shuffleCopy(m1Cards.map(c => c.id).filter(id => !reviewedTodaySet.has(id))).slice(0, 10);
-
-    // Tools (mode2) due or new
-    const dueToolsIds = m2Cards
-      .filter(c => {
-        const entry = srs[c.id];
-        return !entry || (entry.nextDue <= today && !rememberedTodaySet.has(c.id));
-      })
-      .map(c => c.id);
+    const total = rows.reduce((acc, r) => acc + r.total, 0);
+    const done = rows.reduce((acc, r) => acc + r.done, 0);
+    const remaining = Math.max(0, total - done);
+    const pct = total > 0 ? Math.round((done / total) * 100) : 100;
+    const isAllDone = remaining === 0;
+    const nextRow = rows.find(r => !r.isDone) || rows[0] || null;
 
     const reviewedToday = reviewedTodaySet.size;
     const rememberedToday = rememberedTodaySet.size;
@@ -289,17 +326,45 @@
 
     return {
       totalModA: allModA.length,
-      dueCount: dueTheoremIds.length,
-      newCount: newTheorems.length,
-      dailyBatchIds: dailyTheoremIds,
-      extraBatchIds: extraTheoremIds.length > 0 ? extraTheoremIds : shuffleCopy(m1Cards.map(c => c.id)).slice(0, 10),
-      dueToolsIds,
-      toolsTotal: m2Cards.length,
+      rows,
+      total,
+      done,
+      remaining,
+      pct,
+      isAllDone,
+      nextRow,
       reviewedToday,
       rememberedToday,
       recallPct,
       strongCount
     };
+  }
+
+  function addExtraSrsBatch() {
+    const daily = ensureDailyState();
+    const srs = loadSrsMap();
+    const rememberedSet = new Set(daily.srsRememberedIds || []);
+    const nextBatch = {};
+    const recycledIds = new Set();
+
+    SRS_BUCKETS.forEach(b => {
+      const cards = getCardsForMode('modA', b.mode);
+      const unseen = cards.filter(c => !srs[c.id] && !rememberedSet.has(c.id)).map(c => c.id);
+      const unremembered = shuffleCopy(cards.filter(c => srs[c.id] && !rememberedSet.has(c.id)).map(c => c.id));
+      const fallback = shuffleCopy(cards.filter(c => rememberedSet.has(c.id)).map(c => c.id));
+
+      const picked = [...unseen, ...unremembered, ...fallback].slice(0, b.newQuota);
+      nextBatch[b.key] = picked;
+      picked.forEach(id => {
+        if (rememberedSet.has(id)) recycledIds.add(id);
+      });
+    });
+
+    daily.srsBatch = nextBatch;
+    if (recycledIds.size > 0) {
+      daily.srsRememberedIds = (daily.srsRememberedIds || []).filter(id => !recycledIds.has(id));
+    }
+    saveDailyState(daily);
   }
 
   function getDailySetSnapshot() {
@@ -387,6 +452,7 @@
   }
 
   function getSrsLaunchOptions(mode, cardIds, stepLabel) {
+    const bucket = SRS_BUCKETS.find(b => b.mode === mode);
     return {
       mode,
       blindMix: false,
@@ -397,7 +463,7 @@
       planContext: {
         kind: 'dailySrs',
         title: 'שינון יומי',
-        stepLabel: stepLabel || (mode === 'mode1' ? 'משפטים והגדרות' : 'ארגז כלים לפי מטרה')
+        stepLabel: stepLabel || (bucket ? bucket.label : 'משפטים והגדרות')
       }
     };
   }
@@ -406,6 +472,7 @@
     getDailySrsSnapshot,
     getDailySetSnapshot,
     getSrsLaunchOptions,
+    addExtraSrsBatch,
     setDailyPreset,
     regenerateDailySet,
     recordCardRating

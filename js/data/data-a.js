@@ -856,9 +856,157 @@
       }
     ];
 
-
+    const MODE3_CARDS = [
+      {
+        id: 'm3-1',
+        num: 1,
+        topic: 'גבול סופי, סדר ואריתמטיקה',
+        title: 'המחליפה סימן — התנודה הקלאסית',
+        claims: [
+          String.raw`התכנסות של $\lvert a_n \rvert$ גוררת התכנסות של $a_n$.`,
+          String.raw`התכנסות של $a_n^2 \to 1$ או $a_n^4 \to 1$ גוררת התכנסות של $a_n$.`,
+          String.raw`אם $\lvert a_n - b_n \rvert = 1$ לכל $n$ ו-$a_n$ מתכנסת, אז גם $b_n$ מתכנסת.`,
+          String.raw`אם $\limsup a_n < \limsup b_n$, אז $a_n < b_n$ החל ממקום מסוים.`
+        ],
+        formulas: [String.raw`$a_n = (-1)^n$`],
+        kills: [
+          String.raw`התכנסות של $\lvert a_n \rvert$ לא גוררת התכנסות של $a_n$.`,
+          String.raw`התכנסות של $a_n^2 \to 1$ או $a_n^4 \to 1$ לא גוררת התכנסות של $a_n$.`,
+          String.raw`$\lvert a_n - b_n \rvert = 1$ ו-$a_n$ מתכנסת לא גורר התכנסות של $b_n$ (עם $a_n = 0,\; b_n = (-1)^n$).`,
+          String.raw`$\limsup a_n < \limsup b_n$ לא גורר $a_n < b_n$ החל ממקום מסוים (עם $a_n = 0,\; b_n = (-1)^n$).`
+        ]
+      },
+      {
+        id: 'm3-2',
+        num: 2,
+        topic: 'limsup/liminf ותנאי קושי',
+        title: 'הפרש פאזה — זוגי מול אי-זוגי משלים',
+        claims: [
+          String.raw`לכל שתי סדרות חיוביות וחסומות, $\limsup(a_n b_n) = (\limsup a_n)(\limsup b_n)$.`,
+          String.raw`אם $a_n > 0$ ו-$a_n a_{n+1} \to 1$, אז $a_n \to 1$.`,
+          String.raw`אם $\frac{a_n}{1 + a_n^2}$ מתכנסת, אז $a_n$ מתכנסת.`,
+          String.raw`אם ל-$a_n$ יש ת״ס המתכנסת ל-$1$ ול-$b_n$ ת״ס המתכנסת ל-$2$, אז ל-$a_n + b_n$ יש ת״ס המתכנסת ל-$3$.`
+        ],
+        formulas: [
+          String.raw`$a_{2k} = 2,\quad a_{2k-1} = \frac{1}{2}$`,
+          String.raw`$a_n = (-1)^n,\quad b_n = (-1)^{n+1} + 1$`
+        ],
+        kills: [
+          String.raw`$\limsup(a_n b_n)$ אינו חייב להיות שווה ל-$(\limsup a_n)(\limsup b_n)$.`,
+          String.raw`$a_n a_{n+1} \to 1$ עם $a_n > 0$ לא גורר $a_n \to 1$.`,
+          String.raw`התכנסות של $\frac{a_n}{1 + a_n^2}$ לא גוררת התכנסות של $a_n$.`,
+          String.raw`התכנסות של $a_n^{b_n}$ לא גוררת התכנסות של $a_n$ או $b_n$ (עם $b_n = (-1)^n$).`,
+          String.raw`ת״ס של $a_n$ ל-$1$ ות״ס של $b_n$ ל-$2$ לא מבטיחות ת״ס של $a_n + b_n$ ל-$3$.`
+        ]
+      },
+      {
+        id: 'm3-3',
+        num: 3,
+        topic: 'אינסוף, חזקות, מבחנים ו-e',
+        title: String.raw`מלכודת $1^\infty$ — השאפה בחלקים`,
+        claims: [
+          String.raw`אם $a_n \to 1$, אז $a_n^n \to 1$.`,
+          String.raw`אם $a_n \to L > 0$, אז $\left(\frac{a_n}{L}\right)^n \to 1$.`,
+          String.raw`אם $a_n^4 \to 1$, אז $a_n^{4n} \to 1$.`,
+          String.raw`אם $a_n > 0$ ו-$\frac{a_{n+1}}{a_n} < 1$ לכל $n$, אז $a_n \to 0$.`
+        ],
+        formulas: [
+          String.raw`$a_n = 1 + \frac{1}{n}$`,
+          String.raw`$a_n = \sqrt[4]{1 + \frac{1}{n}}$`
+        ],
+        kills: [
+          String.raw`$a_n \to 1$ לא גורר $a_n^n \to 1$ (מתקבל $e$).`,
+          String.raw`$a_n \to L > 0$ לא גורר $\left(\frac{a_n}{L}\right)^n \to 1$.`,
+          String.raw`$a_n^4 \to 1$ לא גורר $a_n^{4n} \to 1$.`,
+          String.raw`סדרה חיובית עם $\frac{a_{n+1}}{a_n} < 1$ לכל $n$ לא חייבת לשאוף ל-$0$ (כאן $a_n \to 1$).`
+        ]
+      },
+      {
+        id: 'm3-4',
+        num: 4,
+        topic: 'אינסוף, חזקות, מבחנים ו-e',
+        title: String.raw`דעיכה פולינומית מול שורש $n$-י`,
+        claims: [
+          String.raw`אם $a_n > 0$ ו-$a_n \to 0$, אז $\sqrt[n]{a_n} \to 0$.`,
+          String.raw`אם $a_n > 0$ יורדת ל-$0$, אז בהכרח $\limsup \sqrt[n]{a_n} < 1$.`
+        ],
+        formulas: [String.raw`$a_n = \frac{1}{n}$`],
+        kills: [
+          String.raw`$a_n \to 0$ לא גורר $\sqrt[n]{a_n} \to 0$, כי $\lim_{n\to\infty} \sqrt[n]{\frac{1}{n}} = 1$.`,
+          String.raw`מזכירה ששורש $n$-י ״מושך״ כל דעיכה פולינומית ל-$1$.`
+        ]
+      },
+      {
+        id: 'm3-5',
+        num: 5,
+        topic: 'גבול סופי, סדר ואריתמטיקה',
+        title: String.raw`ביטול אינסופי ($\infty - \infty$)`,
+        claims: [
+          String.raw`אם $a_n + b_n$ מתכנסת, אז $a_n$ ו-$b_n$ מתכנסות.`,
+          String.raw`סכום של שתי סדרות מונוטוניות חייב להתכנס (לפחות במובן הרחב).`,
+          String.raw`אם $\frac{a_n}{1 + \lvert a_n \rvert} \to 1$, אז $a_n$ מתכנסת לגבול סופי.`
+        ],
+        formulas: [
+          String.raw`$a_n = n,\quad b_n = -n$`,
+          String.raw`$a_n = 2n + (-1)^n,\quad b_n = -2n$`
+        ],
+        kills: [
+          String.raw`התכנסות של $a_n + b_n$ לא גוררת התכנסות של $a_n$ או $b_n$.`,
+          String.raw`סכום של שתי סדרות מונוטוניות לא חייב להתכנס אפילו במובן הרחב (יוצא $(-1)^n$).`,
+          String.raw`התכנסות של $\frac{a_n}{1 + \lvert a_n \rvert} \to 1$ לא גוררת התכנסות של $a_n$ (עם $a_n = n$).`
+        ]
+      },
+      {
+        id: 'm3-6',
+        num: 6,
+        topic: 'יסודות, אי-שוויונות ו-sup/inf',
+        title: String.raw`קטע פתוח מול נקודת קצה ($\sup / \inf$)`,
+        claims: [
+          String.raw`אם $a < b$ לכל $a \in A$ ו-$b \in B$, אז $\sup A < \sup B$.`,
+          String.raw`אם לכל $a \in A$ קיים $q < 1$ כך ש-$a < q$, אז $\sup A < 1$.`
+        ],
+        formulas: [String.raw`$A = (0, 1),\quad B = \{1\}$`],
+        kills: [
+          String.raw`$a < b$ לכל $a \in A, b \in B$ לא גורר $\sup A < \sup B$ (יוצא שוויון $1 = 1$).`,
+          String.raw`לכל $a \in A$ קיים $q < 1$ כך ש-$a < q$ לא גורר $\sup A < 1$ (כי $q$ תלוי ב-$a$ ואינו אחיד).`
+        ]
+      },
+      {
+        id: 'm3-7',
+        num: 7,
+        topic: 'תתי-סדרות ובולצאנו-ויירשטראס',
+        title: 'חורים בכיסוי האינדקסים',
+        claims: [
+          String.raw`אם $a_{2k} \to L$ וגם $a_{3k} \to L$, אז $a_n \to L$.`,
+          String.raw`מספיק ששתי תתי-סדרות אינסופיות שונות ישאפו לאותו גבול $L$ כדי ש-$a_n \to L$.`
+        ],
+        formulas: [String.raw`$a_n = 0$ אם $2 \mid n$ או $3 \mid n$, ו-$a_n = 1$ אחרת`],
+        kills: [
+          String.raw`$a_{2k} \to L$ ו-$a_{3k} \to L$ לא גורר $a_n \to L$ (כי $a_{6k+1} = 1$).`,
+          String.raw`איחוד האינדקסים של תתי-הסדרות חייב לכסות את כל $\mathbb{N}$ (למעט מספר סופי).`
+        ]
+      },
+      {
+        id: 'm3-8',
+        num: 8,
+        topic: 'אינסוף, חזקות, מבחנים ו-e',
+        title: String.raw`קבועה בחזקת $n$`,
+        claims: [
+          String.raw`אם $a_n^n \to \infty$, אז $a_n \to \infty$.`,
+          String.raw`אם $a_n > 0$ ו-$a_n^n \to 0$, אז $a_n$ מתכנסת.`
+        ],
+        formulas: [
+          String.raw`$a_n = 2$`,
+          String.raw`$a_{2k} = \frac{1}{2},\quad a_{2k-1} = \frac{1}{3}$`
+        ],
+        kills: [
+          String.raw`$a_n^n \to \infty$ לא גורר $a_n \to \infty$ (עבור $a_n = 2$ מתקיים $2^n \to \infty$ אך $a_n \to 2$).`,
+          String.raw`$a_n^n \to 0$ לא גורר ש-$a_n$ מתכנסת (עבור $\frac{1}{2}, \frac{1}{3}$ לסירוגין).`
+        ]
+      }
+    ];
 
   window.CalcData.modA = {
-    TOPICS, MODE1_CARDS, MODE2_CARDS
+    TOPICS, MODE1_CARDS, MODE2_CARDS, MODE3_CARDS
   };
 })();

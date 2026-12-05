@@ -16,7 +16,7 @@
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" crossorigin="anonymous"></script>
 
   <!-- Unified Stylesheet -->
-  <link rel="stylesheet" href="css/styles.css?v=22" />
+  <link rel="stylesheet" href="css/styles.css?v=31" />
 </head>
 <body data-module="home" data-mode="mode1">
   <div class="app-shell">
@@ -40,7 +40,7 @@
         </button>
         <button type="button" class="global-nav-btn" data-nav="modC" aria-label="שאלות אמריקאיות והפרכות">
           <span class="icon-slot" data-icon="listChecks" data-icon-size="16"></span>
-          <span class="nav-label-full">שאלות אמריקאיות והפרכות</span>
+          <span class="nav-label-full">אמריקאיות והפרכות</span>
           <span class="nav-label-short">אמריקאיות</span>
         </button>
       </div>
@@ -85,7 +85,7 @@
           </div>
         </div>
 
-        <div class="mode-switcher" role="tablist">
+        <div class="mode-switcher" id="modeSwitcher" role="tablist">
           <button type="button" class="mode-tab active" id="tabMode1" role="tab" aria-selected="true">
             <span id="tabMode1Label">מצב 1</span>
             <span class="mode-count" id="mode1Total">0</span>
@@ -93,6 +93,10 @@
           <button type="button" class="mode-tab" id="tabMode2" role="tab" aria-selected="false">
             <span id="tabMode2Label">מצב 2</span>
             <span class="mode-count" id="mode2Total">0</span>
+          </button>
+          <button type="button" class="mode-tab hidden" id="tabMode3" role="tab" aria-selected="false">
+            <span id="tabMode3Label">מצב 3</span>
+            <span class="mode-count" id="mode3Total">0</span>
           </button>
         </div>
       </header>
@@ -280,17 +284,17 @@
 
   <!-- Core & Data Scripts (Classic defer — works on both file:// and HTTP) -->
   <script defer src="js/core/icons.js?v=7"></script>
-  <script defer src="js/core/storage.js?v=6"></script>
+  <script defer src="js/core/storage.js?v=7"></script>
   <script defer src="js/core/sync.js?v=1"></script>
-  <script defer src="js/core/utils.js?v=6"></script>
-  <script defer src="js/data/data-a.js?v=5"></script>
+  <script defer src="js/core/utils.js?v=8"></script>
+  <script defer src="js/data/data-a.js?v=6"></script>
   <script defer src="js/data/data-b.js?v=4"></script>
   <script defer src="js/data/data-c.js?v=5"></script>
-  <script defer src="js/core/study-plan.js?v=2"></script>
-  <script defer src="js/core/deck-engine.js?v=8"></script>
-  <script defer src="js/modules/module-a.js?v=8"></script>
+  <script defer src="js/core/study-plan.js?v=3"></script>
+  <script defer src="js/core/deck-engine.js?v=17"></script>
+  <script defer src="js/modules/module-a.js?v=9"></script>
   <script defer src="js/modules/module-b.js?v=7"></script>
   <script defer src="js/modules/module-c.js?v=7"></script>
-  <script defer src="js/app.js?v=14"></script>
+  <script defer src="js/app.js?v=16"></script>
 </body>
 </html>

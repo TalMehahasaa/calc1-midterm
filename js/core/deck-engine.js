@@ -11,7 +11,8 @@
     renderKaTeX,
     scrollCardIntoViewIfNeeded,
     bindSwipe,
-    closeAllPopovers
+    closeAllPopovers,
+    createTabPill
   } = window.CalcUtils;
 
   const moduleStates = {};
@@ -19,6 +20,7 @@
   let activeState = null;
   let returnToContext = null;
   let planContext = null;
+  let modePill = null;
 
   function isReviewStatus(val) {
     return val === 'review' || val === 'stuck';
@@ -105,7 +107,7 @@
     return true;
   }
 
-  function syncHeaderAndChrome() {
+  function syncHeaderAndChrome(instantPill = false) {
     const mod = activeMod;
     const st = activeState;
 
@@ -120,16 +122,32 @@
 
     // Mode tabs
     document.getElementById('tabMode1Label').textContent = mod.modes.mode1.label;
-    document.getElementById('mode1Total').textContent = mod.getSourceCards('mode1').length;
     document.getElementById('tabMode2Label').textContent = mod.modes.mode2.label;
-    document.getElementById('mode2Total').textContent = mod.getSourceCards('mode2').length;
 
     const t1 = document.getElementById('tabMode1');
     const t2 = document.getElementById('tabMode2');
+    const t3 = document.getElementById('tabMode3');
+    const switcher = document.getElementById('modeSwitcher');
+    const hasMode3 = Boolean(mod.modes.mode3);
+
     t1.classList.toggle('active', st.mode === 'mode1');
     t1.setAttribute('aria-selected', String(st.mode === 'mode1'));
     t2.classList.toggle('active', st.mode === 'mode2');
     t2.setAttribute('aria-selected', String(st.mode === 'mode2'));
+
+    if (t3) {
+      t3.classList.toggle('hidden', !hasMode3);
+      if (hasMode3) {
+        document.getElementById('tabMode3Label').textContent = mod.modes.mode3.label;
+        t3.classList.toggle('active', st.mode === 'mode3');
+        t3.setAttribute('aria-selected', String(st.mode === 'mode3'));
+      }
+    }
+    if (switcher) {
+      switcher.classList.toggle('has-three-modes', hasMode3);
+    }
+    syncModeTabCounts();
+    if (modePill) modePill.update(instantPill);
 
     // Blind toggle
     const blindToggle = document.getElementById('blindMixToggle');
@@ -162,6 +180,33 @@
     }
 
     syncStatusPills();
+  }
+
+  function getModeTabCount(mode) {
+    const mod = activeMod;
+    if (!mod || !mod.modes[mode]) return 0;
+    if (planContext && window.CalcStudyPlan) {
+      if (planContext.kind === 'dailySrs' && mod.id === 'modA') {
+        const srsSnap = window.CalcStudyPlan.getDailySrsSnapshot();
+        const row = srsSnap.rows.find(r => r.mode === mode);
+        return row ? row.remainingIds.length : 0;
+      }
+      if (planContext.kind === 'dailySet') {
+        const setSnap = window.CalcStudyPlan.getDailySetSnapshot();
+        const row = setSnap.rows.find(r => r.mod === mod.id && r.mode === mode);
+        return row ? row.remainingIds.length : 0;
+      }
+    }
+    return mod.getSourceCards(mode).length;
+  }
+
+  function syncModeTabCounts() {
+    if (!activeMod) return;
+    document.getElementById('mode1Total').textContent = getModeTabCount('mode1');
+    document.getElementById('mode2Total').textContent = getModeTabCount('mode2');
+    if (activeMod.modes.mode3) {
+      document.getElementById('mode3Total').textContent = getModeTabCount('mode3');
+    }
   }
 
   function syncStatusPills() {
@@ -306,6 +351,7 @@
     document.getElementById('countReview').textContent = reviewCount;
     document.getElementById('countMastered').textContent = masteredCount;
     document.getElementById('countFocus').textContent = focusCount;
+    syncModeTabCounts();
 
     const totalMastered = source.filter(c => st.masteryMap[c.id] === 'mastered').length;
     const pct = source.length ? Math.round((totalMastered / source.length) * 100) : 0;
@@ -355,7 +401,7 @@
     }
 
     updateCounters();
-    renderCard();
+    renderCard('fade');
   }
 
   function renderRoundSummary(stage) {
@@ -368,7 +414,45 @@
       : source.filter(c => isReviewStatus(st.masteryMap[c.id])).length;
     const focusCount = source.filter(c => st.focusSet.has(c.id)).length;
     const labels = mod.statusLabels || {};
-    const otherMode = st.mode === 'mode1' ? 'mode2' : 'mode1';
+    const modeKeys = Object.keys(mod.modes);
+    const curModeIdx = modeKeys.indexOf(st.mode);
+    const otherMode = modeKeys[(curModeIdx + 1) % modeKeys.length] || 'mode1';
+
+    let nextPlanStep = null;
+    let planAllDone = false;
+    if (planContext && window.CalcStudyPlan) {
+      if (planContext.kind === 'dailySrs') {
+        const srsSnap = window.CalcStudyPlan.getDailySrsSnapshot();
+        if (srsSnap.isAllDone) {
+          planAllDone = true;
+        } else if (srsSnap.nextRow) {
+          nextPlanStep = {
+            mod: 'modA',
+            label: srsSnap.nextRow.label,
+            remaining: srsSnap.nextRow.remainingIds.length,
+            launchOptions: srsSnap.nextRow.launchOptions
+          };
+        }
+      } else if (planContext.kind === 'dailySet') {
+        const setSnap = window.CalcStudyPlan.getDailySetSnapshot();
+        if (setSnap.isAllDone) {
+          planAllDone = true;
+        } else if (setSnap.nextRow) {
+          nextPlanStep = {
+            mod: setSnap.nextRow.mod,
+            label: setSnap.nextRow.label,
+            remaining: setSnap.nextRow.remainingIds.length,
+            launchOptions: setSnap.nextRow.launchOptions
+          };
+        }
+      }
+    }
+
+    const planCtaHtml = nextPlanStep
+      ? `<button type="button" class="primary-action-btn" id="summaryNextPlanBtn">המשך לשלב הבא: ${nextPlanStep.label} (${nextPlanStep.remaining}) ←</button>`
+      : (planAllDone
+        ? `<button type="button" class="primary-action-btn" id="summaryPlanDoneHomeBtn">חזרה לראשי — הושלם להיום ✓</button>`
+        : '');
 
     stage.innerHTML = `
       <div class="state-card">
@@ -377,7 +461,7 @@
           <span>סיימת את הסבב!</span>
         </h2>
         <p class="state-desc">
-          עברת על כל ${st.deck.length} ה${mod.itemUnit || 'כרטיסיות'} בסינון הנוכחי. אפשר להמשיך לחיזוק, לערבב לסבב חדש או לעבור למצב השני.
+          עברת על כל ${st.deck.length} ה${mod.itemUnit || 'כרטיסיות'} בסינון הנוכחי. אפשר להמשיך לחיזוק, לערבב לסבב חדש או לעבור למצב הבא.
         </p>
         <div class="summary-stats">
           <div class="stat-tile">
@@ -394,12 +478,26 @@
           </div>
         </div>
         <div class="state-actions">
-          ${reviewCount > 0 ? `<button type="button" class="primary-action-btn" id="summaryReviewBtn">תרגל "${labels.review || 'לחיזוק'}" (${reviewCount})</button>` : ''}
+          ${planCtaHtml}
+          ${reviewCount > 0 ? `<button type="button" class="${planCtaHtml ? 'secondary-action-btn' : 'primary-action-btn'}" id="summaryReviewBtn">תרגל "${labels.review || 'לחיזוק'}" (${reviewCount})</button>` : ''}
           <button type="button" class="secondary-action-btn" id="summaryRestartBtn">סבב חדש מעורבב</button>
           <button type="button" class="secondary-action-btn" id="summarySwitchModeBtn">עבור ל${mod.modes[otherMode].label}</button>
         </div>
       </div>
     `;
+
+    const nextPlanBtn = document.getElementById('summaryNextPlanBtn');
+    if (nextPlanBtn && nextPlanStep) {
+      nextPlanBtn.addEventListener('click', () => {
+        if (window.CalcApp) window.CalcApp.openModule(nextPlanStep.mod, nextPlanStep.launchOptions);
+      });
+    }
+    const doneHomeBtn = document.getElementById('summaryPlanDoneHomeBtn');
+    if (doneHomeBtn) {
+      doneHomeBtn.addEventListener('click', () => {
+        if (window.CalcApp) window.CalcApp.openHome(true);
+      });
+    }
 
     const revBtn = document.getElementById('summaryReviewBtn');
     if (revBtn) {
@@ -449,7 +547,7 @@
     renderMobileStickyBar();
   }
 
-  function renderCard() {
+  function renderCard(transitionDir) {
     if (!activeMod || !activeState) return;
     const stage = document.getElementById('cardStage');
     const mod = activeMod;
@@ -457,11 +555,17 @@
 
     if (st.roundFinished) {
       renderRoundSummary(stage);
+      if (transitionDir && stage.firstElementChild) {
+        stage.firstElementChild.classList.add('view-enter');
+      }
       return;
     }
 
     if (st.deck.length === 0) {
       renderEmptyState(stage);
+      if (transitionDir && stage.firstElementChild) {
+        stage.firstElementChild.classList.add('view-enter');
+      }
       return;
     }
 
@@ -515,8 +619,35 @@
     const isLast = st.currentIndex >= st.deck.length - 1;
     const counterLabel = `${mod.itemSingular || 'כרטיסייה'} ${st.currentIndex + 1} מתוך ${st.deck.length}`;
 
+    // Capture previous inner slide + height & progress for Multi-Step transition (next / prev)
+    let exitSlideGhost = null;
+    let prevViewportHeight = null;
+    let prevDeckWidth = null;
+    if (transitionDir === 'next' || transitionDir === 'prev') {
+      const prevViewport = stage.querySelector('.card-step-viewport');
+      const prevSlide = stage.querySelector('.card-step-slide:not(.step-ghost)');
+      const prevFill = stage.querySelector('.deck-progress-line-fill');
+      if (prevFill) prevDeckWidth = prevFill.style.width;
+      if (prevViewport && prevSlide) {
+        prevViewportHeight = prevViewport.getBoundingClientRect().height;
+        exitSlideGhost = prevSlide;
+        exitSlideGhost.removeAttribute('id');
+        exitSlideGhost.querySelectorAll('[id]').forEach(el => el.removeAttribute('id'));
+        exitSlideGhost.setAttribute('aria-hidden', 'true');
+        exitSlideGhost.classList.remove('step-enter-next', 'step-enter-prev');
+        exitSlideGhost.classList.add('step-ghost', transitionDir === 'next' ? 'step-exit-next' : 'step-exit-prev');
+      }
+    }
+
+    const cardEnterCls = transitionDir === 'fade' ? ' card-content-enter' : '';
+    const slideEnterCls = transitionDir === 'next'
+      ? ' step-enter-next'
+      : transitionDir === 'prev'
+        ? ' step-enter-prev'
+        : '';
+
     stage.innerHTML = `
-      <article class="index-card" id="activeCardEl">
+      <article class="index-card${cardEnterCls}" id="activeCardEl">
         ${returnBannerHTML}
         ${topBannerHTML}
         <div class="card-header">
@@ -535,10 +666,14 @@
           </button>
         </div>
         <div class="deck-progress-line">
-          <div class="deck-progress-line-fill" style="width: ${deckPct}%;"></div>
+          <div class="deck-progress-line-fill" style="width: ${prevDeckWidth || `${deckPct}%`};"></div>
         </div>
 
-        ${bodyHTML}
+        <div class="card-step-viewport">
+          <div class="card-step-slide${slideEnterCls}">
+            ${bodyHTML}
+          </div>
+        </div>
 
         <div class="card-footer">
           ${extraFooterHTML}
@@ -589,6 +724,40 @@
     // Unified swipe, KaTeX, and mobile sticky bar
     bindSwipe(document.getElementById('activeCardEl'), () => navigate(-1), () => navigate(1));
     renderKaTeX(stage);
+
+    // Run Multi-Step height morph + inner slide AFTER KaTeX renders so final height is exact
+    if (exitSlideGhost && prevViewportHeight !== null) {
+      const viewport = stage.querySelector('.card-step-viewport');
+      const newSlide = stage.querySelector('.card-step-slide');
+      if (viewport && newSlide) {
+        const targetHeight = newSlide.getBoundingClientRect().height;
+        viewport.style.height = `${prevViewportHeight}px`;
+        viewport.appendChild(exitSlideGhost);
+        void viewport.offsetHeight;
+        viewport.style.height = `${targetHeight}px`;
+
+        const finishTransition = () => {
+          if (exitSlideGhost && exitSlideGhost.parentNode) {
+            exitSlideGhost.parentNode.removeChild(exitSlideGhost);
+          }
+          if (viewport) viewport.style.height = '';
+          if (newSlide) newSlide.classList.remove('step-enter-next', 'step-enter-prev');
+        };
+        exitSlideGhost.addEventListener('animationend', finishTransition, { once: true });
+        setTimeout(finishTransition, 400);
+      }
+    }
+
+    // Smoothly animate deck progress line from previous width to new width
+    if (prevDeckWidth) {
+      const fillEl = stage.querySelector('.deck-progress-line-fill');
+      if (fillEl) {
+        requestAnimationFrame(() => {
+          fillEl.style.width = `${deckPct}%`;
+        });
+      }
+    }
+
     renderMobileStickyBar();
   }
 
@@ -649,18 +818,19 @@
     if (!activeState || activeState.deck.length === 0) return;
     if (activeState.roundFinished) return;
 
+    const dir = delta > 0 ? 'next' : 'prev';
     const nextIdx = activeState.currentIndex + delta;
     if (nextIdx < 0) return;
     if (nextIdx >= activeState.deck.length) {
       activeState.roundFinished = true;
-      renderCard();
+      renderCard(dir);
       scrollCardIntoViewIfNeeded();
       return;
     }
 
     activeState.currentIndex = nextIdx;
     resetCardInteractionState(false);
-    renderCard();
+    renderCard(dir);
     scrollCardIntoViewIfNeeded();
   }
 
@@ -675,19 +845,18 @@
       showToast('נוסף ל-★ למיקוד');
     }
     saveState();
-    if (window.CalcStudyPlan && window.CalcStudyPlan.recordCardRating) {
-      window.CalcStudyPlan.recordCardRating(activeMod.id, activeState.mode, card.id, status);
-    }
     updateCounters();
 
+    let removed = false;
     if (activeState.statusFilter === 'focus' && !activeState.focusSet.has(card.id)) {
       activeState.deck.splice(activeState.currentIndex, 1);
       if (activeState.currentIndex >= activeState.deck.length) {
         activeState.currentIndex = Math.max(0, activeState.deck.length - 1);
       }
       resetCardInteractionState(false);
+      removed = true;
     }
-    renderCard();
+    renderCard(removed ? 'next' : null);
   }
 
   function rateCurrent(status) {
@@ -721,7 +890,7 @@
         activeState.roundFinished = true;
       }
       resetCardInteractionState(false);
-      renderCard();
+      renderCard('next');
       return;
     }
 
@@ -729,11 +898,11 @@
     if (activeState.currentIndex < activeState.deck.length - 1) {
       activeState.currentIndex++;
       resetCardInteractionState(false);
-      renderCard();
+      renderCard('next');
       scrollCardIntoViewIfNeeded();
     } else {
       activeState.roundFinished = true;
-      renderCard();
+      renderCard('next');
       scrollCardIntoViewIfNeeded();
     }
   }
@@ -741,6 +910,15 @@
   function switchMode(newMode) {
     if (!activeMod || !activeState) return;
     if (activeState.mode === newMode) return;
+    if (planContext && planContext.kind === 'dailySrs' && activeMod.id === 'modA' && window.CalcStudyPlan) {
+      const srsSnap = window.CalcStudyPlan.getDailySrsSnapshot();
+      const targetRow = srsSnap.rows.find(r => r.mode === newMode);
+      if (targetRow) {
+        mount(activeMod, Object.assign({}, targetRow.launchOptions, { animateModePill: true }));
+        if (window.CalcApp) window.CalcApp.syncUrlHash();
+        return;
+      }
+    }
     activeState.mode = newMode;
     activeState.selectedTopics = new Set(activeMod.getTopics(newMode));
     activeState.cardIdsFilter = null;
@@ -748,7 +926,7 @@
     renderPlanContextBar();
     if (activeMod.getExams) activeState.selectedExams = new Set(activeMod.getExams(newMode));
     activeState.statusFilter = 'all';
-    syncHeaderAndChrome();
+    syncHeaderAndChrome(false);
     renderFilterMenus();
     rebuildDeck(activeState.blindMix);
     if (window.CalcApp) window.CalcApp.syncUrlHash();
@@ -833,12 +1011,12 @@
     const mod = activeMod;
     const st = activeState;
     // Ensure card is in current mode; if not, switch mode
-    const inM1 = mod.getSourceCards('mode1').some(c => c.id === cardId);
-    const inM2 = mod.getSourceCards('mode2').some(c => c.id === cardId);
-    if (inM1 && st.mode !== 'mode1') {
-      st.mode = 'mode1';
-    } else if (inM2 && st.mode !== 'mode2') {
-      st.mode = 'mode2';
+    const modeKeys = Object.keys(mod.modes);
+    for (const mk of modeKeys) {
+      if (mod.getSourceCards(mk).some(c => c.id === cardId)) {
+        if (st.mode !== mk) st.mode = mk;
+        break;
+      }
     }
 
     // Clear filters so target card is guaranteed visible
@@ -904,7 +1082,7 @@
 
     let needsRebuild = false;
 
-    if (opts.mode && (opts.mode === 'mode1' || opts.mode === 'mode2') && activeState.mode !== opts.mode) {
+    if (opts.mode && mod.modes[opts.mode] && activeState.mode !== opts.mode) {
       activeState.mode = opts.mode;
       activeState.selectedTopics = new Set(mod.getTopics(opts.mode));
       if (mod.getExams) activeState.selectedExams = new Set(mod.getExams(opts.mode));
@@ -947,7 +1125,7 @@
       needsRebuild = true;
     }
 
-    syncHeaderAndChrome();
+    syncHeaderAndChrome(!opts.animateModePill);
     renderPlanContextBar();
     renderFilterMenus();
 
@@ -975,9 +1153,6 @@
       activeState.weaknessMap = {};
     }
     saveState();
-    if (window.CalcStudyPlan && window.CalcStudyPlan.recordCardRating) {
-      window.CalcStudyPlan.recordCardRating(activeMod.id, activeState.mode, card.id, status);
-    }
     updateCounters();
     renderCard();
     showToast('מעקב ההתקדמות במצב זה אופס');
@@ -1045,8 +1220,11 @@
   }
 
   function bindGlobalControlEvents() {
+    modePill = createTabPill(document.getElementById('modeSwitcher'), '.mode-tab.active');
     document.getElementById('tabMode1').addEventListener('click', () => switchMode('mode1'));
     document.getElementById('tabMode2').addEventListener('click', () => switchMode('mode2'));
+    const tab3 = document.getElementById('tabMode3');
+    if (tab3) tab3.addEventListener('click', () => switchMode('mode3'));
 
     document.getElementById('blindMixToggle').addEventListener('change', e => {
       if (!activeState) return;

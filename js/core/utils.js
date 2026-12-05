@@ -97,7 +97,7 @@
             wrap.appendChild(k);
             wrap.appendChild(document.createTextNode(')'));
           } else {
-            if (prev && prev.nodeType === Node.TEXT_NODE && /\($/.test(prev.nodeValue)) {
+            if (prev && prev.nodeType === Node.TEXT_NODE && /(\(|[\u0590-\u05FF]-)$/.test(prev.nodeValue)) {
               prev.nodeValue = prev.nodeValue + '\u200F';
             }
             if (next && next.nodeType === Node.TEXT_NODE && /^\)/.test(next.nodeValue)) {
@@ -152,6 +152,57 @@
     document.querySelectorAll('[aria-expanded="true"]').forEach(b => b.setAttribute('aria-expanded', 'false'));
   }
 
+  function createTabPill(container, activeSelector) {
+    if (!container) return { update: () => {} };
+    let pill = container.querySelector(':scope > .tab-pill-indicator');
+    if (!pill) {
+      pill = document.createElement('span');
+      pill.className = 'tab-pill-indicator';
+      pill.setAttribute('aria-hidden', 'true');
+      container.prepend(pill);
+    }
+    container.classList.add('has-pill');
+
+    let initialized = false;
+
+    function update(instant = false) {
+      const active = container.querySelector(activeSelector);
+      if (!active || active.offsetWidth === 0 || active.offsetHeight === 0) return;
+
+      const snap = instant || !initialized;
+      if (snap) pill.classList.add('is-instant');
+
+      pill.style.width = `${active.offsetWidth}px`;
+      pill.style.height = `${active.offsetHeight}px`;
+      pill.style.transform = `translate3d(${active.offsetLeft}px, ${active.offsetTop}px, 0)`;
+      pill.classList.add('is-ready');
+
+      if (snap) {
+        void pill.offsetHeight;
+        pill.classList.remove('is-instant');
+        initialized = true;
+      }
+    }
+
+    if (typeof ResizeObserver === 'function') {
+      const ro = new ResizeObserver(() => update(true));
+      ro.observe(container);
+    }
+    window.addEventListener('resize', () => update(true), { passive: true });
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(() => update(true));
+    }
+
+    return { update };
+  }
+
+  function triggerEnterAnimation(el, className) {
+    if (!el || !className) return;
+    el.classList.remove('view-enter', 'card-enter-next', 'card-enter-prev', 'card-enter-fade');
+    void el.offsetWidth;
+    el.classList.add(className);
+  }
+
   function escapeAttr(str) {
     return String(str || '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   }
@@ -185,6 +236,8 @@
     scrollCardIntoViewIfNeeded,
     bindSwipe,
     closeAllPopovers,
+    createTabPill,
+    triggerEnterAnimation,
     escapeAttr,
     truncateSafeMath
   };
