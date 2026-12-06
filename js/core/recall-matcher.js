@@ -31,7 +31,42 @@
   const HEBREW_PREFIXES_3 = ['כשה', 'ושה', 'ושב', 'ושל', 'ובה', 'ולה', 'ומה'];
 
   // Math-like detection for keywords and segments
-  const MATH_LIKE_RE = /[0-9^/<>=|()\[\]\\]|≥|≤|≠|∞|ε|ϵ|±|∓|→|⇒|⇔|∀|∃|∈|∉/;
+  const MATH_LIKE_RE = /[0-9^/<>=|()\[\]\\√ⁿ¹²³⁰-⁹⁺⁻₀-₉₊₋ₙₖ⁄½⅓¼⅔¾]|≥|≤|≠|∞|ε|ϵ|±|∓|→|⇒|⇔|∀|∃|∈|∉/;
+
+  const SUPER_CHAR_MAP = {
+    '⁰': '0', '¹': '1', '²': '2', '³': '3', '⁴': '4',
+    '⁵': '5', '⁶': '6', '⁷': '7', '⁸': '8', '⁹': '9',
+    '⁺': '+', '⁻': '-', 'ⁿ': 'n'
+  };
+  const SUB_CHAR_MAP = {
+    '₀': '0', '₁': '1', '₂': '2', '₃': '3', '₄': '4',
+    '₅': '5', '₆': '6', '₇': '7', '₈': '8', '₉': '9',
+    '₊': '+', '₋': '-', 'ₙ': 'n', 'ₖ': 'k'
+  };
+  const VULGAR_FRAC_MAP = {
+    '½': '1/2', '⅓': '1/3', '¼': '1/4', '⅔': '2/3', '¾': '3/4'
+  };
+
+  function expandUnicodeScripts(str) {
+    return String(str || '')
+      .replace(/[½⅓¼⅔¾]/g, ch => VULGAR_FRAC_MAP[ch] || ch)
+      .replace(/([⁰¹²³⁴⁵⁶⁷⁸⁹ⁿ]+)⁄([₀₁₂₃₄₅₆₇₈₉ₙₖ]+)/g, (_, num, den) => {
+        const n = Array.from(num).map(c => SUPER_CHAR_MAP[c] || c).join('');
+        const d = Array.from(den).map(c => SUB_CHAR_MAP[c] || c).join('');
+        return `${n}/${d}`;
+      })
+      .replace(/⁄/g, '/')
+      .replace(/ⁿ√/g, 'rootn')
+      .replace(/ₙₖ/g, '_{n_k}')
+      .replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻ⁿ]+/g, m => {
+        const inner = Array.from(m).map(ch => SUPER_CHAR_MAP[ch] || ch).join('');
+        return `^{${inner}}`;
+      })
+      .replace(/[₀₁₂₃₄₅₆₇₈₉₊₋ₙₖ]+/g, m => {
+        const inner = Array.from(m).map(ch => SUB_CHAR_MAP[ch] || ch).join('');
+        return `_{${inner}}`;
+      });
+  }
 
   // Words that carry too little signal alone (used for label fallback & generic-input guard)
   const RAW_STOP_WORDS = [
@@ -59,9 +94,15 @@
   // 1. Hebrew Normalization & Prefix Stripping
   // -----------------------------------------------------------------------
 
+  const BIDI_CONTROLS_RE = /[\u200E\u200F\u202A-\u202E\u2066-\u2069]/g;
+
+  function stripBidiControls(str) {
+    return String(str || '').replace(BIDI_CONTROLS_RE, '');
+  }
+
   function normalizeHebrew(str) {
     if (str == null) return '';
-    return String(str)
+    return stripBidiControls(str)
       .replace(HEBREW_NIQQUD_RE, '')
       .replace(FINAL_LETTER_RE, ch => FINAL_LETTER_MAP[ch])
       .replace(QUOTES_GERESH_RE, '')
@@ -290,10 +331,10 @@
 
   function normalizeMath(str) {
     if (str == null) return '';
-    let s = String(str);
+    let s = stripBidiControls(str);
 
-    // Strip $ delimiters
-    s = s.replace(/\$/g, '');
+    // Strip $ delimiters and expand Unicode superscripts/subscripts (e.g. aₙ -> a_{n}, (-1)ⁿ -> (-1)^{n})
+    s = expandUnicodeScripts(s.replace(/\$/g, ''));
 
     // Expand \text, \frac, \sqrt structurally
     s = expandLatexStructures(s);
@@ -315,6 +356,7 @@
       .replace(/\\(?:neq|ne)(?![a-zA-Z])|≠/g, '!=')
       .replace(/\\infty(?![a-zA-Z])|∞|אינסוף/g, 'infty')
       .replace(/\\(?:varepsilon|epsilon)(?![a-zA-Z])|[εϵ]|אפסילון/g, 'eps')
+      .replace(/ⁿ√/g, 'rootn')
       .replace(/√/g, 'sqrt')
       .replace(/שורש/g, 'sqrt')
       .replace(/\\pm(?![a-zA-Z])|±/g, '+-')
@@ -788,7 +830,8 @@
       unmatchedSegments: []
     };
 
-    if (!rawInput || !Array.isArray(slots) || slots.length === 0) {
+    const cleanInput = stripBidiControls(rawInput);
+    if (!cleanInput || !Array.isArray(slots) || slots.length === 0) {
       return result;
     }
 
@@ -815,7 +858,7 @@
 
     // Process line/semicolon chunks so we can handle both comma-separated items
     // AND comma-containing single phrases (e.g. `עולה, חסומה` or `a_n = n, b_n = -n`).
-    const chunks = splitLinesAndSemicolons(rawInput);
+    const chunks = splitLinesAndSemicolons(cleanInput);
 
     for (const chunk of chunks) {
       const segments = splitChunkOnCommas(chunk);

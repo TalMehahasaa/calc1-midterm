@@ -9,6 +9,88 @@
   const { showToast } = window.CalcUtils;
 
   let mathPadOpen = false;
+  let activeMathTab = 'basic';
+
+  const MATH_PAD_TABS = [
+    {
+      id: 'basic',
+      label: 'בסיסי',
+      keys: [
+        { tex: 'a_n', mf: 'a_n', fallback: 'aₙ', insert: 'aₙ', title: 'איבר כללי בסדרה' },
+        { tex: 'b_n', mf: 'b_n', fallback: 'bₙ', insert: 'bₙ', title: 'סדרה שנייה' },
+        { tex: '\\lvert\\square\\rvert', mf: '\\lvert #? \\rvert', fallback: '|□|', insert: '||', cursorOffset: 1, title: 'ערך מוחלט' },
+        { tex: '\\square^n', mf: '#@^n', fallback: '□ⁿ', insert: 'ⁿ', title: 'חזקה n-ית' },
+        { tex: '\\sqrt[n]{\\square}', mf: '\\sqrt[n]{#?}', fallback: 'ⁿ√□', insert: 'ⁿ√()', cursorOffset: 3, title: 'שורש n-י' },
+        { tex: '\\tfrac{1}{n}', mf: '\\frac{1}{n}', fallback: '1/n', insert: '¹⁄ₙ', title: '1 חלקי n' },
+        { tex: '\\to', mf: '\\to ', fallback: '→', insert: '→', title: 'שואף ל-' },
+        { tex: '\\infty', mf: '\\infty ', fallback: '∞', insert: '∞', title: 'אינסוף' },
+        { tex: '\\le', mf: '\\le ', fallback: '≤', insert: '≤', title: 'קטן או שווה' },
+        { tex: '\\ge', mf: '\\ge ', fallback: '≥', insert: '≥', title: 'גדול או שווה' },
+        { tex: '\\ne', mf: '\\ne ', fallback: '≠', insert: '≠', title: 'שונה מ-' },
+        { tex: '\\varepsilon', mf: '\\varepsilon ', fallback: 'ε', insert: 'ε', title: 'אפסילון' }
+      ]
+    },
+    {
+      id: 'sequences',
+      label: 'סדרות וגבולות',
+      keys: [
+        { tex: 'a_{n+1}', mf: 'a_{n+1}', fallback: 'aₙ₊₁', insert: 'aₙ₊₁', title: 'איבר עוקב' },
+        { tex: 'a_{n-1}', mf: 'a_{n-1}', fallback: 'aₙ₋₁', insert: 'aₙ₋₁', title: 'איבר קודם' },
+        { tex: 'a_{n_k}', mf: 'a_{n_k}', fallback: 'aₙₖ', insert: 'aₙₖ', title: 'תת-סדרה' },
+        { tex: 'a_{2k}', mf: 'a_{2k}', fallback: 'a₂ₖ', insert: 'a₂ₖ', title: 'תת-סדרה זוגית' },
+        { tex: '(-1)^n', mf: '(-1)^n', fallback: '(-1)ⁿ', insert: '(-1)ⁿ', title: 'סימן מתחלף' },
+        { tex: '1+\\tfrac{1}{n}', mf: '1+\\frac{1}{n}', fallback: '1+1/n', insert: '1+¹⁄ₙ', title: 'סדרת אוילר' },
+        { tex: '\\lim', mf: '\\lim ', fallback: 'lim', insert: 'lim ', title: 'גבול' },
+        { tex: '\\limsup', mf: '\\limsup ', fallback: 'lim sup', insert: 'limsup ', title: 'גבול עליון' },
+        { tex: '\\liminf', mf: '\\liminf ', fallback: 'lim inf', insert: 'liminf ', title: 'גבול תחתון' },
+        { tex: '\\sup', mf: '\\sup ', fallback: 'sup', insert: 'sup ', title: 'סופרמום' },
+        { tex: '\\inf', mf: '\\inf ', fallback: 'inf', insert: 'inf ', title: 'אינפימום' },
+        { tex: '\\sqrt{\\square}', mf: '\\sqrt{#?}', fallback: '√□', insert: '√()', cursorOffset: 2, title: 'שורש ריבועי' }
+      ]
+    },
+    {
+      id: 'logic',
+      label: 'לוגיקה וקבוצות',
+      keys: [
+        { tex: '\\Rightarrow', mf: '\\Rightarrow ', fallback: '⇒', insert: '⇒', title: 'גורר' },
+        { tex: '\\Leftrightarrow', mf: '\\Leftrightarrow ', fallback: '⇔', insert: '⇔', title: 'אם ורק אם' },
+        { tex: '\\in', mf: '\\in ', fallback: '∈', insert: '∈', title: 'שייך ל-' },
+        { tex: '\\pm', mf: '\\pm ', fallback: '±', insert: '±', title: 'פלוס-מינוס' },
+        { tex: '\\forall', mf: '\\forall ', fallback: '∀', insert: '∀', title: 'לכל' },
+        { tex: '\\exists', mf: '\\exists ', fallback: '∃', insert: '∃', title: 'קיים' },
+        { tex: '(\\square,\\,\\square)', mf: '(#?,#?)', fallback: '(□,□)', insert: '(,)', cursorOffset: 1, title: 'קטע פתוח / זוג' },
+        { tex: '\\{\\square\\}', mf: '\\{#?\\}', fallback: '{□}', insert: '{}', cursorOffset: 1, title: 'קבוצה' },
+        { tex: '\\tfrac{\\square}{\\square}', mf: '\\frac{#@}{#?}', fallback: '□/□', insert: '/', title: 'שבר' },
+        { tex: 'q^n', mf: 'q^n', fallback: 'qⁿ', insert: 'qⁿ', title: 'סדרה הנדסית' },
+        { tex: '2^n', mf: '2^n', fallback: '2ⁿ', insert: '2ⁿ', title: 'חזקת 2' },
+        { tex: 'x_n', mf: 'x_n', fallback: 'xₙ', insert: 'xₙ', title: 'סדרה x_n' }
+      ]
+    }
+  ];
+
+  function renderMathKeyLabel(k) {
+    if (window.katex && typeof window.katex.renderToString === 'function' && k.tex) {
+      try {
+        return window.katex.renderToString(k.tex, { throwOnError: false, displayMode: false });
+      } catch (err) {
+        return escapeHtml(k.fallback || k.insert);
+      }
+    }
+    return escapeHtml(k.fallback || k.insert);
+  }
+
+  function renderMathGridButtons(keys) {
+    return (keys || []).map(k => `
+      <button
+        type="button"
+        class="recall-math-key"
+        dir="ltr"
+        data-insert="${escapeHtml(k.insert)}"
+        ${typeof k.cursorOffset === 'number' ? `data-cursor-offset="${k.cursorOffset}"` : ''}
+        title="${escapeHtml(k.title || '')}"
+      >${renderMathKeyLabel(k)}</button>
+    `).join('');
+  }
 
   function getData() {
     return window.CalcData.modA;
@@ -72,19 +154,64 @@
       .replace(/"/g, '&quot;');
   }
 
+  const PREVIEW_SUPER_MAP = {
+    '⁰': '0', '¹': '1', '²': '2', '³': '3', '⁴': '4',
+    '⁵': '5', '⁶': '6', '⁷': '7', '⁸': '8', '⁹': '9',
+    '⁺': '+', '⁻': '-', 'ⁿ': 'n'
+  };
+  const PREVIEW_SUB_MAP = {
+    '₀': '0', '₁': '1', '₂': '2', '₃': '3', '₄': '4',
+    '₅': '5', '₆': '6', '₇': '7', '₈': '8', '₉': '9',
+    '₊': '+', '₋': '-', 'ₙ': 'n', 'ₖ': 'k'
+  };
+
+  const PREVIEW_VULGAR_MAP = {
+    '½': '1/2', '⅓': '1/3', '¼': '1/4', '⅔': '2/3', '¾': '3/4'
+  };
+
+  function convertPreviewFractions(latex) {
+    const atom = '(?:\\\\[a-zA-Z]+(?:\\{[^}]*\\})*|[a-zA-Z0-9]+(?:_\\{[^}]*\\}|_[a-zA-Z0-9]|\\^\\{[^}]*\\}|\\^[a-zA-Z0-9])*|\\([^()]+\\))';
+    const fracRe = new RegExp(`(${atom})\\s*\\/\\s*(${atom})`, 'g');
+    const unwrap = s => (s.startsWith('(') && s.endsWith(')') ? s.slice(1, -1) : s);
+    let out = latex;
+    for (let i = 0; i < 2; i++) {
+      const next = out.replace(fracRe, (_, num, den) => `\\frac{${unwrap(num)}}{${unwrap(den)}}`);
+      if (next === out) break;
+      out = next;
+    }
+    return out;
+  }
+
   function toPreviewLatex(expr) {
-    let s = String(expr || '').trim();
+    let s = stripBidi(expr).trim();
     if (!s) return '';
     s = s
+      .replace(/[½⅓¼⅔¾]/g, ch => PREVIEW_VULGAR_MAP[ch] || ch)
+      .replace(/([⁰¹²³⁴⁵⁶⁷⁸⁹ⁿ]+)⁄([₀₁₂₃₄₅₆₇₈₉ₙₖ]+)/g, (_, num, den) => {
+        const n = Array.from(num).map(c => PREVIEW_SUPER_MAP[c] || c).join('');
+        const d = Array.from(den).map(c => PREVIEW_SUB_MAP[c] || c).join('');
+        return `${n}/${d}`;
+      })
+      .replace(/⁄/g, '/')
+      .replace(/ⁿ√\(([^)]+)\)/g, '\\sqrt[n]{$1}')
+      .replace(/ⁿ√([a-zA-Z0-9]+)/g, '\\sqrt[n]{$1}')
+      .replace(/ⁿ√/g, '\\sqrt[n]{\\phantom{x}}')
+      .replace(/ₙₖ/g, '_{n_k}')
+      .replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻ⁿ]+/g, m => `^{${Array.from(m).map(c => PREVIEW_SUPER_MAP[c] || c).join('')}}`)
+      .replace(/[₀₁₂₃₄₅₆₇₈₉₊₋ₙₖ]+/g, m => `_{${Array.from(m).map(c => PREVIEW_SUB_MAP[c] || c).join('')}}`)
       .replace(/≥/g, '\\ge ')
       .replace(/>=/g, '\\ge ')
       .replace(/≤/g, '\\le ')
       .replace(/<=/g, '\\le ')
       .replace(/≠/g, '\\ne ')
       .replace(/!=/g, '\\ne ')
-      .replace(/<=>/g, '\\iff ')
-      .replace(/=>/g, '\\implies ')
+      .replace(/<=>|⇔/g, '\\iff ')
+      .replace(/=>|⇒/g, '\\implies ')
       .replace(/→|->/g, '\\to ')
+      .replace(/∈/g, '\\in ')
+      .replace(/±/g, '\\pm ')
+      .replace(/∀/g, '\\forall ')
+      .replace(/∃/g, '\\exists ')
       .replace(/∞/g, '\\infty ')
       .replace(/1\^inf(?![a-zA-Z])/g, '1^{\\infty}')
       .replace(/1\/inf(?![a-zA-Z])/g, '1/\\infty ')
@@ -97,19 +224,26 @@
       .replace(/\bliminf\b/g, '\\liminf ')
       .replace(/\^([a-zA-Z0-9+-]{2,})/g, '^{$1}')
       .replace(/_([a-zA-Z0-9+-]{2,})/g, '_{$1}');
+    s = convertPreviewFractions(s);
     return s;
   }
 
   function formatRecallPreviewHTML(raw) {
-    const str = String(raw || '');
-    const mathRunRe = /[a-zA-Z0-9^_\\/|()\[\]{}<>=≥≤≠∞εϵ√→±+\-.*]+(?:\s+[a-zA-Z0-9^_\\/|()\[\]{}<>=≥≤≠∞εϵ√→±+\-.*]+)*/g;
+    const str = stripBidi(raw);
+    const mathRunRe = /[a-zA-Z0-9^_\\/|()\[\]{}<>=≥≤≠∞εϵ√ⁿ¹²³⁰-⁹⁺⁻₀-₉₊₋ₙₖ⁄½⅓¼⅔¾→⇒⇔∈∀∃±+\-.*,]+(?:\s+[a-zA-Z0-9^_\\/|()\[\]{}<>=≥≤≠∞εϵ√ⁿ¹²³⁰-⁹⁺⁻₀-₉₊₋ₙₖ⁄½⅓¼⅔¾→⇒⇔∈∀∃±+\-.*,]+)*/g;
     let out = '';
     let lastIdx = 0;
     let m;
 
     while ((m = mathRunRe.exec(str)) !== null) {
-      const chunk = m[0];
-      const hasRealMath = /[a-zA-Z0-9≥≤≠∞εϵ√→±^_\\/<>=|]/.test(chunk);
+      let chunk = m[0];
+      let trailing = '';
+      const trailMatch = chunk.match(/([,.\s]+)$/);
+      if (trailMatch) {
+        trailing = trailMatch[1];
+        chunk = chunk.slice(0, -trailing.length);
+      }
+      const hasRealMath = /[a-zA-Z0-9≥≤≠∞εϵ√ⁿ¹²³⁰-⁹⁺⁻₀-₉₊₋ₙₖ⁄½⅓¼⅔¾→⇒⇔∈∀∃±^_\\/<>=|]/.test(chunk);
       if (!hasRealMath) continue;
 
       if (m.index > lastIdx) {
@@ -127,7 +261,8 @@
       } else {
         out += `<span class="math-inline" dir="ltr">${escapeHtml(chunk)}</span>`;
       }
-      lastIdx = m.index + chunk.length;
+      if (trailing) out += escapeHtml(trailing);
+      lastIdx = m.index + m[0].length;
     }
 
     if (lastIdx < str.length) {
@@ -136,11 +271,100 @@
     return out;
   }
 
+  const AUTO_SUPER_MAP = {
+    '0': '⁰', '1': '¹', '2': '²', '3': '³', '4': '⁴',
+    '5': '⁵', '6': '⁶', '7': '⁷', '8': '⁸', '9': '⁹',
+    '+': '⁺', '-': '⁻', 'n': 'ⁿ'
+  };
+  const AUTO_SUB_MAP = {
+    '0': '₀', '1': '₁', '2': '₂', '3': '₃', '4': '₄',
+    '5': '₅', '6': '₆', '7': '₇', '8': '₈', '9': '₉',
+    '+': '₊', '-': '₋', 'n': 'ₙ', 'k': 'ₖ'
+  };
+
+  const LRI = '\u2066';
+  const PDI = '\u2069';
+  const BIDI_STRIP_RE = /[\u200E\u200F\u202A-\u202E\u2066-\u2069]/g;
+
+  function stripBidi(str) {
+    return String(str || '').replace(BIDI_STRIP_RE, '');
+  }
+
+  function isolateMixedMathRuns(str) {
+    const clean = stripBidi(str);
+    if (!/[\u05D0-\u05EA]/.test(clean)) return clean;
+    const mathRunRe = /[a-zA-Z0-9^_\\/|()\[\]{}<>=≥≤≠∞εϵ√ⁿ¹²³⁰-⁹⁺⁻₀-₉₊₋ₙₖ⁄½⅓¼⅔¾→⇒⇔∈∀∃±+\-.*]+(?:\s+[a-zA-Z0-9^_\\/|()\[\]{}<>=≥≤≠∞εϵ√ⁿ¹²³⁰-⁹⁺⁻₀-₉₊₋ₙₖ⁄½⅓¼⅔¾→⇒⇔∈∀∃±+\-.*]+)*/g;
+    return clean.replace(mathRunRe, chunk => {
+      if (!/[a-zA-Z0-9≥≤≠∞εϵ√ⁿ¹²³⁰-⁹⁺⁻₀-₉₊₋ₙₖ⁄½⅓¼⅔¾→⇒⇔∈∀∃±^_\\/<>=|]/.test(chunk)) {
+        return chunk;
+      }
+      return `${LRI}${chunk}${PDI}`;
+    });
+  }
+
+  function transformDesmosShorthand(str) {
+    return stripBidi(str)
+      .replace(/<=>/g, '⇔')
+      .replace(/=>/g, '⇒')
+      .replace(/->/g, '→')
+      .replace(/>=/g, '≥')
+      .replace(/<=/g, '≤')
+      .replace(/!=/g, '≠')
+      .replace(/\+-/g, '±')
+      .replace(/(?<![a-zA-Z])\\?infty(?![a-zA-Z])/g, '∞')
+      .replace(/(?<![a-zA-Z])\\?epsilon(?![a-zA-Z])/g, 'ε')
+      .replace(/(?<![a-zA-Z])\\?sqrt\(/g, '√(')
+      .replace(/\^\{([0-9n+-]+)\}/g, (_, inner) => Array.from(inner).map(c => AUTO_SUPER_MAP[c] || c).join(''))
+      .replace(/\^-([0-9n])/g, (_, ch) => `⁻${AUTO_SUPER_MAP[ch] || ch}`)
+      .replace(/\^([0-9n])/g, (_, ch) => AUTO_SUPER_MAP[ch] || `^${ch}`)
+      .replace(/_\{n_k\}/g, 'ₙₖ')
+      .replace(/_\{([0-9nk+-]+)\}/g, (_, inner) => Array.from(inner).map(c => AUTO_SUB_MAP[c] || c).join(''))
+      .replace(/_([0-9nk])/g, (_, ch) => AUTO_SUB_MAP[ch] || `_${ch}`)
+      .replace(/(?<![a-zA-Z0-9_])([0-9]+|n)\/([0-9]+|[nk])(?![a-zA-Z0-9_])/g, (_, num, den) => {
+        const supNum = Array.from(num).map(c => AUTO_SUPER_MAP[c] || c).join('');
+        const subDen = Array.from(den).map(c => AUTO_SUB_MAP[c] || c).join('');
+        return `${supNum}⁄${subDen}`;
+      });
+  }
+
+  function applyDesmosAutoFormat(inputEl) {
+    if (!inputEl) return;
+    const val = inputEl.value;
+    if (!val) return;
+    const pos = typeof inputEl.selectionStart === 'number' ? inputEl.selectionStart : val.length;
+    const end = typeof inputEl.selectionEnd === 'number' ? inputEl.selectionEnd : pos;
+    if (pos !== end) return;
+
+    const beforeRaw = val.slice(0, pos);
+    const afterRaw = val.slice(pos);
+    const cleanBefore = transformDesmosShorthand(beforeRaw);
+    const cleanAfter = stripBidi(afterRaw);
+    const combinedClean = cleanBefore + cleanAfter;
+    const caretInClean = cleanBefore.length;
+
+    const nextVal = isolateMixedMathRuns(combinedClean);
+    if (nextVal === val) return;
+
+    let nextPos = 0;
+    let seenClean = 0;
+    while (nextPos < nextVal.length && seenClean < caretInClean) {
+      if (nextVal[nextPos] !== LRI && nextVal[nextPos] !== PDI) {
+        seenClean++;
+      }
+      nextPos++;
+    }
+
+    inputEl.value = nextVal;
+    if (typeof inputEl.setSelectionRange === 'function') {
+      inputEl.setSelectionRange(nextPos, nextPos);
+    }
+  }
+
   function syncRecallInputState(inputEl, previewEl) {
     if (!inputEl) return;
-    const val = inputEl.value || '';
+    const val = stripBidi(inputEl.value || '');
     const hasHebrew = /[\u05D0-\u05EA]/.test(val);
-    const hasMathOrLatin = /[a-zA-Z0-9^/<>=|()\[\]≥≤≠∞εϵ√→±]/.test(val);
+    const hasMathOrLatin = /[a-zA-Z0-9^/<>=|()\[\]≥≤≠∞εϵ√ⁿ¹²³⁰-⁹⁺⁻₀-₉₊₋ₙₖ⁄½⅓¼⅔¾→⇒⇔∈∀∃±]/.test(val);
 
     const useLtr = val.trim() !== '' && !hasHebrew && hasMathOrLatin;
 
@@ -151,10 +375,11 @@
     const bodyEl = previewEl.querySelector('#recallLivePreviewBody');
     const shouldPreview = val.trim().length > 0 && (
       (hasHebrew && hasMathOrLatin) ||
-      (!hasHebrew && /[\^_\\√≥≤≠∞εϵ→/=<>|]/.test(val))
+      (!hasHebrew && /[\^_\\√ⁿ¹²³⁰-⁹⁺⁻₀-₉₊₋ₙₖ⁄½⅓¼⅔¾≥≤≠∞εϵ→⇒⇔∈∀∃±/=<>|]/.test(val))
     );
 
     if (shouldPreview && bodyEl) {
+      bodyEl.setAttribute('dir', useLtr ? 'ltr' : 'rtl');
       bodyEl.innerHTML = formatRecallPreviewHTML(val);
       previewEl.classList.remove('hidden');
     } else {
@@ -293,35 +518,26 @@
     let progressBarHTML = '';
     let focusedBannerHTML = '';
 
-    const mathChips = st.mode === 'mode3'
-      ? [
-          { label: '(-1)<sup>n</sup>', insert: '(-1)^n' },
-          { label: '1/n', insert: '1/n' },
-          { label: '1 + 1/n', insert: '1+1/n' },
-          { label: '(0, 1)', insert: '(0,1)' },
-          { label: '2<sup>n</sup>', insert: '2^n' },
-          { label: '∞', insert: '∞' },
-          { label: 'a<sub>n</sub> =', insert: 'a_n=' },
-          { label: 'b<sub>n</sub> =', insert: 'b_n=' }
-        ]
-      : [
-          { label: '≥', insert: '≥' },
-          { label: '≤', insert: '≤' },
-          { label: '≠', insert: '≠' },
-          { label: '→', insert: '→' },
-          { label: '∞', insert: '∞' },
-          { label: 'ε', insert: 'ε' },
-          { label: '√', insert: '√' },
-          { label: '|x|', insert: '|x|' },
-          { label: 'lim sup', insert: 'limsup' },
-          { label: 'lim inf', insert: 'liminf' },
-          { label: '(-1)<sup>n</sup>', insert: '(-1)^n' },
-          { label: '1/n', insert: '1/n' }
-        ];
+    const activeTabObj = MATH_PAD_TABS.find(t => t.id === activeMathTab) || MATH_PAD_TABS[0];
 
     const mathBarHTML = `
-      <div class="recall-math-tray ${mathPadOpen ? '' : 'hidden'}" id="recallMathTray" aria-label="סימנים מתמטיים להוספה מהירה">
-        ${mathChips.map(ch => `<button type="button" class="recall-math-chip" dir="ltr" data-insert="${escapeHtml(ch.insert)}">${ch.label}</button>`).join('')}
+      <div class="recall-math-pad ${mathPadOpen ? '' : 'hidden'}" id="recallMathTray" aria-label="מקלדת סימנים מתמטיים">
+        <div class="recall-math-pad-head">
+          <div class="recall-math-tabs" role="tablist" aria-label="קטגוריות סימנים">
+            ${MATH_PAD_TABS.map(tab => `
+              <button
+                type="button"
+                role="tab"
+                class="recall-math-tab ${tab.id === activeTabObj.id ? 'active' : ''}"
+                data-math-tab="${tab.id}"
+                aria-selected="${tab.id === activeTabObj.id}"
+              >${tab.label}</button>
+            `).join('')}
+          </div>
+        </div>
+        <div class="recall-math-grid" id="recallMathGrid" dir="ltr">
+          ${renderMathGridButtons(activeTabObj.keys)}
+        </div>
       </div>
     `;
 
@@ -496,7 +712,7 @@
   }
 
   function handleRecallSubmit(rawInput, card, st) {
-    const trimmed = String(rawInput || '').trim();
+    const trimmed = stripBidi(rawInput || '').trim();
     if (!trimmed || !window.CalcRecallMatcher) return;
 
     const slots = getRecallSlotsForCard(card, st.mode);
@@ -1110,19 +1326,40 @@
           e.preventDefault();
           handleRecallSubmit(recallInput.value, card, st);
         });
-        recallInput.addEventListener('input', () => {
+        recallInput.addEventListener('input', e => {
+          if (!e.isComposing) applyDesmosAutoFormat(recallInput);
           syncRecallInputState(recallInput, recallPreview);
         });
         recallInput.addEventListener('keydown', e => {
           if (e.key === 'Escape') {
             e.preventDefault();
             recallInput.blur();
+            return;
+          }
+          if (e.key === 'Backspace') {
+            const start = recallInput.selectionStart;
+            const end = recallInput.selectionEnd;
+            if (typeof start === 'number' && start === end && start > 0) {
+              const v = recallInput.value;
+              if (v[start - 1] === PDI || v[start - 1] === LRI) {
+                e.preventDefault();
+                let delPos = start - 1;
+                while (delPos > 0 && (v[delPos] === PDI || v[delPos] === LRI)) {
+                  delPos--;
+                }
+                const nextClean = stripBidi(v.slice(0, delPos) + v.slice(start));
+                const nextVal = isolateMixedMathRuns(nextClean);
+                recallInput.value = nextVal;
+                syncRecallInputState(recallInput, recallPreview);
+              }
+            }
           }
         });
       }
 
       const mathToggleBtn = stage.querySelector('#recallMathToggle');
       const mathTray = stage.querySelector('#recallMathTray');
+      const mathGrid = stage.querySelector('#recallMathGrid');
       if (mathToggleBtn && mathTray) {
         mathToggleBtn.addEventListener('click', () => {
           mathPadOpen = !mathPadOpen;
@@ -1134,24 +1371,64 @@
         });
       }
 
-      stage.querySelectorAll('.recall-math-chip[data-insert]').forEach(chip => {
-        chip.addEventListener('click', () => {
-          if (!recallInput) return;
-          const rawToken = chip.getAttribute('data-insert') || '';
-          const start = typeof recallInput.selectionStart === 'number' ? recallInput.selectionStart : recallInput.value.length;
-          const end = typeof recallInput.selectionEnd === 'number' ? recallInput.selectionEnd : recallInput.value.length;
-          const val = recallInput.value;
-          const needsLeadingSpace = start > 0 && /[\u05D0-\u05EA]/.test(val[start - 1]);
-          const token = needsLeadingSpace ? ` ${rawToken}` : rawToken;
-          recallInput.value = val.slice(0, start) + token + val.slice(end);
-          const nextPos = start + token.length;
-          syncRecallInputState(recallInput, recallPreview);
-          recallInput.focus();
-          if (typeof recallInput.setSelectionRange === 'function') {
-            recallInput.setSelectionRange(nextPos, nextPos);
-          }
+      const bindMathKeyClicks = (scopeEl) => {
+        if (!scopeEl) return;
+        scopeEl.querySelectorAll('.recall-math-key[data-insert]').forEach(keyBtn => {
+          keyBtn.addEventListener('click', () => {
+            if (!recallInput) return;
+            const rawToken = keyBtn.getAttribute('data-insert') || '';
+            const offsetAttr = keyBtn.getAttribute('data-cursor-offset');
+            const start = typeof recallInput.selectionStart === 'number' ? recallInput.selectionStart : recallInput.value.length;
+            const end = typeof recallInput.selectionEnd === 'number' ? recallInput.selectionEnd : recallInput.value.length;
+            const val = recallInput.value;
+            const needsLeadingSpace = start > 0 && /[\u05D0-\u05EA]/.test(val[start - 1]);
+            const prefix = needsLeadingSpace ? ' ' : '';
+            const token = prefix + rawToken;
+            const rawInserted = val.slice(0, start) + token + val.slice(end);
+            const rawCaret = start + token.length;
+            const cleanBefore = stripBidi(rawInserted.slice(0, rawCaret));
+            const nextVal = isolateMixedMathRuns(stripBidi(rawInserted));
+            recallInput.value = nextVal;
+
+            let nextPos = 0;
+            let seenClean = 0;
+            while (nextPos < nextVal.length && seenClean < cleanBefore.length) {
+              if (nextVal[nextPos] !== LRI && nextVal[nextPos] !== PDI) seenClean++;
+              nextPos++;
+            }
+            if (offsetAttr !== null) {
+              const delta = rawToken.length - Number(offsetAttr);
+              nextPos = Math.max(0, nextPos - delta);
+            }
+            syncRecallInputState(recallInput, recallPreview);
+            recallInput.focus();
+            if (typeof recallInput.setSelectionRange === 'function') {
+              recallInput.setSelectionRange(nextPos, nextPos);
+            }
+          });
         });
-      });
+      };
+
+      bindMathKeyClicks(mathGrid);
+
+      if (mathTray && mathGrid) {
+        mathTray.querySelectorAll('.recall-math-tab[data-math-tab]').forEach(tabBtn => {
+          tabBtn.addEventListener('click', () => {
+            const tabId = tabBtn.getAttribute('data-math-tab');
+            const tabObj = MATH_PAD_TABS.find(t => t.id === tabId);
+            if (!tabObj) return;
+            activeMathTab = tabObj.id;
+            mathTray.querySelectorAll('.recall-math-tab').forEach(b => {
+              const isAct = b.getAttribute('data-math-tab') === activeMathTab;
+              b.classList.toggle('active', isAct);
+              b.setAttribute('aria-selected', String(isAct));
+            });
+            mathGrid.innerHTML = renderMathGridButtons(tabObj.keys);
+            bindMathKeyClicks(mathGrid);
+            if (recallInput) recallInput.focus();
+          });
+        });
+      }
 
       const fullResetBtn = stage.querySelector('#recallFullResetBtn');
       if (fullResetBtn) {
