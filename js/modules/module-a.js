@@ -8,6 +8,8 @@
   const { STORAGE_KEYS, StorageAdapter } = window.CalcStorage;
   const { showToast } = window.CalcUtils;
 
+  let mathPadOpen = false;
+
   function getData() {
     return window.CalcData.modA;
   }
@@ -70,6 +72,97 @@
       .replace(/"/g, '&quot;');
   }
 
+  function toPreviewLatex(expr) {
+    let s = String(expr || '').trim();
+    if (!s) return '';
+    s = s
+      .replace(/≥/g, '\\ge ')
+      .replace(/>=/g, '\\ge ')
+      .replace(/≤/g, '\\le ')
+      .replace(/<=/g, '\\le ')
+      .replace(/≠/g, '\\ne ')
+      .replace(/!=/g, '\\ne ')
+      .replace(/<=>/g, '\\iff ')
+      .replace(/=>/g, '\\implies ')
+      .replace(/→|->/g, '\\to ')
+      .replace(/∞/g, '\\infty ')
+      .replace(/1\^inf(?![a-zA-Z])/g, '1^{\\infty}')
+      .replace(/1\/inf(?![a-zA-Z])/g, '1/\\infty ')
+      .replace(/(?<![a-zA-Z])inf-inf(?![a-zA-Z])/g, '\\infty-\\infty ')
+      .replace(/\\to\s*([+-])?inf(?![a-zA-Z])/g, '\\to $1\\infty ')
+      .replace(/[εϵ]|\beps\b/g, '\\varepsilon ')
+      .replace(/√\(([^)]+)\)/g, '\\sqrt{$1}')
+      .replace(/√([a-zA-Z0-9]+)/g, '\\sqrt{$1}')
+      .replace(/\blimsup\b/g, '\\limsup ')
+      .replace(/\bliminf\b/g, '\\liminf ')
+      .replace(/\^([a-zA-Z0-9+-]{2,})/g, '^{$1}')
+      .replace(/_([a-zA-Z0-9+-]{2,})/g, '_{$1}');
+    return s;
+  }
+
+  function formatRecallPreviewHTML(raw) {
+    const str = String(raw || '');
+    const mathRunRe = /[a-zA-Z0-9^_\\/|()\[\]{}<>=≥≤≠∞εϵ√→±+\-.*]+(?:\s+[a-zA-Z0-9^_\\/|()\[\]{}<>=≥≤≠∞εϵ√→±+\-.*]+)*/g;
+    let out = '';
+    let lastIdx = 0;
+    let m;
+
+    while ((m = mathRunRe.exec(str)) !== null) {
+      const chunk = m[0];
+      const hasRealMath = /[a-zA-Z0-9≥≤≠∞εϵ√→±^_\\/<>=|]/.test(chunk);
+      if (!hasRealMath) continue;
+
+      if (m.index > lastIdx) {
+        out += escapeHtml(str.slice(lastIdx, m.index));
+      }
+
+      const latex = toPreviewLatex(chunk);
+      if (window.katex && typeof window.katex.renderToString === 'function') {
+        try {
+          const rendered = window.katex.renderToString(latex, { throwOnError: false, displayMode: false });
+          out += `<span class="math-inline" dir="ltr">${rendered}</span>`;
+        } catch (err) {
+          out += `<span class="math-inline" dir="ltr">${escapeHtml(chunk)}</span>`;
+        }
+      } else {
+        out += `<span class="math-inline" dir="ltr">${escapeHtml(chunk)}</span>`;
+      }
+      lastIdx = m.index + chunk.length;
+    }
+
+    if (lastIdx < str.length) {
+      out += escapeHtml(str.slice(lastIdx));
+    }
+    return out;
+  }
+
+  function syncRecallInputState(inputEl, previewEl) {
+    if (!inputEl) return;
+    const val = inputEl.value || '';
+    const hasHebrew = /[\u05D0-\u05EA]/.test(val);
+    const hasMathOrLatin = /[a-zA-Z0-9^/<>=|()\[\]≥≤≠∞εϵ√→±]/.test(val);
+
+    const useLtr = val.trim() !== '' && !hasHebrew && hasMathOrLatin;
+
+    inputEl.setAttribute('dir', useLtr ? 'ltr' : 'rtl');
+    inputEl.classList.toggle('is-ltr', useLtr);
+
+    if (!previewEl) return;
+    const bodyEl = previewEl.querySelector('#recallLivePreviewBody');
+    const shouldPreview = val.trim().length > 0 && (
+      (hasHebrew && hasMathOrLatin) ||
+      (!hasHebrew && /[\^_\\√≥≤≠∞εϵ→/=<>|]/.test(val))
+    );
+
+    if (shouldPreview && bodyEl) {
+      bodyEl.innerHTML = formatRecallPreviewHTML(val);
+      previewEl.classList.remove('hidden');
+    } else {
+      previewEl.classList.add('hidden');
+      if (bodyEl) bodyEl.innerHTML = '';
+    }
+  }
+
   function getRecallSlotsForCard(card, mode) {
     if (mode === 'mode1') {
       return getCheckableUnits(card).map(u => ({
@@ -97,54 +190,218 @@
     }];
   }
 
+  function getPreMasteredSet(card, st) {
+    if (!card || !st || st.extra.forceFullRecall || st.masteryMap[card.id] !== 'review' || st.mode === 'mode3') {
+      return new Set();
+    }
+    const total = st.mode === 'mode1'
+      ? getCheckableUnits(card).length
+      : (card.tools || []).length;
+    if (total <= 1) return new Set();
+    const valid = (st.subMasteryMap[card.id] || []).filter(i => i >= 0 && i < total);
+    if (valid.length > 0 && valid.length < total) {
+      return new Set(valid);
+    }
+    return new Set();
+  }
+
+  function getEffectiveUnlockedSet(card, st) {
+    if (st.mode === 'mode3') {
+      return st.extra.unlockedCounterexample ? new Set([0]) : new Set();
+    }
+    const pre = getPreMasteredSet(card, st);
+    const sessionSet = st.mode === 'mode1' ? st.extra.unlockedUnits : st.extra.recalledTools;
+    const combined = new Set(pre);
+    sessionSet.forEach(id => combined.add(id));
+    return combined;
+  }
+
+  function getNextUnhintedLockedSlotId(card, st) {
+    const effective = getEffectiveUnlockedSet(card, st);
+    const slots = getRecallSlotsForCard(card, st.mode);
+    for (const s of slots) {
+      if (!effective.has(s.id) && !st.extra.hintedSlotIds.has(s.id)) {
+        return s.id;
+      }
+    }
+    return null;
+  }
+
+  function triggerHint(card, st) {
+    if (st.mode === 'mode1') {
+      if (st.extra.hintLevel === 0 && card.trigger) {
+        st.extra.hintLevel = 1;
+      } else {
+        const nextId = getNextUnhintedLockedSlotId(card, st);
+        if (nextId !== null) st.extra.hintedSlotIds.add(nextId);
+        st.extra.hintLevel++;
+      }
+    } else if (st.mode === 'mode2') {
+      const nextId = getNextUnhintedLockedSlotId(card, st);
+      if (nextId !== null) st.extra.hintedSlotIds.add(nextId);
+      st.extra.hintLevel++;
+    } else {
+      st.extra.hintLevel = 1;
+    }
+  }
+
+  function getHintButtonInfo(card, st) {
+    if (st.mode === 'mode3') {
+      const disabled = st.extra.hintLevel > 0;
+      return { disabled, label: disabled ? 'רמז הוצג' : 'רמז' };
+    }
+    const effective = getEffectiveUnlockedSet(card, st);
+    if (st.mode === 'mode2') {
+      const tools = card.tools || [];
+      const remaining = tools.filter((_, idx) => !effective.has(idx) && !st.extra.hintedSlotIds.has(idx)).length;
+      const shown = Array.from(st.extra.hintedSlotIds).filter(idx => !effective.has(idx)).length;
+      const disabled = remaining === 0;
+      const label = disabled
+        ? (shown > 0 ? 'כל הרמזים הוצגו' : 'רמז')
+        : (shown > 0 ? `עוד רמז (${shown})` : 'רמז');
+      return { disabled, label };
+    }
+    // mode1
+    const units = getCheckableUnits(card);
+    const remaining = units.length > 1
+      ? units.filter(u => !effective.has(u.unitIdx) && !st.extra.hintedSlotIds.has(u.unitIdx)).length
+      : 0;
+    const hasTrigger = Boolean(card.trigger);
+    const triggerShown = st.extra.hintLevel > 0 && hasTrigger;
+    const disabled = (!hasTrigger || triggerShown) && remaining === 0;
+    let label = 'רמז';
+    if (disabled) {
+      label = units.length > 1 ? 'כל הרמזים הוצגו' : 'רמז הוצג';
+    } else if (!hasTrigger || triggerShown) {
+      label = 'רמז לסעיף הבא';
+    }
+    return { disabled, label };
+  }
+
   function renderRecallPanel(card, st) {
     if (st.extra.revealed || !window.CalcRecallMatcher) return '';
+
+    const slots = getRecallSlotsForCard(card, st.mode);
+    const preMastered = getPreMasteredSet(card, st);
+    const isFocusedReview = preMastered.size > 0;
+    const effectiveUnlocked = getEffectiveUnlockedSet(card, st);
 
     let heading = '';
     let placeholder = '';
     let progressText = '';
     let unlockedHTML = '';
-    let lockedCount = 0;
+    let progressBarHTML = '';
+    let focusedBannerHTML = '';
+
+    const mathChips = st.mode === 'mode3'
+      ? [
+          { label: '(-1)<sup>n</sup>', insert: '(-1)^n' },
+          { label: '1/n', insert: '1/n' },
+          { label: '1 + 1/n', insert: '1+1/n' },
+          { label: '(0, 1)', insert: '(0,1)' },
+          { label: '2<sup>n</sup>', insert: '2^n' },
+          { label: '∞', insert: '∞' },
+          { label: 'a<sub>n</sub> =', insert: 'a_n=' },
+          { label: 'b<sub>n</sub> =', insert: 'b_n=' }
+        ]
+      : [
+          { label: '≥', insert: '≥' },
+          { label: '≤', insert: '≤' },
+          { label: '≠', insert: '≠' },
+          { label: '→', insert: '→' },
+          { label: '∞', insert: '∞' },
+          { label: 'ε', insert: 'ε' },
+          { label: '√', insert: '√' },
+          { label: '|x|', insert: '|x|' },
+          { label: 'lim sup', insert: 'limsup' },
+          { label: 'lim inf', insert: 'liminf' },
+          { label: '(-1)<sup>n</sup>', insert: '(-1)^n' },
+          { label: '1/n', insert: '1/n' }
+        ];
+
+    const mathBarHTML = `
+      <div class="recall-math-tray ${mathPadOpen ? '' : 'hidden'}" id="recallMathTray" aria-label="סימנים מתמטיים להוספה מהירה">
+        ${mathChips.map(ch => `<button type="button" class="recall-math-chip" dir="ltr" data-insert="${escapeHtml(ch.insert)}">${ch.label}</button>`).join('')}
+      </div>
+    `;
 
     if (st.mode === 'mode1') {
       const units = getCheckableUnits(card);
       const total = units.length;
-      const unlockedSet = st.extra.unlockedUnits;
-      const unlocked = unlockedSet.size;
-      lockedCount = Math.max(0, total - unlocked);
-      heading = 'שליפה אקטיבית (אופציונלי)';
-      placeholder = total > 1
-        ? 'הקלד שם תנאי, תכונה או מילת מפתח ולחץ Enter (אפשר כמה בפסיקים)...'
-        : 'הקלד רעיון מרכזי או נוסחה ולחץ Enter...';
-      progressText = `נפתחו ${unlocked} מתוך ${total}`;
+      const sessionSet = st.extra.unlockedUnits;
+      const remaining = Math.max(0, total - effectiveUnlocked.size);
 
-      if (unlocked > 0) {
+      heading = isFocusedReview
+        ? `חיזוק ממוקד · ${remaining === 1 ? 'נשאר סעיף 1' : `נשארו ${remaining} סעיפים`}`
+        : 'שליפה אקטיבית';
+      placeholder = total > 1
+        ? 'הקלד שם תנאי, תכונה או מילת מפתח (אפשר כמה בפסיקים)...'
+        : 'הקלד רעיון מרכזי או נוסחה...';
+      progressText = `${effectiveUnlocked.size} / ${total}`;
+
+      if (total > 1) {
+        const segsHTML = units.map((u, idx) => {
+          if (preMastered.has(u.unitIdx)) {
+            return `<span class="recall-seg is-premastered" title="סעיף ${idx + 1} — כבר שולט"></span>`;
+          }
+          if (sessionSet.has(u.unitIdx)) {
+            return `<span class="recall-seg is-unlocked" title="סעיף ${idx + 1} — נשלף ✓"></span>`;
+          }
+          return `<span class="recall-seg is-locked" title="סעיף ${idx + 1} — טרם נשלף"></span>`;
+        }).join('');
+
+        progressBarHTML = `<div class="recall-segments" aria-label="התקדמות סעיפים">${segsHTML}</div>`;
+      }
+
+      if (effectiveUnlocked.size > 0) {
         unlockedHTML = `
           <div class="recall-unlocked-list">
-            ${units.filter(u => unlockedSet.has(u.unitIdx)).map(u => `
-              <div class="stmt-row selectable checked recall-unlocked-item">
-                <span class="stmt-check" aria-hidden="true">${window.CalcIcons.svg('check', { size: 13 })}</span>
-                <div class="stmt-row-body">${renderUnitInner(u.data)}</div>
-              </div>
-            `).join('')}
+            ${units.filter(u => effectiveUnlocked.has(u.unitIdx)).map(u => {
+              const isPre = preMastered.has(u.unitIdx) && !sessionSet.has(u.unitIdx);
+              return `
+                <div class="stmt-row selectable checked recall-unlocked-item ${isPre ? 'is-premastered-item' : ''}">
+                  <span class="stmt-check" aria-hidden="true">${window.CalcIcons.svg('check', { size: 13 })}</span>
+                  <div class="stmt-row-body">${renderUnitInner(u.data)}</div>
+                </div>
+              `;
+            }).join('')}
           </div>
         `;
       }
     } else if (st.mode === 'mode2') {
-      const total = (card.tools || []).length;
-      const unlocked = st.extra.recalledTools.size;
-      lockedCount = Math.max(0, total - unlocked);
-      heading = 'שלוף כלים מהזיכרון';
-      placeholder = 'הקלד שם כלי / משפט (למשל: קושי, סנדוויץ׳, מונוטונית) ולחץ Enter...';
-      progressText = `נשלפו ${unlocked} מתוך ${total} כלים`;
+      const tools = card.tools || [];
+      const total = tools.length;
+      const sessionSet = st.extra.recalledTools;
+      const remaining = Math.max(0, total - effectiveUnlocked.size);
 
-      if (unlocked > 0) {
+      heading = isFocusedReview
+        ? `חיזוק ממוקד · ${remaining === 1 ? 'נשאר כלי 1' : `נשארו ${remaining} כלים`}`
+        : 'שלוף כלים מהזיכרון';
+      placeholder = 'הקלד שם כלי / משפט (למשל: קושי, סנדוויץ׳, מונוטונית)...';
+      progressText = `${effectiveUnlocked.size} / ${total}`;
+
+      if (total > 1) {
+        const segsHTML = tools.map((_, idx) => {
+          if (preMastered.has(idx)) {
+            return `<span class="recall-seg is-premastered" title="כלי ${idx + 1} — כבר שולט"></span>`;
+          }
+          if (sessionSet.has(idx)) {
+            return `<span class="recall-seg is-unlocked" title="כלי ${idx + 1} — נשלף ✓"></span>`;
+          }
+          return `<span class="recall-seg is-locked" title="כלי ${idx + 1} — טרם נשלף"></span>`;
+        }).join('');
+
+        progressBarHTML = `<div class="recall-segments" aria-label="התקדמות כלים">${segsHTML}</div>`;
+      }
+
+      if (effectiveUnlocked.size > 0) {
         unlockedHTML = `
           <div class="recall-unlocked-list">
-            ${card.tools.map((tool, idx) => {
-              if (!st.extra.recalledTools.has(idx)) return '';
+            ${tools.map((tool, idx) => {
+              if (!effectiveUnlocked.has(idx)) return '';
+              const isPre = preMastered.has(idx) && !sessionSet.has(idx);
               return `
-                <div class="tool-row checked recall-unlocked-item" aria-label="כלי שנשלף">
+                <div class="tool-row checked recall-unlocked-item ${isPre ? 'is-premastered-item' : ''}" aria-label="כלי שנשלף">
                   <span class="tool-checkbox" aria-hidden="true">${window.CalcIcons.svg('check', { size: 13 })}</span>
                   <div class="tool-content">
                     <div class="tool-name">${tool.name}</div>
@@ -159,9 +416,8 @@
       }
     } else {
       heading = 'שלוף את הדוגמה הנגדית';
-      placeholder = 'הקלד נוסחה או רעיון (למשל: (-1)^n, 1/n, 1+1/n, קטע פתוח)...';
+      placeholder = 'הקלד נוסחה או רעיון (למשל: (-1)^n, 1/n, 1+1/n)...';
       progressText = 'ממתין לדוגמה';
-      lockedCount = 1;
     }
 
     const feedbackHTML = (() => {
@@ -170,6 +426,9 @@
       if (fb.type === 'matched') {
         return `<div class="recall-feedback is-matched">${fb.text}</div>`;
       }
+      if (fb.type === 'partial') {
+        return `<div class="recall-feedback is-partial">${escapeHtml(fb.text)}</div>`;
+      }
       if (fb.type === 'already') {
         return `<div class="recall-feedback is-already">${fb.text}</div>`;
       }
@@ -177,30 +436,59 @@
         return `
           <div class="recall-feedback is-unmatched">
             <span>${fb.text}</span>
-            <button type="button" class="recall-selfcheck-btn" id="recallRevealSelfCheckBtn">הצג תשובה וסמן ✓ שידעת</button>
+            <button type="button" class="recall-selfcheck-btn" id="recallRevealSelfCheckBtn">הצג תשובה להשוואה</button>
           </div>
         `;
       }
       return '';
     })();
 
+    const headActionsHTML = isFocusedReview
+      ? `
+        <div class="recall-box-head-actions">
+          <button type="button" class="recall-full-reset-btn" id="recallFullResetBtn">תרגל הכל מחדש</button>
+          <span class="recall-box-progress">${progressText}</span>
+        </div>
+      `
+      : `<span class="recall-box-progress">${progressText}</span>`;
+
     return `
       <div class="recall-box">
         <div class="recall-box-head">
           <span class="recall-box-title">${heading}</span>
-          <span class="recall-box-progress">${progressText}</span>
+          ${headActionsHTML}
         </div>
+        ${progressBarHTML}
         <form class="recall-form" id="recallForm" autocomplete="off">
-          <input
-            type="text"
-            id="recallInput"
-            class="recall-input"
-            placeholder="${placeholder}"
-            value=""
-            aria-label="${heading}"
-          />
-          <button type="submit" class="recall-submit-btn" id="recallSubmitBtn">בדוק</button>
+          <div class="recall-input-shell">
+            <input
+              type="text"
+              id="recallInput"
+              class="recall-input"
+              dir="rtl"
+              placeholder="${placeholder}"
+              value=""
+              aria-label="${heading}"
+            />
+            <button
+              type="button"
+              class="recall-math-toggle ${mathPadOpen ? 'is-open' : ''}"
+              id="recallMathToggle"
+              aria-expanded="${mathPadOpen}"
+              aria-controls="recallMathTray"
+              title="פתח/סגור מקלדת סימנים מתמטיים"
+            >
+              ${window.CalcIcons.svg('keyboard', { size: 15 })}
+              <span>סימנים</span>
+            </button>
+            <button type="submit" class="recall-submit-btn" id="recallSubmitBtn">בדוק</button>
+          </div>
         </form>
+        <div class="recall-live-preview hidden" id="recallLivePreview" aria-live="polite">
+          <span class="recall-preview-label">תצוגה:</span>
+          <span class="recall-preview-body" id="recallLivePreviewBody"></span>
+        </div>
+        ${mathBarHTML}
         ${feedbackHTML}
         ${unlockedHTML}
       </div>
@@ -212,16 +500,22 @@
     if (!trimmed || !window.CalcRecallMatcher) return;
 
     const slots = getRecallSlotsForCard(card, st.mode);
-    const alreadySet = st.mode === 'mode1'
-      ? st.extra.unlockedUnits
-      : st.mode === 'mode2'
-        ? st.extra.recalledTools
-        : (st.extra.unlockedCounterexample ? new Set([0]) : new Set());
+    const preMastered = getPreMasteredSet(card, st);
+    const isFocusedReview = preMastered.size > 0;
+    const alreadySet = getEffectiveUnlockedSet(card, st);
 
     const result = window.CalcRecallMatcher.matchRecallInput(trimmed, slots, alreadySet);
 
+    if (result.unmatchedSegments && result.unmatchedSegments.length > 0) {
+      result.unmatchedSegments.forEach(seg => {
+        st.extra.userRecallLog.push({ text: seg, matched: false });
+      });
+    }
+
     if (result.matchedIds.length > 0) {
-      st.extra.userRecallLog.push({ text: trimmed, matched: true });
+      if (!result.unmatchedSegments || result.unmatchedSegments.length === 0) {
+        st.extra.userRecallLog.push({ text: trimmed, matched: true });
+      }
 
       if (st.mode === 'mode1') {
         const subSet = new Set(st.subMasteryMap[card.id] || []);
@@ -233,30 +527,53 @@
         StorageAdapter.setJSON(STORAGE_KEYS.modA.SUBMASTERY, st.subMasteryMap);
 
         const total = slots.length;
-        if (st.extra.unlockedUnits.size >= total) {
+        const effectiveCount = getEffectiveUnlockedSet(card, st).size;
+        if (effectiveCount >= total) {
           st.extra.revealed = true;
           st.extra.lastFeedback = null;
-          showToast('מעולה! שלפת את כל הסעיפים לבד ✓');
+          showToast(isFocusedReview ? 'מעולה! השלמת את כל הסעיפים לחיזוק ✓' : 'מעולה! שלפת את כל הסעיפים לבד ✓');
         } else {
           const count = result.matchedIds.length;
-          st.extra.lastFeedback = {
-            type: 'matched',
-            text: count === 1 ? 'בול! נפתח סעיף חדש וסומן ✓' : `בול! נפתחו ${count} סעיפים חדשים וסומנו ✓`
-          };
+          if (result.unmatchedSegments && result.unmatchedSegments.length > 0) {
+            st.extra.lastFeedback = {
+              type: 'partial',
+              text: `${count === 1 ? 'נפתח סעיף חדש' : `נפתחו ${count} סעיפים חדשים`} ✓ · לא זוהה אוטומטית: «${result.unmatchedSegments.join(', ')}»`
+            };
+          } else {
+            st.extra.lastFeedback = {
+              type: 'matched',
+              text: count === 1 ? 'בול! נפתח סעיף חדש וסומן ✓' : `בול! נפתחו ${count} סעיפים חדשים וסומנו ✓`
+            };
+          }
         }
       } else if (st.mode === 'mode2') {
-        result.matchedIds.forEach(id => st.extra.recalledTools.add(id));
+        const subSet = new Set(st.subMasteryMap[card.id] || []);
+        result.matchedIds.forEach(id => {
+          st.extra.recalledTools.add(id);
+          subSet.add(id);
+        });
+        st.subMasteryMap[card.id] = Array.from(subSet).sort((a, b) => a - b);
+        StorageAdapter.setJSON(STORAGE_KEYS.modA.SUBMASTERY, st.subMasteryMap);
+
         const total = slots.length;
-        if (st.extra.recalledTools.size >= total) {
+        const effectiveCount = getEffectiveUnlockedSet(card, st).size;
+        if (effectiveCount >= total) {
           st.extra.revealed = true;
           st.extra.lastFeedback = null;
-          showToast('אלוף! שלפת את כל הכלים לבד ✓');
+          showToast(isFocusedReview ? 'אלוף! השלמת את כל הכלים לחיזוק ✓' : 'אלוף! שלפת את כל הכלים לבד ✓');
         } else {
           const count = result.matchedIds.length;
-          st.extra.lastFeedback = {
-            type: 'matched',
-            text: count === 1 ? 'בול! נפתח כלי חדש וסומן ✓' : `בול! נפתחו ${count} כלים חדשים וסומנו ✓`
-          };
+          if (result.unmatchedSegments && result.unmatchedSegments.length > 0) {
+            st.extra.lastFeedback = {
+              type: 'partial',
+              text: `${count === 1 ? 'נפתח כלי חדש' : `נפתחו ${count} כלים חדשים`} ✓ · לא זוהה אוטומטית: «${result.unmatchedSegments.join(', ')}»`
+            };
+          } else {
+            st.extra.lastFeedback = {
+              type: 'matched',
+              text: count === 1 ? 'בול! נפתח כלי חדש וסומן ✓' : `בול! נפתחו ${count} כלים חדשים וסומנו ✓`
+            };
+          }
         }
       } else {
         st.extra.unlockedCounterexample = true;
@@ -265,12 +582,17 @@
         showToast('בול! זיהית את הדוגמה הנגדית לבד ✓');
       }
     } else if (result.alreadyMatchedIds.length > 0) {
+      const allPreMastered = isFocusedReview && result.alreadyMatchedIds.every(id => preMastered.has(id));
       st.extra.lastFeedback = {
         type: 'already',
-        text: 'כבר פתחת את זה! נסה לשלוף עוד פריט או לחץ "הצג תשובה".'
+        text: allPreMastered
+          ? 'את זה כבר סימנת כשולט! נסה לשלוף רק את הסעיפים שנותרו לחיזוק.'
+          : 'כבר פתחת את זה! נסה לשלוף עוד פריט או לחץ "הצג תשובה".'
       };
     } else {
-      st.extra.userRecallLog.push({ text: trimmed, matched: false });
+      if (!result.unmatchedSegments || result.unmatchedSegments.length === 0) {
+        st.extra.userRecallLog.push({ text: trimmed, matched: false });
+      }
       st.extra.lastFeedback = {
         type: 'unmatched',
         text: 'הניסוח לא זוהה אוטומטית במילות המפתח — שמרנו מה שכתבת:'
@@ -346,6 +668,8 @@
       return {
         revealed: false,
         hintLevel: 0,
+        hintedSlotIds: new Set(),
+        forceFullRecall: false,
         recalledTools: new Set(),
         unlockedUnits: new Set(),
         unlockedCounterexample: false,
@@ -358,6 +682,8 @@
     resetCardState(st) {
       st.extra.revealed = false;
       st.extra.hintLevel = 0;
+      st.extra.hintedSlotIds = new Set();
+      st.extra.forceFullRecall = false;
       st.extra.recalledTools = new Set();
       st.extra.unlockedUnits = new Set();
       st.extra.unlockedCounterexample = false;
@@ -381,7 +707,7 @@
     getRatingButtonClasses(card, st) {
       if (st.mode === 'mode2' && st.extra.revealed) {
         const total = card.tools.length;
-        const count = st.extra.recalledTools.size;
+        const count = getEffectiveUnlockedSet(card, st).size;
         return {
           masteredExtra: count === total ? 'recommended' : '',
           reviewExtra: count > 0 && count < total ? 'recommended' : ''
@@ -409,6 +735,13 @@
         const units = getCheckableUnits(card);
         if (units.length > 1) {
           st.subMasteryMap[card.id] = units.map(u => u.unitIdx);
+          StorageAdapter.setJSON(STORAGE_KEYS.modA.SUBMASTERY, st.subMasteryMap);
+        }
+      } else if (status === 'mastered' && st.mode === 'mode2') {
+        const tools = card.tools || [];
+        if (tools.length > 1) {
+          st.subMasteryMap[card.id] = tools.map((_, i) => i);
+          StorageAdapter.setJSON(STORAGE_KEYS.modA.SUBMASTERY, st.subMasteryMap);
         }
       }
     },
@@ -470,30 +803,57 @@
       }
 
       let hintHTML = '';
-      let hintBtnDisabled = false;
-      let hintBtnLabel = 'רמז';
+      const hintInfo = getHintButtonInfo(card, st);
+      const hintBtnDisabled = hintInfo.disabled;
+      const hintBtnLabel = hintInfo.label;
 
-      if (!st.extra.revealed && st.extra.hintLevel > 0) {
+      if (!st.extra.revealed && (st.extra.hintLevel > 0 || st.extra.hintedSlotIds.size > 0)) {
+        const effective = getEffectiveUnlockedSet(card, st);
         if (st.mode === 'mode1') {
-          hintHTML = `
-            <div class="hint-box">
-              <div class="hint-label">רמז — מתי שולפים?</div>
-              <div>${card.trigger}</div>
-            </div>
-          `;
-          hintBtnDisabled = true;
-          hintBtnLabel = 'רמז הוצג';
+          const units = getCheckableUnits(card);
+          const targetedHints = Array.from(st.extra.hintedSlotIds)
+            .filter(id => !effective.has(id))
+            .map(id => {
+              const u = units.find(item => item.unitIdx === id);
+              if (!u) return '';
+              const cue = u.data.label || u.data.note || '';
+              return cue ? `<div><strong>סעיף ${id + 1}:</strong> ${cue}</div>` : '';
+            })
+            .filter(Boolean);
+
+          const parts = [];
+          if (card.trigger && st.extra.hintLevel > 0) {
+            parts.push(`<div><strong>מתי שולפים?</strong> ${card.trigger}</div>`);
+          }
+          parts.push(...targetedHints);
+
+          if (parts.length > 0) {
+            hintHTML = `
+              <div class="hint-box">
+                <div class="hint-label">רמז:</div>
+                ${parts.join('')}
+              </div>
+            `;
+          }
         } else if (st.mode === 'mode2') {
-          const maxHints = Math.min(st.extra.hintLevel, card.tools.length);
-          const peekedNames = card.tools.slice(0, maxHints).map((t, i) => `${i + 1}. ${t.name}`).join('<br>');
-          hintHTML = `
-            <div class="hint-box">
-              <div class="hint-label">רמז (${maxHints} מתוך ${card.tools.length} כלים):</div>
-              <div>${peekedNames}</div>
-            </div>
-          `;
-          hintBtnDisabled = maxHints >= card.tools.length;
-          hintBtnLabel = hintBtnDisabled ? 'כל הרמזים הוצגו' : `עוד רמז (${maxHints}/${card.tools.length})`;
+          const hintedTools = Array.from(st.extra.hintedSlotIds)
+            .filter(idx => !effective.has(idx))
+            .map(idx => {
+              const t = card.tools[idx];
+              if (!t) return '';
+              const cue = t.when || t.name;
+              return `<div><strong>כלי ${idx + 1}:</strong> ${cue}</div>`;
+            })
+            .filter(Boolean);
+
+          if (hintedTools.length > 0) {
+            hintHTML = `
+              <div class="hint-box">
+                <div class="hint-label">רמז — מתי משתמשים? (נסה להיזכר בשם הכלי):</div>
+                ${hintedTools.join('')}
+              </div>
+            `;
+          }
         } else {
           hintHTML = `
             <div class="hint-box">
@@ -501,8 +861,6 @@
               <div>${card.title}</div>
             </div>
           `;
-          hintBtnDisabled = true;
-          hintBtnLabel = 'רמז הוצג';
         }
       }
 
@@ -525,7 +883,8 @@
               const lIdx = runningUnitIdx++;
               const rChecked = cardSubSet.has(rIdx);
               const lChecked = cardSubSet.has(lIdx);
-              const activeSide = (st.extra.dualSides && st.extra.dualSides[itemIdx]) || 'right';
+              const defaultSide = (cardSubSet.has(rIdx) && !cardSubSet.has(lIdx)) ? 'left' : 'right';
+              const activeSide = (st.extra.dualSides && st.extra.dualSides[itemIdx]) || defaultSide;
               const activeData = activeSide === 'left' ? item.left : item.right;
               const otherData = activeSide === 'left' ? item.right : item.left;
               const bothChecked = rChecked && lChecked;
@@ -612,11 +971,12 @@
           `;
         } else if (st.mode === 'mode2') {
           const totalTools = card.tools.length;
-          const recalledCount = st.extra.recalledTools.size;
+          const effectiveTools = getEffectiveUnlockedSet(card, st);
+          const recalledCount = effectiveTools.size;
           const allRecalled = recalledCount === totalTools;
 
           const toolsHTML = card.tools.map((tool, idx) => {
-            const checked = st.extra.recalledTools.has(idx);
+            const checked = effectiveTools.has(idx);
             return `
               <button type="button" class="tool-row ${checked ? 'checked' : ''}" data-tool-idx="${idx}" aria-pressed="${checked}">
                 <span class="tool-checkbox" aria-hidden="true">${checked ? window.CalcIcons.svg('check', { size: 13 }) : ''}</span>
@@ -736,7 +1096,7 @@
       const hintBtn = stage.querySelector('#hintBtn');
       if (hintBtn) {
         hintBtn.addEventListener('click', () => {
-          st.extra.hintLevel++;
+          triggerHint(card, st);
           window.DeckEngine.renderCard();
         });
       }
@@ -744,10 +1104,64 @@
       // Progressive local recall form
       const recallForm = stage.querySelector('#recallForm');
       const recallInput = stage.querySelector('#recallInput');
+      const recallPreview = stage.querySelector('#recallLivePreview');
       if (recallForm && recallInput) {
         recallForm.addEventListener('submit', e => {
           e.preventDefault();
           handleRecallSubmit(recallInput.value, card, st);
+        });
+        recallInput.addEventListener('input', () => {
+          syncRecallInputState(recallInput, recallPreview);
+        });
+        recallInput.addEventListener('keydown', e => {
+          if (e.key === 'Escape') {
+            e.preventDefault();
+            recallInput.blur();
+          }
+        });
+      }
+
+      const mathToggleBtn = stage.querySelector('#recallMathToggle');
+      const mathTray = stage.querySelector('#recallMathTray');
+      if (mathToggleBtn && mathTray) {
+        mathToggleBtn.addEventListener('click', () => {
+          mathPadOpen = !mathPadOpen;
+          mathTray.classList.toggle('hidden', !mathPadOpen);
+          mathToggleBtn.classList.toggle('is-open', mathPadOpen);
+          mathToggleBtn.setAttribute('aria-expanded', String(mathPadOpen));
+          syncRecallInputState(recallInput, recallPreview);
+          if (recallInput) recallInput.focus();
+        });
+      }
+
+      stage.querySelectorAll('.recall-math-chip[data-insert]').forEach(chip => {
+        chip.addEventListener('click', () => {
+          if (!recallInput) return;
+          const rawToken = chip.getAttribute('data-insert') || '';
+          const start = typeof recallInput.selectionStart === 'number' ? recallInput.selectionStart : recallInput.value.length;
+          const end = typeof recallInput.selectionEnd === 'number' ? recallInput.selectionEnd : recallInput.value.length;
+          const val = recallInput.value;
+          const needsLeadingSpace = start > 0 && /[\u05D0-\u05EA]/.test(val[start - 1]);
+          const token = needsLeadingSpace ? ` ${rawToken}` : rawToken;
+          recallInput.value = val.slice(0, start) + token + val.slice(end);
+          const nextPos = start + token.length;
+          syncRecallInputState(recallInput, recallPreview);
+          recallInput.focus();
+          if (typeof recallInput.setSelectionRange === 'function') {
+            recallInput.setSelectionRange(nextPos, nextPos);
+          }
+        });
+      });
+
+      const fullResetBtn = stage.querySelector('#recallFullResetBtn');
+      if (fullResetBtn) {
+        fullResetBtn.addEventListener('click', () => {
+          st.extra.forceFullRecall = true;
+          st.extra.hintedSlotIds = new Set();
+          st.extra.lastFeedback = null;
+          window.DeckEngine.renderCard();
+          const inp = document.getElementById('recallInput');
+          if (inp) inp.focus();
         });
       }
 
@@ -875,7 +1289,7 @@
       if (st.mode === 'mode2' && st.extra.revealed) {
         const updateMode2UI = () => {
           const total = card.tools.length;
-          const count = st.extra.recalledTools.size;
+          const count = getEffectiveUnlockedSet(card, st).size;
           const allDone = count === total;
           const counter = document.getElementById('recallCounter');
           if (counter) {
@@ -896,17 +1310,23 @@
             const sel = window.getSelection ? window.getSelection().toString().trim() : '';
             if (sel.length >= 2) return;
             const idx = Number(btn.getAttribute('data-tool-idx'));
-            if (st.extra.recalledTools.has(idx)) {
+            const effective = getEffectiveUnlockedSet(card, st);
+            const subSet = new Set((st.subMasteryMap[card.id] || []).filter(i => i >= 0 && i < card.tools.length));
+            if (effective.has(idx)) {
               st.extra.recalledTools.delete(idx);
+              subSet.delete(idx);
               btn.classList.remove('checked');
               btn.setAttribute('aria-pressed', 'false');
               btn.querySelector('.tool-checkbox').innerHTML = '';
             } else {
               st.extra.recalledTools.add(idx);
+              subSet.add(idx);
               btn.classList.add('checked');
               btn.setAttribute('aria-pressed', 'true');
               btn.querySelector('.tool-checkbox').innerHTML = window.CalcIcons.svg('check', { size: 13 });
             }
+            st.subMasteryMap[card.id] = Array.from(subSet).sort((a, b) => a - b);
+            StorageAdapter.setJSON(STORAGE_KEYS.modA.SUBMASTERY, st.subMasteryMap);
             updateMode2UI();
           });
         });
@@ -914,12 +1334,21 @@
         const checkAllBtn = stage.querySelector('#checkAllToolsBtn');
         if (checkAllBtn) {
           checkAllBtn.addEventListener('click', () => {
-            const allDone = st.extra.recalledTools.size === card.tools.length;
+            const effective = getEffectiveUnlockedSet(card, st);
+            const allDone = effective.size === card.tools.length;
             st.extra.recalledTools = new Set();
-            if (!allDone) card.tools.forEach((_, idx) => st.extra.recalledTools.add(idx));
+            if (!allDone) {
+              card.tools.forEach((_, idx) => st.extra.recalledTools.add(idx));
+              st.subMasteryMap[card.id] = card.tools.map((_, idx) => idx);
+            } else {
+              st.extra.forceFullRecall = true;
+              st.subMasteryMap[card.id] = [];
+            }
+            StorageAdapter.setJSON(STORAGE_KEYS.modA.SUBMASTERY, st.subMasteryMap);
+            const nextEffective = getEffectiveUnlockedSet(card, st);
             stage.querySelectorAll('.tool-row[data-tool-idx]').forEach(btn => {
               const idx = Number(btn.getAttribute('data-tool-idx'));
-              const checked = st.extra.recalledTools.has(idx);
+              const checked = nextEffective.has(idx);
               btn.classList.toggle('checked', checked);
               btn.setAttribute('aria-pressed', String(checked));
               btn.querySelector('.tool-checkbox').innerHTML = checked ? window.CalcIcons.svg('check', { size: 13 }) : '';
@@ -931,19 +1360,10 @@
     },
 
     renderMobilePrimaryAction(card, st) {
-      const totalTools = card.tools ? card.tools.length : 1;
-      const hintDisabled = st.extra.hintLevel > 0 && (
-        st.mode !== 'mode2' || st.extra.hintLevel >= totalTools
-      );
-      let hintLabel = 'רמז';
-      if (hintDisabled) {
-        hintLabel = 'רמז הוצג';
-      } else if (st.mode === 'mode2' && st.extra.hintLevel > 0) {
-        hintLabel = `עוד רמז (${st.extra.hintLevel}/${totalTools})`;
-      }
+      const hintInfo = getHintButtonInfo(card, st);
       return `
         <button type="button" class="reveal-btn" id="mobRevealBtn">הצג תשובה</button>
-        <button type="button" class="hint-btn" id="mobHintBtn" ${hintDisabled ? 'disabled' : ''}>${hintLabel}</button>
+        <button type="button" class="hint-btn" id="mobHintBtn" ${hintInfo.disabled ? 'disabled' : ''}>${hintInfo.label}</button>
       `;
     },
 
@@ -951,7 +1371,7 @@
       const r = bar.querySelector('#mobRevealBtn');
       const h = bar.querySelector('#mobHintBtn');
       if (r) r.addEventListener('click', () => { st.extra.revealed = true; window.DeckEngine.renderCard(); });
-      if (h) h.addEventListener('click', () => { st.extra.hintLevel++; window.DeckEngine.renderCard(); });
+      if (h) h.addEventListener('click', () => { triggerHint(card, st); window.DeckEngine.renderCard(); });
     },
 
     handleKeyDown(e, card, st) {
@@ -963,12 +1383,20 @@
       }
       if ((e.key === 'h' || e.key === 'H' || e.key === 'י') && !st.extra.revealed) {
         e.preventDefault();
-        const maxHints = st.mode === 'mode2' ? (card.tools ? card.tools.length : 1) : 1;
-        if (st.extra.hintLevel < maxHints) {
-          st.extra.hintLevel++;
+        const hintInfo = getHintButtonInfo(card, st);
+        if (!hintInfo.disabled) {
+          triggerHint(card, st);
           window.DeckEngine.renderCard();
         }
         return true;
+      }
+      if ((e.key === 'r' || e.key === 'R' || e.key === 'ר') && !st.extra.revealed) {
+        const inp = document.getElementById('recallInput');
+        if (inp) {
+          e.preventDefault();
+          inp.focus();
+          return true;
+        }
       }
       return false;
     },

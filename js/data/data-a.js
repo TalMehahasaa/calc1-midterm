@@ -90,7 +90,7 @@
         {
           label: 'האי-שוויון',
           eq: String.raw`(1 + x)^n \ge 1 + nx`,
-          keywords: ['(1+x)^n>=1+nx', '(1+x)^n', '1+nx', 'ברנולי', 'bernoulli']
+          keywords: ['(1+x)^n>=1+nx', '(1+x)^n', '1+nx', '>=1+nx', 'ברנולי', 'bernoulli']
         },
         {
           label: 'תנאי הסף',
@@ -111,7 +111,7 @@
         {
           label: 'ממוצע חשבוני מול הנדסי',
           eq: String.raw`\frac{x_1 + x_2 + \dots + x_n}{n} \ge \sqrt[n]{x_1 x_2 \cdots x_n}`,
-          keywords: ['ממוצעים', 'חשבוני', 'הנדסי', 'am-gm', 'amgm', 'שורש n']
+          keywords: ['ממוצעים', 'חשבוני', 'הנדסי', 'am-gm', 'amgm', 'שורש n', 'חשבוני>=הנדסי']
         },
         {
           label: 'תנאי הסף',
@@ -608,7 +608,7 @@
           right: {
             label: String.raw`שאיפה ל-$+\infty$`,
             text: String.raw`אם החל ממקום מסוים <span class="dual-diff">$b_n \ge a_n$</span> וגם <span class="dual-diff">$a_n \to \infty$</span>, אז <span class="dual-diff">$b_n \to \infty$</span>.`,
-            keywords: ['פיצה', 'b_n>=a_n', 'אינסוף', '+inf']
+            keywords: ['פיצה', 'b_n>=a_n', 'אינסוף', '+inf', 'שואפת לאינסוף']
           },
           left: {
             label: String.raw`שאיפה ל-$-\infty$`,
@@ -687,7 +687,7 @@
           label: 'הגדרה',
           eq: String.raw`e = \lim_{n\to\infty} \left(1 + \frac{1}{n}\right)^n`,
           note: 'הסדרה עולה וחסומה מלעיל ולכן מתכנסת.',
-          keywords: ['(1+1/n)^n', 'הגדרה', 'אוילר', 'e=']
+          keywords: ['(1+1/n)^n', '1+1/n', 'הגדרה', 'אוילר', 'e=']
         },
         {
           label: 'חסם שימושי',
@@ -1029,7 +1029,7 @@
         {
           label: 'תנאי קושי',
           text: String.raw`לכל $\varepsilon > 0$ קיים $N \in \mathbb{N}$ כך שלכל $m, n > N$ מתקיים $\lvert a_m - a_n \rvert < \varepsilon$.`,
-          keywords: ['תנאי קושי', '|a_m-a_n|<eps', 'm,n>n', 'לכל אפסילון']
+          keywords: ['תנאי קושי', '|a_m-a_n|<eps', 'm,n>n', 'לכל אפסילון', 'מרחק', 'קרובים']
         },
         {
           label: 'משפט קושי',

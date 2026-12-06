@@ -313,8 +313,10 @@
       .replace(/\\(?:geq|ge)(?![a-zA-Z])|≥/g, '>=')
       .replace(/\\(?:leq|le)(?![a-zA-Z])|≤/g, '<=')
       .replace(/\\(?:neq|ne)(?![a-zA-Z])|≠/g, '!=')
-      .replace(/\\infty(?![a-zA-Z])|∞/g, 'inf')
-      .replace(/\\(?:varepsilon|epsilon)(?![a-zA-Z])|[εϵ]/g, 'eps')
+      .replace(/\\infty(?![a-zA-Z])|∞|אינסוף/g, 'infty')
+      .replace(/\\(?:varepsilon|epsilon)(?![a-zA-Z])|[εϵ]|אפסילון/g, 'eps')
+      .replace(/√/g, 'sqrt')
+      .replace(/שורש/g, 'sqrt')
       .replace(/\\pm(?![a-zA-Z])|±/g, '+-')
       .replace(/\\mp(?![a-zA-Z])|∓/g, '-+')
       .replace(/\\(?:longrightarrow|rightarrow|to)(?![a-zA-Z])|→/g, '->')
@@ -341,6 +343,14 @@
 
     // Lowercase and remove all whitespace
     s = s.toLowerCase().replace(/\s+/g, '');
+
+    // Backward-compatible infinity aliases in expressions (`1^inf`, `1/inf`, `inf-inf`, `->inf`, `+-inf`)
+    s = s
+      .replace(/1\^inf(?![a-z])/g, '1^infty')
+      .replace(/1\/inf(?![a-z])/g, '1/infty')
+      .replace(/(?<![a-z])inf-inf(?![a-z])/g, 'infty-infty')
+      .replace(/->([+-])?inf(?![a-z])/g, '->$1infty')
+      .replace(/([+-]{1,2})inf(?![a-z])/g, '$1infty');
 
     // Remove redundant outer parentheses (preserving intervals like (0,1))
     s = stripRedundantOuterParens(s);
@@ -652,11 +662,13 @@
     const meaningfulWords = extractMeaningfulTokens(trimmed);
     const normMath = normalizeMath(trimmed);
     const hasMathContent = MATH_LIKE_RE.test(trimmed);
+    const isSingleChar = trimmed.length === 1;
 
-    // Guard against trivially short or single generic-word inputs (e.g. "גבול", "סדרה", "a")
+    // Guard against empty or single generic-word inputs (e.g. "גבול", "סדרה")
+    // Note: 1-char inputs are allowed through here so exact 1-char keywords (e.g. 'e', '2') can match.
     const isTooShortOrGeneric =
-      trimmed.length < 2 ||
-      (!hasMathContent && words.length === 1 && isStopWord(words[0]));
+      trimmed.length === 0 ||
+      (!hasMathContent && words.length === 1 && trimmed.length >= 2 && isStopWord(words[0]));
 
     return {
       raw: trimmed,
@@ -664,6 +676,7 @@
       meaningfulWords,
       normMath,
       hasMathContent,
+      isSingleChar,
       isTooShortOrGeneric
     };
   }
@@ -671,6 +684,34 @@
   function matchesSlotByKeywords(slot, segInfo) {
     if (!Array.isArray(slot.keywords) || slot.keywords.length === 0) return false;
     return slot.keywords.some(kw => keywordMatchesSegment(kw, segInfo));
+  }
+
+  function extractSlotMathExpressions(slot) {
+    const exprs = [];
+    if (slot.eq) exprs.push(slot.eq);
+    if (slot.text) {
+      const re = /\$([^$]+)\$/g;
+      let m;
+      while ((m = re.exec(String(slot.text))) !== null) {
+        if (m[1]) exprs.push(m[1]);
+      }
+    }
+    return exprs;
+  }
+
+  function matchesSlotByFormulaFallback(slot, segInfo) {
+    if (!segInfo.hasMathContent || segInfo.normMath.length < 4) return false;
+    const exprs = extractSlotMathExpressions(slot);
+    if (exprs.length === 0) return false;
+
+    for (const expr of exprs) {
+      const normExpr = normalizeMath(expr);
+      if (!normExpr || normExpr.length < 3) continue;
+      if (segInfo.normMath === normExpr) return true;
+      if (segInfo.normMath.length >= 5 && mathSubstringMatches(segInfo.normMath, normExpr)) return true;
+      if (normExpr.length >= 5 && mathSubstringMatches(normExpr, segInfo.normMath)) return true;
+    }
+    return false;
   }
 
   function matchesSlotByLabelFallback(slot, segInfo) {
@@ -695,6 +736,19 @@
     const segInfo = buildSegmentInfo(segment);
     if (segInfo.isTooShortOrGeneric) return [];
 
+    // 1-char inputs ONLY match explicit exact 1-char keywords (e.g. 'e', '2')
+    if (segInfo.isSingleChar) {
+      const target = segInfo.raw.toLowerCase();
+      const singleHits = [];
+      for (const slot of slots) {
+        if (!Array.isArray(slot.keywords)) continue;
+        if (slot.keywords.some(kw => typeof kw === 'string' && kw.trim().toLowerCase() === target)) {
+          singleHits.push(slot.id);
+        }
+      }
+      return singleHits;
+    }
+
     const matchedIds = [];
     const matchedSet = new Set();
 
@@ -710,7 +764,7 @@
 
     const hadKeywordMatch = matchedIds.length > 0;
 
-    // Pass 2: Auto-fallback from slot.label
+    // Pass 2: Auto-fallback from slot.label or slot.eq / inline math in slot.text
     // Always evaluate slots without curated keywords; evaluate slots with curated
     // keywords only when Pass 1 produced no matches for this segment.
     for (const slot of slots) {
@@ -718,7 +772,7 @@
       const hasKeywords = Array.isArray(slot.keywords) && slot.keywords.length > 0;
       if (hasKeywords && hadKeywordMatch) continue;
 
-      if (matchesSlotByLabelFallback(slot, segInfo)) {
+      if (matchesSlotByLabelFallback(slot, segInfo) || matchesSlotByFormulaFallback(slot, segInfo)) {
         matchedSet.add(slot.id);
         matchedIds.push(slot.id);
       }

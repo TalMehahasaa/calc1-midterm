@@ -4360,14 +4360,14 @@ html[data-theme="dark"] .bank-formula-expr {
    100% Local Progressive Active Recall Panel (Module A)
    ========================================================================= */
 .recall-box {
-  margin: 0.25rem 1.35rem 0.85rem;
+  margin: 0 1.3rem 0.9rem;
   padding: 0.85rem 1rem;
-  border-radius: 11px;
-  background: var(--surface-subtle);
+  border-radius: 10px;
+  background: var(--surface-answer);
   border: 1px solid var(--border-soft);
   display: flex;
   flex-direction: column;
-  gap: 0.6rem;
+  gap: 0.55rem;
 }
 
 .recall-box-head {
@@ -4379,9 +4379,9 @@ html[data-theme="dark"] .bank-formula-expr {
 }
 
 .recall-box-title {
-  font-size: 0.84rem;
-  font-weight: 600;
-  color: var(--ink);
+  font-size: 0.82rem;
+  font-weight: 500;
+  color: var(--ink-secondary);
 }
 
 .recall-box-progress {
@@ -4389,49 +4389,129 @@ html[data-theme="dark"] .bank-formula-expr {
   font-weight: 500;
   font-family: var(--font-sans);
   font-variant-numeric: tabular-nums;
-  color: var(--ink-secondary);
-  background: var(--surface-subtle);
-  border: 1px solid var(--border-soft);
-  padding: 0.14rem 0.55rem;
-  border-radius: 999px;
+  color: var(--ink-muted);
 }
 
 .recall-form {
+  display: block;
+}
+
+.recall-input-shell {
   display: flex;
-  gap: 0.45rem;
   align-items: center;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 9px;
+  border: 1px solid var(--border-ink);
+  background: var(--surface);
+  transition: border-color 150ms var(--ease-out), box-shadow 150ms var(--ease-out);
+}
+
+.recall-input-shell:focus-within {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
 }
 
 .recall-input {
   flex: 1;
   min-width: 0;
-  min-height: 40px;
-  padding: 0.45rem 0.75rem;
-  border-radius: var(--radius-control);
-  border: 1px solid var(--border-ink);
-  background: var(--surface);
+  min-height: 34px;
+  padding: 0 0.6rem;
+  border: none;
+  background: transparent;
   color: var(--ink);
   font-family: var(--font-sans);
   font-size: 0.9rem;
-  transition: border-color 150ms var(--ease-out), box-shadow 150ms var(--ease-out);
+}
+
+.recall-input::placeholder {
+  color: var(--ink-muted);
+  font-size: 0.86rem;
 }
 
 .recall-input:focus {
   outline: none;
-  border-color: var(--accent);
-  box-shadow: 0 0 0 3px var(--accent-soft);
+  box-shadow: none;
+}
+
+.recall-input.is-ltr {
+  direction: ltr;
+  text-align: left;
+}
+
+.recall-live-preview {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  padding: 0.35rem 0.65rem;
+  border-radius: 7px;
+  background: var(--surface);
+  border: 1px solid var(--border-soft);
+  font-size: 0.86rem;
+  color: var(--ink);
+  line-height: 1.5;
+}
+
+.recall-live-preview.hidden {
+  display: none;
+}
+
+.recall-preview-label {
+  font-size: 0.74rem;
+  font-weight: 500;
+  color: var(--ink-muted);
+  flex-shrink: 0;
+}
+
+.recall-preview-body {
+  min-width: 0;
+  word-break: break-word;
+}
+
+.recall-math-toggle {
+  height: 32px;
+  padding: 0 0.55rem;
+  border-radius: 6px;
+  border: 1px solid var(--border-soft);
+  background: var(--surface-subtle);
+  color: var(--ink-secondary);
+  font-family: var(--font-sans);
+  font-size: 0.78rem;
+  font-weight: 500;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.32rem;
+  white-space: nowrap;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background-color 140ms var(--ease-out), border-color 140ms var(--ease-out), color 140ms var(--ease-out);
+}
+
+.recall-math-toggle:hover {
+  background: var(--surface);
+  border-color: var(--border-ink);
+  color: var(--ink);
+}
+
+.recall-math-toggle.is-open {
+  background: var(--accent-soft);
+  border-color: var(--accent-border);
+  color: var(--accent);
 }
 
 .recall-submit-btn {
-  min-height: 40px;
-  padding: 0 1rem;
-  border-radius: var(--radius-control);
+  min-height: 32px;
+  padding: 0 0.85rem;
+  border-radius: 6px;
   border: 1px solid var(--accent-border);
   background: var(--accent-soft);
   color: var(--accent);
   font-family: var(--font-sans);
-  font-size: 0.88rem;
-  font-weight: 600;
+  font-size: 0.84rem;
+  font-weight: 500;
   cursor: pointer;
   flex-shrink: 0;
   transition: background-color 150ms var(--ease-out), border-color 150ms var(--ease-out), color 150ms var(--ease-out), transform 90ms var(--ease-out);
@@ -4483,6 +4563,134 @@ html[data-theme="dark"] .recall-feedback.is-matched {
   background: var(--amber-soft);
   color: var(--amber-ink);
   border: 1px solid var(--amber-border);
+}
+
+.recall-feedback.is-partial {
+  background: var(--accent-soft);
+  color: var(--ink);
+  border: 1px solid var(--accent-border);
+}
+
+.recall-box-head-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.recall-unlocked-item.is-premastered-item {
+  animation: none;
+  opacity: 0.88;
+}
+
+.recall-full-reset-btn {
+  padding: 0.12rem 0.45rem;
+  border-radius: 5px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--ink-secondary);
+  font-family: var(--font-sans);
+  font-size: 0.76rem;
+  font-weight: 500;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+  transition: color 140ms var(--ease-out), background-color 140ms var(--ease-out);
+}
+
+.recall-full-reset-btn:hover {
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.recall-segments {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  width: 100%;
+}
+
+.recall-seg {
+  flex: 1;
+  height: 5px;
+  border-radius: 999px;
+  transition: background-color 160ms var(--ease-out), opacity 160ms var(--ease-out);
+}
+
+.recall-seg.is-locked {
+  background: var(--border-ink);
+}
+
+.recall-seg.is-premastered {
+  background: var(--teal);
+  opacity: 0.38;
+}
+
+.recall-seg.is-unlocked {
+  background: var(--teal);
+}
+
+.recall-math-tray {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+  padding: 6px;
+  border-radius: 8px;
+  background: var(--surface);
+  border: 1px solid var(--border-soft);
+  animation: fadeSlideIn 140ms var(--ease-out);
+}
+
+.recall-math-tray.hidden {
+  display: none;
+}
+
+.recall-math-chip {
+  min-width: 32px;
+  height: 30px;
+  padding: 0 0.55rem;
+  border-radius: 6px;
+  border: 1px solid var(--border-soft);
+  background: var(--surface-answer);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 0.84rem;
+  font-weight: 500;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 1px 0 var(--border-ink);
+  cursor: pointer;
+  transition: border-color 130ms var(--ease-out), color 130ms var(--ease-out), background-color 130ms var(--ease-out), transform 90ms var(--ease-out);
+}
+
+.recall-math-chip sup {
+  font-size: 0.68em;
+  vertical-align: super;
+  line-height: 0;
+}
+
+.recall-math-chip sub {
+  font-size: 0.68em;
+  vertical-align: sub;
+  line-height: 0;
+}
+
+html[data-theme="dark"] .recall-math-chip {
+  box-shadow: none;
+  background: var(--surface-subtle);
+}
+
+.recall-math-chip:hover {
+  border-color: var(--accent-border);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.recall-math-chip:active {
+  transform: translateY(1px);
+  box-shadow: none;
 }
 
 .recall-selfcheck-btn {
@@ -4588,8 +4796,19 @@ html[data-theme="dark"] .recall-ce-win {
 
 @media (max-width: 640px) {
   .recall-box {
-    margin: 0.2rem 0.9rem 0.75rem;
+    margin: 0.15rem 0.9rem 0.75rem;
     padding: 0.75rem 0.8rem;
+  }
+
+  .recall-math-tray {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding: 5px;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .recall-math-chip {
+    flex-shrink: 0;
   }
 }
 
