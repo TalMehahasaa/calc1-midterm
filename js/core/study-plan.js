@@ -137,16 +137,27 @@
       return false;
     };
 
+    const isReview = (card) => st.mastery[card.id] === 'review' || st.mastery[card.id] === 'stuck';
+    const isHwSub = (card) => Boolean(card.hwSubmission);
+
     const sortByTier = (list) => {
-      // Tier 1: Unmastered cards matching active weaknesses (blind reinforcement)
-      const tier1 = shuffleCopy(list.filter(c => st.mastery[c.id] !== 'mastered' && matchesWeakness(c)));
-      // Tier 2: Other unmastered cards
-      const tier2 = shuffleCopy(list.filter(c => st.mastery[c.id] !== 'mastered' && !matchesWeakness(c)));
-      // Tier 3: Focused or review cards
-      const tier3 = shuffleCopy(list.filter(c => st.mastery[c.id] === 'mastered' && st.focus.has(c.id)));
-      // Tier 4: Any remaining cards
-      const tier4 = shuffleCopy(list.filter(c => st.mastery[c.id] === 'mastered' && !st.focus.has(c.id)));
-      return [...tier1, ...tier2, ...tier3, ...tier4];
+      // Primary pool (past exams & extra worksheet practice) takes priority over
+      // homework submission questions already solved and submitted.
+      // Tier 1: Primary unmastered cards matching active weaknesses (blind reinforcement)
+      const tier1 = shuffleCopy(list.filter(c => !isHwSub(c) && st.mastery[c.id] !== 'mastered' && matchesWeakness(c)));
+      // Tier 2: Other primary unmastered cards
+      const tier2 = shuffleCopy(list.filter(c => !isHwSub(c) && st.mastery[c.id] !== 'mastered' && !matchesWeakness(c)));
+      // Tier 3: Primary mastered cards marked for focus
+      const tier3 = shuffleCopy(list.filter(c => !isHwSub(c) && st.mastery[c.id] === 'mastered' && st.focus.has(c.id)));
+      // Tier 4: Unmastered homework submission cards explicitly flagged for review or focus
+      const tier4 = shuffleCopy(list.filter(c => isHwSub(c) && st.mastery[c.id] !== 'mastered' && (isReview(c) || st.focus.has(c.id))));
+      // Tier 5: Other unmastered homework submission cards (fallback once primary unmastered are exhausted)
+      const tier5 = shuffleCopy(list.filter(c => isHwSub(c) && st.mastery[c.id] !== 'mastered' && !isReview(c) && !st.focus.has(c.id)));
+      // Tier 6: Remaining primary mastered cards
+      const tier6 = shuffleCopy(list.filter(c => !isHwSub(c) && st.mastery[c.id] === 'mastered' && !st.focus.has(c.id)));
+      // Tier 7: Mastered homework submission cards (lowest priority)
+      const tier7 = shuffleCopy(list.filter(c => isHwSub(c) && st.mastery[c.id] === 'mastered'));
+      return [...tier1, ...tier2, ...tier3, ...tier4, ...tier5, ...tier6, ...tier7];
     };
 
     const pool = cards.filter(c => !excludeSet.has(c.id));

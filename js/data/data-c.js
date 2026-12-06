@@ -123,7 +123,7 @@
         isTrue: true,
         statement: String.raw`תהי $a_n$ סדרה. $a_n$ היא סדרה קבועה אם ורק אם קיים $L \in \mathbb{R}$ כך שלכל $\varepsilon > 0$, לכל $N \ge 0$ ולכל $n > N$ טבעי מתקיים $\lvert a_n - L \rvert < \varepsilon$.`,
         hint: String.raw`הציבו $N = 0$: אז האי-שוויון מתקיים לכל $n \in \mathbb{N}$ ולכל $\varepsilon > 0$! מה זה אומר על $\lvert a_n - L \rvert$?`,
-        explanation: String.raw`($\Rightarrow$) אם $a_n = L$ לכל $n$, אז $\lvert a_n - L \rvert = 0 < \varepsilon$ לכל $\varepsilon > 0$ וכל $n > N \ge 0$. ($\Leftarrow$) בבחירת $N = 0$, לכל $n \in \mathbb{N}$ ולכל $\varepsilon > 0$ מתקיים $0 \le \lvert a_n - L \rvert < \varepsilon$. לכן $\lvert a_n - L \rvert = 0$, כלומר $a_n = L$ לכל $n$ (הסדרה קבועה).`,
+        explanation: String.raw`<strong>($\Rightarrow$)</strong> אם $a_n = L$ לכל $n$, אז $\lvert a_n - L \rvert = 0 < \varepsilon$ לכל $\varepsilon > 0$ וכל $n > N \ge 0$.<br><strong>($\Leftarrow$)</strong> בבחירת $N = 0$, לכל $n \in \mathbb{N}$ ולכל $\varepsilon > 0$ מתקיים $0 \le \lvert a_n - L \rvert < \varepsilon$.<br>לכן $\lvert a_n - L \rvert = 0$, כלומר $a_n = L$ לכל $n$ (הסדרה קבועה).`,
         trap: String.raw`החלפת הכמת ״קיים $N$״ ב-״לכל $N$״ מבטלת את האפשרות להתעלם ממספר סופי של איברים ראשונים ומאלצת את כל האיברים להיות שווים ל-$L$.`
       },
       {
@@ -143,6 +143,7 @@
         shortTitle: String.raw`סדרה עם $\lvert a_n \rvert \ge 2026$ ו-$\bigl\lvert \frac{a_{n+1}}{a_n} \bigr\rvert \to \frac{2026}{2027}$`,
         exam: 'גיליון 4',
         examRef: 'שאלה 1ה',
+        hwSubmission: true,
         topic: 'מבחן המנה והשורש',
         isTrue: false,
         statement: String.raw`קיימת סדרה $a_n$ המקיימת $\lvert a_n \rvert \ge 2026$ לכל $n \in \mathbb{N}$ וגם $\lim_{n\to\infty} \Bigl\lvert \frac{a_{n+1}}{a_n} \Bigr\rvert = \frac{2026}{2027}$.`,
@@ -155,6 +156,7 @@
         shortTitle: String.raw`$a_n$ עם 2 גבולות חלקיים ו-$b_n$ עם 2 $\implies a_n+b_n$ מתבדרת`,
         exam: 'גיליון 5',
         examRef: 'שאלה 3ד',
+        hwSubmission: true,
         topic: 'תתי-סדרות וגבולות חלקיים',
         isTrue: false,
         statement: String.raw`יהיו $L_1, L_2, L_3, L_4$ מספרים שונים זה מזה. אם $L_1, L_2$ הם הגבולות החלקיים היחידים של $a_n$, ו-$L_3, L_4$ הם הגבולות החלקיים היחידים של $b_n$ (שתיהן חסומות), אז הסדרה $a_n + b_n$ אינה מתכנסת.`,
@@ -167,11 +169,12 @@
         shortTitle: String.raw`$a_n+b_n \to 2$ ו-$a_n^2+b_n^2 \to 2 \implies a_n, b_n \to 1$`,
         exam: 'גיליון 3',
         examRef: 'שאלה 2ו',
+        hwSubmission: true,
         topic: 'גבולות ואריתמטיקה',
         isTrue: true,
         statement: String.raw`אם $\lim_{n\to\infty}(a_n + b_n) = 2$ וגם $\lim_{n\to\infty}(a_n^2 + b_n^2) = 2$, אז $\lim_{n\to\infty} a_n = 1$ ו-$\lim_{n\to\infty} b_n = 1$.`,
         hint: String.raw`נסו לבטא את $(a_n - b_n)^2$ בעזרת $a_n^2 + b_n^2$ ו-$(a_n + b_n)^2$ (או את $(a_n - 1)^2 + (b_n - 1)^2$).`,
-        explanation: String.raw`לפי כפל מקוצר: $(a_n - b_n)^2 = 2(a_n^2 + b_n^2) - (a_n + b_n)^2 \to 2\cdot 2 - 2^2 = 0$. מכאן $\lvert a_n - b_n \rvert = \sqrt{(a_n - b_n)^2} \to 0$, ולכן $a_n - b_n \to 0$. מאריתמטיקה: $a_n = \frac{(a_n+b_n)+(a_n-b_n)}{2} \to 1$ ובדומה $b_n \to 1$.`,
+        explanation: String.raw`לפי כפל מקוצר: $(a_n - b_n)^2 = 2(a_n^2 + b_n^2) - (a_n + b_n)^2 \to 2\cdot 2 - 2^2 = 0$.<br>מכאן $\lvert a_n - b_n \rvert = \sqrt{(a_n - b_n)^2} \to 0$, ולכן $a_n - b_n \to 0$.<br>מאריתמטיקה: $a_n = \frac{(a_n+b_n)+(a_n-b_n)}{2} \to 1$, ובדומה $b_n \to 1$.`,
         trap: String.raw`אל תנסו לחלץ $a_n$ ממעלה שנייה בלי לדעת קיום גבול — השתמשו בזהות אלגברית שנותנת $0$, ושורש של סדרה אי-שלילית השואפת ל-$0$ שואף ל-$0$.`
       },
       {
@@ -183,7 +186,7 @@
         isTrue: true,
         statement: String.raw`אם $a_n \to L$ ו-$b_n \to K$, לכל אינדקס זוגי מתקיים $a_n < b_n$ ולכל אינדקס אי-זוגי מתקיים $b_n < a_n$, אז $L = K$.`,
         hint: String.raw`הפעילו את תכונת הסדר של גבולות בנפרד על תת-הסדרה הזוגית ועל תת-הסדרה האי-זוגית.`,
-        explanation: String.raw`כיוון ש-$a_n \to L$ ו-$b_n \to K$, גם תתי-הסדרות שואפות לאותם גבולות. מתת-הסדרה הזוגית $a_{2k} < b_{2k}$ נובע (מתכונת הסדר) $L \le K$. מתת-הסדרה האי-זוגית $b_{2k-1} < a_{2k-1}$ נובע $K \le L$. לכן $L = K$.`,
+        explanation: String.raw`כיוון ש-$a_n \to L$ ו-$b_n \to K$, גם תתי-הסדרות שואפות לאותם גבולות.<br>מתת-הסדרה הזוגית $a_{2k} < b_{2k}$ נובע (מתכונת הסדר) $L \le K$.<br>מתת-הסדרה האי-זוגית $b_{2k-1} < a_{2k-1}$ נובע $K \le L$.<br>לכן $L = K$.`,
         trap: String.raw`אין צורך שהאי-שוויון יתקיים לכל $n$ כדי להסיק $L \le K$ — מספיקה תת-סדרה אינסופית אחת!`
       },
       {
@@ -231,7 +234,7 @@
         isTrue: true,
         statement: String.raw`אם $a_n$ מתכנסת לגבול סופי, אז $\lim_{n\to\infty} \left(\frac{a_n}{n}\right)^n = 0$.`,
         hint: String.raw`סדרה מתכנסת היא חסומה! חסמו את $\lvert a_n \rvert \le M$ והשוו ל-$\left(\frac{1}{2}\right)^n$ עבור $n$ גדול.`,
-        explanation: String.raw`כיוון ש-$a_n$ מתכנסת, היא חסומה: קיים $M > 0$ כך ש-$\lvert a_n \rvert \le M$ לכל $n$. לכל $n \ge 2M$ מתקיים $0 \le \left\lvert \frac{a_n}{n} \right\rvert^n \le \left(\frac{M}{2M}\right)^n = \left(\frac{1}{2}\right)^n \to 0$. לפי סנדוויץ׳ וגבול ערך מוחלט, $\lim_{n\to\infty} \left(\frac{a_n}{n}\right)^n = 0$.`,
+        explanation: String.raw`כיוון ש-$a_n$ מתכנסת, היא חסומה: קיים $M > 0$ כך ש-$\lvert a_n \rvert \le M$ לכל $n$.<br>לכל $n \ge 2M$ מתקיים $0 \le \left\lvert \frac{a_n}{n} \right\rvert^n \le \left(\frac{M}{2M}\right)^n = \left(\frac{1}{2}\right)^n \to 0$.<br>לפי סנדוויץ׳ וגבול ערך מוחלט, $\lim_{n\to\infty} \left(\frac{a_n}{n}\right)^n = 0$.`,
         trap: String.raw`בניגוד ל-$1^\infty$, כאן הבסיס שואף ל-$0$ (צורה $0^\infty$ שהיא כן מוגדרת ושואפת ל-$0$), ולכן אין כאן מלכודת.`
       },
       {
@@ -267,7 +270,7 @@
         isTrue: true,
         statement: String.raw`אם $a_n > 0$ לכל $n$ ומתקיים $\lim_{n\to\infty} a_n = \infty$, אז $\lim_{n\to\infty} a_n^{\frac{1}{a_n}} = 1$.`,
         hint: String.raw`חסמו את $a_n$ בין שני שלמים עוקבים $k_n \le a_n < k_n + 1$ והשתמשו ב-$\sqrt[k]{k} \to 1$.`,
-        explanation: String.raw`לכל $n$ מספיק גדול $a_n \ge 1$. נסמן $k_n = \lfloor a_n \rfloor \in \mathbb{N}$, ואז $k_n \to \infty$ ו-$k_n \le a_n < k_n + 1$. מכאן $1 \le a_n^{1/a_n} \le (k_n + 1)^{1/k_n} = \left((k_n+1)^{\frac{1}{k_n+1}}\right)^{\frac{k_n+1}{k_n}} \to 1^1 = 1$, ובסנדוויץ׳ הגבול הוא $1$.`,
+        explanation: String.raw`לכל $n$ מספיק גדול $a_n \ge 1$. נסמן $k_n = \lfloor a_n \rfloor \in \mathbb{N}$, ואז $k_n \to \infty$ ו-$k_n \le a_n < k_n + 1$.<br>מכאן $1 \le a_n^{1/a_n} \le (k_n + 1)^{1/k_n} = \left((k_n+1)^{\frac{1}{k_n+1}}\right)^{\frac{k_n+1}{k_n}} \to 1^1 = 1$.<br>לפי כלל הסנדוויץ׳, הגבול הוא $1$.`,
         trap: String.raw`זה הכללה נכונה של הגבול המיוחד $\sqrt[n]{n} \to 1$ לכל סדרה השואפת ל-$\infty$ (גם לא שלמה).`
       },
       {
@@ -327,7 +330,7 @@
         isTrue: true,
         statement: String.raw`יהיו $a_n, b_n$ סדרות חסומות. אם $\limsup \lvert a_n - b_n \rvert = 0$, אז $a_n$ מתכנסת אם ורק אם $b_n$ מתכנסת.`,
         hint: String.raw`מה קורה לסדרה אי-שלילית שה-$\limsup$ שלה הוא $0$?`,
-        explanation: String.raw`כיוון ש-$\lvert a_n - b_n \rvert \ge 0$, מתקיים $0 \le \liminf \lvert a_n - b_n \rvert \le \limsup \lvert a_n - b_n \rvert = 0$, ולכן $\lim_{n\to\infty} (a_n - b_n) = 0$. אם $a_n \to L$, אז $b_n = a_n - (a_n - b_n) \to L - 0 = L$, ובסימטריה להפך.`,
+        explanation: String.raw`כיוון ש-$\lvert a_n - b_n \rvert \ge 0$, מתקיים $0 \le \liminf \lvert a_n - b_n \rvert \le \limsup \lvert a_n - b_n \rvert = 0$, ולכן $\lim_{n\to\infty} (a_n - b_n) = 0$.<br>אם $a_n \to L$, אז $b_n = a_n - (a_n - b_n) \to L - 0 = L$, ובסימטריה להפך.`,
         trap: String.raw`זכרו כלל זהב: אם $c_n \ge 0$ ו-$\limsup c_n = 0$, אז בהכרח $\lim_{n\to\infty} c_n = 0$!`
       },
       {
@@ -339,7 +342,7 @@
         isTrue: true,
         statement: String.raw`תהי $a_n$ סדרה המקיימת $1 < a_n < 2$ לכל $n$. אז מתקיים $\limsup_{n\to\infty} \frac{1}{a_n} = \frac{1}{\liminf_{n\to\infty} a_n}$.`,
         hint: String.raw`כשהופכים מספר חיובי ($\frac{1}{t}$), מה קורה לגדול ביותר ולקטן ביותר?`,
-        explanation: String.raw`כיוון ש-$a_n \in (1, 2)$, הסדרה חסומה ומרחקה מ-$0$ חיובי. לכל תת-סדרה מתכנסת $a_{n_k} \to L \in [1, 2]$ מתקיים $\frac{1}{a_{n_k}} \to \frac{1}{L}$, והפעולה $L \mapsto \frac{1}{L}$ הופכת סדר. לכן הגבול החלקי המקסימלי של $\frac{1}{a_n}$ מתקבל מהגבול החלקי המינימלי של $a_n$, כלומר $\frac{1}{\liminf a_n}$.`,
+        explanation: String.raw`כיוון ש-$a_n \in (1, 2)$, הסדרה חסומה ומרחקה מ-$0$ חיובי.<br>לכל תת-סדרה מתכנסת $a_{n_k} \to L \in [1, 2]$ מתקיים $\frac{1}{a_{n_k}} \to \frac{1}{L}$, והפעולה $L \mapsto \frac{1}{L}$ הופכת סדר.<br>לכן הגבול החלקי המקסימלי של $\frac{1}{a_n}$ מתקבל מהגבול החלקי המינימלי של $a_n$, כלומר $\frac{1}{\liminf a_n}$.`,
         trap: String.raw`המסיח הנפוץ במבחן כותב $\frac{1}{\limsup a_n}$ — אבל חלוקה הופכת מקסימום למינימום (בדומה ל-$\limsup(-a_n) = -\liminf a_n$).`
       },
       {
@@ -387,7 +390,7 @@
         isTrue: true,
         statement: String.raw`יהיו $a_n, b_n$ סדרות המקיימות $b_n = a_n^2 - 2a_n$. אם $b_n$ מתכנסת, אז $a_n$ חסומה.`,
         hint: String.raw`השלימו לריבוע: $a_n^2 - 2a_n = (a_n - 1)^2 - 1$.`,
-        explanation: String.raw`כיוון ש-$b_n$ מתכנסת, היא חסומה: קיים $M > 0$ כך ש-$\lvert b_n \rvert \le M$ לכל $n$. מהשלמה לריבוע $(a_n - 1)^2 = b_n + 1 \le M + 1$, ולכן $\lvert a_n - 1 \rvert \le \sqrt{M + 1}$. מכאן $a_n$ חסומה.`,
+        explanation: String.raw`כיוון ש-$b_n$ מתכנסת, היא חסומה: קיים $M > 0$ כך ש-$\lvert b_n \rvert \le M$ לכל $n$.<br>מהשלמה לריבוע: $(a_n - 1)^2 = b_n + 1 \le M + 1$, ולכן $\lvert a_n - 1 \rvert \le \sqrt{M + 1}$.<br>מכאן $a_n$ חסומה.`,
         trap: String.raw`שימו לב: $a_n$ חייבת להיות <strong>חסומה</strong>, אך אינה חייבת להתכנס! (למשל $a_n = 1 + 2(-1)^n$ נותנת $b_n = 3$ קבועה).`
       },
       {
@@ -395,6 +398,7 @@
         shortTitle: String.raw`$\frac{a_n}{b_n} \to 2 \implies \lvert a_n - 2b_n \rvert \to 0$`,
         exam: 'גיליון 3',
         examRef: 'שאלה 2ג',
+        hwSubmission: true,
         topic: 'גבולות ואריתמטיקה',
         isTrue: false,
         statement: String.raw`אם $b_n \neq 0$ לכל $n \in \mathbb{N}$ וגם $\lim_{n\to\infty} \frac{a_n}{b_n} = 2$, אז לכל $\varepsilon > 0$ קיים $N \in \mathbb{N}$ כך שלכל $n > N$ מתקיים $\lvert a_n - 2b_n \rvert < \varepsilon$.`,
@@ -407,6 +411,7 @@
         shortTitle: String.raw`$\limsup(b_n - a_n) \le 0 \implies b_n \le a_n$ בזנב`,
         exam: 'גיליון 5',
         examRef: 'שאלה 3ה',
+        hwSubmission: true,
         topic: 'limsup ו-liminf',
         isTrue: false,
         statement: String.raw`יהיו $a_n, b_n$ סדרות חסומות. אם $\limsup_{n\to\infty}(b_n - a_n) \le 0$, אז קיים $N \in \mathbb{N}$ כך שלכל $n > N$ מתקיים $b_n \le a_n$.`,
@@ -462,7 +467,10 @@
         ],
         correctIndex: 3,
         hint: String.raw`הוציאו גורם $2$ מהחזקה $2^{2n+1} = 2 \cdot 2^{2n}$ והכניסו את $2^{2n}$ לתוך הסוגריים $(2n-a)^{2n}$ כדי לקבל $(4n-2a)^{2n}$.`,
-        solution: String.raw`נכתוב $2^{2n+1} = 2 \cdot 2^{2n}$ ונאחד חזקות: $$\frac{2^{2n+1}(2n-a)^{2n}}{(4n+3)^{2n}} = 2\left(\frac{4n - 2a}{4n + 3}\right)^{2n} = 2\left(1 + \frac{-2a - 3}{4n + 3}\right)^{2n}$$ כיוון ש-$\frac{2n(-2a-3)}{4n+3} \to \frac{-2a-3}{2}$, הגבול הוא $2e^{\frac{-2a-3}{2}}$. נשווה ל-$2e^2$: $$\frac{-2a - 3}{2} = 2 \implies -2a - 3 = 4 \implies a = -\frac{7}{2}.$$`,
+        solution: String.raw`נכתוב $2^{2n+1} = 2 \cdot 2^{2n}$ ונאחד חזקות:
+$$\frac{2^{2n+1}(2n-a)^{2n}}{(4n+3)^{2n}} = 2\left(\frac{4n - 2a}{4n + 3}\right)^{2n} = 2\left(1 + \frac{-2a - 3}{4n + 3}\right)^{2n}$$
+כיוון ש-$\frac{2n(-2a-3)}{4n+3} \to \frac{-2a-3}{2}$, הגבול הוא $2e^{\frac{-2a-3}{2}}$.<br>נשווה ל-$2e^2$:
+$$\frac{-2a - 3}{2} = 2 \implies -2a - 3 = 4 \implies a = -\frac{7}{2}.$$`,
         breakdown: [
           { letter: 'א', ok: false, text: String.raw`נותן מעריך $\frac{3-3}{2} = 0$, כלומר גבול $2$.` },
           { letter: 'ב', ok: false, text: String.raw`נותן מעריך $\frac{5-3}{2} = 1$, כלומר גבול $2e$.` },
@@ -486,7 +494,7 @@
         ],
         correctIndex: 3,
         hint: String.raw`בדקו מה קורה ל-$\lvert a_n - b_n \rvert \ge 0$ כאשר ה-$\limsup$ שלה הוא $0$, ונסו להפיל את (ב) עם $a_n = b_n = (-1)^n$.`,
-        solution: String.raw`כיוון ש-$\lvert a_n - b_n \rvert \ge 0$, מתקיים $0 \le \liminf \lvert a_n - b_n \rvert \le \limsup \lvert a_n - b_n \rvert = 0$, ולכן $\lim_{n\to\infty} (a_n - b_n) = 0$. אם $a_n \to L$, אז $b_n = a_n - (a_n - b_n) \to L$, ובאופן סימטרי אם $b_n$ מתכנסת אז $a_n$ מתכנסת.`,
+        solution: String.raw`כיוון ש-$\lvert a_n - b_n \rvert \ge 0$, מתקיים:<br>$0 \le \liminf \lvert a_n - b_n \rvert \le \limsup \lvert a_n - b_n \rvert = 0$, ולכן $\lim_{n\to\infty} (a_n - b_n) = 0$.<br>אם $a_n \to L$, אז $b_n = a_n - (a_n - b_n) \to L$.<br>באופן סימטרי, אם $b_n$ מתכנסת אז גם $a_n$ מתכנסת.`,
         breakdown: [
           { letter: 'א', ok: false, text: String.raw`לא נכון: $a_n = 1,2,1,2,\dots$ ו-$b_n = 2,1,2,1,\dots$ נותנות $\limsup(a_n b_n) = 2 \neq 4$.` },
           { letter: 'ב', ok: false, text: String.raw`לא נכון: $a_n = b_n = (-1)^n$ מקיימות $2 = 1+1$ וגם $-2 = -1-1$, אך אינן מתכנסות.` },
@@ -512,7 +520,9 @@
         ],
         correctIndex: 0,
         hint: String.raw`הכפילו בצמוד וחלקו מונה ומכנה ב-$n$. מהו המקדם של $n$ במונה ובמכנה?`,
-        solution: String.raw`נכפיל בצמוד: $$\frac{(n^2 + an + 2) - (n^2 + n + 1)}{\sqrt{n^2 + an + 2} + \sqrt{n^2 + n + 1}} = \frac{(a - 1)n + 1}{\sqrt{n^2 + an + 2} + \sqrt{n^2 + n + 1}}$$ נחלק מונה ומכנה ב-$n$ ונקבל שהגבול הוא $\frac{a - 1}{1 + 1} = \frac{a - 1}{2}$. מהשוואה ל-$\frac{1}{2}$ נקבל $a - 1 = 1$, כלומר $a = 2$.`,
+        solution: String.raw`נכפיל בצמוד:
+$$\frac{(n^2 + an + 2) - (n^2 + n + 1)}{\sqrt{n^2 + an + 2} + \sqrt{n^2 + n + 1}} = \frac{(a - 1)n + 1}{\sqrt{n^2 + an + 2} + \sqrt{n^2 + n + 1}}$$
+נחלק מונה ומכנה ב-$n$ ונקבל שהגבול הוא $\frac{a - 1}{1 + 1} = \frac{a - 1}{2}$.<br>מהשוואה ל-$\frac{1}{2}$ נקבל $a - 1 = 1$, כלומר $a = 2$.`,
         breakdown: [
           { letter: 'א', ok: true, text: String.raw`נכון! $\frac{2 - 1}{2} = \frac{1}{2}$.` },
           { letter: 'ב', ok: false, text: String.raw`נותן $\frac{3-1}{2} = 1$.` },
@@ -563,7 +573,7 @@
         ],
         correctIndex: 0,
         hint: String.raw`אם $a_n^4 \to L \ge 0$, אילו ערכים בכלל יכולים להיות גבולות חלקיים של $a_n$?`,
-        solution: String.raw`נסמן $\lim a_n^4 = L \ge 0$. אז $\lvert a_n \rvert = \sqrt[4]{a_n^4} \to \sqrt[4]{L}$, ולכן $a_n$ חסומה והגבולות החלקיים האפשריים היחידים שלה הם $\sqrt[4]{L}$ ו-$-\sqrt[4]{L}$. אם $L = 0$ אז $a_n \to 0$. אם $L > 0$, כיוון ש-$\limsup a_n \le 0$, הערך החיובי $+\sqrt[4]{L}$ נפסל, ולכן הגבול החלקי היחיד הוא $-\sqrt[4]{L}$, כלומר $a_n \to -\sqrt[4]{L}$.`,
+        solution: String.raw`נסמן $\lim a_n^4 = L \ge 0$.<br>אז $\lvert a_n \rvert = \sqrt[4]{a_n^4} \to \sqrt[4]{L}$, ולכן $a_n$ חסומה והגבולות החלקיים האפשריים היחידים שלה הם $+\sqrt[4]{L}$ ו-$-\sqrt[4]{L}$.<br>אם $L = 0$, אז $a_n \to 0$.<br>אם $L > 0$, כיוון ש-$\limsup a_n \le 0$, הערך החיובי $+\sqrt[4]{L}$ נפסל.<br>לכן הגבול החלקי היחיד הוא $-\sqrt[4]{L}$, כלומר $a_n \to -\sqrt[4]{L}$.`,
         breakdown: [
           { letter: 'א', ok: true, text: String.raw`נכון! נותר רק גבול חלקי יחיד (אי-חיובי) לסדרה חסומה.` },
           { letter: 'ב', ok: false, text: String.raw`דוגמה נגדית: $a_{2k}=2, a_{2k-1}=4$ ו-$b_{2k}=2, b_{2k-1}=1$ נותנות $a_n^{b_n} = 4$.` },
@@ -587,7 +597,7 @@
         ],
         correctIndex: 1,
         hint: String.raw`בדקו לפי הגדרת הגבול את (ב): אם $n_k \to \infty$, האם $n_k > N$ לכל $k$ מספיק גדול?`,
-        solution: String.raw`יהי $\varepsilon > 0$. כיוון ש-$a_n \to L$, קיים $N$ כך שלכל $n > N$ מתקיים $\lvert a_n - L \rvert < \varepsilon$. כיוון ש-$n_k \to \infty$, קיים $K$ כך שלכל $k > K$ מתקיים $n_k > N$, ולכן $\lvert a_{n_k} - L \rvert < \varepsilon$. (אין צורך ש-$n_k$ תהיה עולה ממש!).`,
+        solution: String.raw`יהי $\varepsilon > 0$.<br>כיוון ש-$a_n \to L$, קיים $N$ כך שלכל $n > N$ מתקיים $\lvert a_n - L \rvert < \varepsilon$.<br>כיוון ש-$n_k \to \infty$, קיים $K$ כך שלכל $k > K$ מתקיים $n_k > N$.<br>לכן לכל $k > K$ מתקיים $\lvert a_{n_k} - L \rvert < \varepsilon$ (אין צורך ש-$n_k$ תהיה עולה ממש!).`,
         breakdown: [
           { letter: 'א', ok: false, text: String.raw`דוגמה נגדית: $a_{2k} = \frac{1}{2}, a_{2k-1} = \frac{1}{3}$. אז $0 \le a_n^n \le (\frac{1}{2})^n \to 0$ אך $a_n$ לא מתכנסת.` },
           { letter: 'ב', ok: true, text: String.raw`נכון! נובע ישירות מהגדרת הגבול ומהגדרת $n_k \to \infty$.` },
@@ -611,7 +621,7 @@
         ],
         correctIndex: 0,
         hint: String.raw`השוו בין $a < b \le \sup B$ לבין הגדרת הסופרמום כחסם העליון הקטן ביותר.`,
-        solution: String.raw`לכל $a \in A$ קיים $b \in B$ כך ש-$a < b \le \sup B$. לכן $\sup B$ הוא חסם מלעיל של הקבוצה $A$. כיוון ש-$\sup A$ הוא החסם מלעיל הקטן ביותר של $A$, נובע $\sup A \le \sup B$.`,
+        solution: String.raw`לכל $a \in A$ קיים $b \in B$ כך ש-$a < b \le \sup B$.<br>לכן $\sup B$ הוא חסם מלעיל של הקבוצה $A$.<br>כיוון ש-$\sup A$ הוא החסם מלעיל הקטן ביותר של $A$, נובע $\sup A \le \sup B$.`,
         breakdown: [
           { letter: 'א', ok: true, text: String.raw`נכון! $\sup B$ חוסם את $A$ מלמעלה ולכן $\sup A \le \sup B$.` },
           { letter: 'ב', ok: false, text: String.raw`דוגמה נגדית: $A = (0, 1), B = \{1\}$ (יוצא $\sup A = \sup B = 1$).` },
@@ -635,7 +645,7 @@
         ],
         correctIndex: 2,
         hint: String.raw`חשבו את $a_2$ והשוו ל-$a_1 = 3$. מהם הערכים המועמדים לגבול סופי?`,
-        solution: String.raw`מתקיים $a_2 = \frac{9+2}{3} = \frac{11}{3} > 3 = a_1$, ובאינדוקציה הסדרה עולה ממש, כי $a_{n+1} \ge a_n \ge 3 > 0 \implies a_{n+2} = \frac{a_{n+1}^2+2}{3} \ge \frac{a_n^2+2}{3} = a_{n+1}$. כל סדרה מונוטונית מתכנסת במובן הרחב! הערכים המועמדים לגבול סופי הם פתרונות $L = \frac{L^2+2}{3}$, כלומר $L = 1, 2$ — שניהם קטנים מ-$a_1 = 3$ ולכן נפסלים. מכאן $\lim_{n\to\infty} a_n = \infty$, כלומר מתכנסת במובן הרחב.`,
+        solution: String.raw`מתקיים $a_2 = \frac{9+2}{3} = \frac{11}{3} > 3 = a_1$.<br>באינדוקציה הסדרה עולה ממש, כי $a_{n+1} \ge a_n \ge 3 > 0 \implies a_{n+2} = \frac{a_{n+1}^2+2}{3} \ge \frac{a_n^2+2}{3} = a_{n+1}$.<br>כל סדרה מונוטונית מתכנסת במובן הרחב!<br>הערכים המועמדים לגבול סופי הם פתרונות $L = \frac{L^2+2}{3}$, כלומר $L = 1, 2$ — שניהם קטנים מ-$a_1 = 3$ ולכן נפסלים.<br>מכאן $\lim_{n\to\infty} a_n = \infty$, כלומר הסדרה מתכנסת במובן הרחב.`,
         breakdown: [
           { letter: 'א', ok: false, text: String.raw`לא נכון: הסדרה עולה ממש, ולכן $a_n > a_N$ לכל $n > N$.` },
           { letter: 'ב', ok: false, text: String.raw`נפסל: $a_n \ge 3$ לכל $n$, ולכן $L \ge 3$.` },
@@ -659,7 +669,7 @@
         ],
         correctIndex: 0,
         hint: String.raw`אם $0 \le \liminf a_n < \limsup a_n$, העלו בריבוע את שני הצדדים וראו מה קורה ל-$a_n^2$.`,
-        solution: String.raw`כיוון ש-$a_n^2 \to L \ge 0$, הסדרה $\lvert a_n \rvert = \sqrt{a_n^2} \to \sqrt{L}$ ולכן $a_n$ חסומה. אם $a_n$ לא הייתה מתכנסת, אז $0 \le \liminf a_n < \limsup a_n$, ומהעלאה בריבוע $(\liminf a_n)^2 < (\limsup a_n)^2$ — כלומר ל-$a_n^2$ היו שני גבולות חלקיים שונים, בסתירה להתכנסות $a_n^2$.`,
+        solution: String.raw`כיוון ש-$a_n^2 \to L \ge 0$, הסדרה $\lvert a_n \rvert = \sqrt{a_n^2} \to \sqrt{L}$ ולכן $a_n$ חסומה.<br>נניח בשלילה כי $a_n$ לא מתכנסת; אז $0 \le \liminf a_n < \limsup a_n$.<br>מהעלאה בריבוע נקבל $(\liminf a_n)^2 < (\limsup a_n)^2$ — כלומר ל-$a_n^2$ יש שני גבולות חלקיים שונים, בסתירה להתכנסות $a_n^2$.`,
         breakdown: [
           { letter: 'א', ok: true, text: String.raw`נכון! על $[0, \infty)$ הפונקציה $t \mapsto t^2$ עולה ממש, ולכן אי אפשר ששני גבולות חלקיים אי-שליליים יקבלו אותו ריבוע.` },
           { letter: 'ב', ok: false, text: String.raw`דוגמה נגדית: $a_n = n$. אז $\frac{n}{1+n} \to 1$, אך $a_n \to \infty$ (אין גבול סופי).` },
@@ -683,7 +693,7 @@
         ],
         correctIndex: 0,
         hint: String.raw`חשבו את $a_2$ ואת הערכים המועמדים לגבול מ-$L = 3 - \frac{2}{L}$, וראו לאן הסדרה נעה.`,
-        solution: String.raw`נמצא מועמדים לגבול: $L = 3 - \frac{2}{L} \implies L^2 - 3L + 2 = 0 \implies L = 1, 2$. נחשב $a_2 = 3 - \frac{4}{3} = \frac{5}{3} > \frac{3}{2} = a_1$. באינדוקציה $1 < a_n < 2$ לכל $n$ (אם $1 < a_n < 2$ אז $1 < \frac{2}{a_n} < 2 \implies 1 < 3 - \frac{2}{a_n} < 2$). בנוסף $a_{n+1} - a_n = \frac{(2 - a_n)(a_n - 1)}{a_n} > 0$, ולכן הסדרה עולה ממש וחסומה מלעיל ע״י $2$. מכאן היא מתכנסת ל-$L = 2 > \frac{3}{2}$.`,
+        solution: String.raw`נמצא מועמדים לגבול: $L = 3 - \frac{2}{L} \implies L^2 - 3L + 2 = 0 \implies L = 1, 2$.<br>נחשב $a_2 = 3 - \frac{4}{3} = \frac{5}{3} > \frac{3}{2} = a_1$.<br>באינדוקציה $1 < a_n < 2$ לכל $n$ (אם $1 < a_n < 2$ אז $1 < \frac{2}{a_n} < 2 \implies 1 < 3 - \frac{2}{a_n} < 2$).<br>בנוסף $a_{n+1} - a_n = \frac{(2 - a_n)(a_n - 1)}{a_n} > 0$, ולכן הסדרה עולה ממש וחסומה מלעיל ע״י $2$.<br>מכאן היא מתכנסת ל-$L = 2 > \frac{3}{2}$.`,
         breakdown: [
           { letter: 'א', ok: true, text: String.raw`נכון! הסדרה עולה מ-$\frac{3}{2}$ ומתכנסת ל-$2 > \frac{3}{2}$.` },
           { letter: 'ב', ok: false, text: String.raw`לא נכון: הסדרה עולה ממש החל מ-$\frac{3}{2}$.` },
@@ -707,7 +717,7 @@
         ],
         correctIndex: 2,
         hint: String.raw`מה נובע מ-$a_n^4 \to 1$ לגבי חסימות של $a_n$? ואיזה משפט מבטיח תת-סדרה מתכנסת לכל סדרה חסומה?`,
-        solution: String.raw`כיוון ש-$a_n^4 \to 1$, הסדרה $a_n^4$ חסומה ולכן גם $a_n$ חסומה. נתון ש-$b_n$ חסומה, ולכן גם $b_n^4 - 1$ חסומה. מכפלת שתי סדרות חסומות היא סדרה חסומה, ולכן לפי משפט בולצאנו-ויירשטראס לסדרה $a_n(b_n^4 - 1)$ יש תת-סדרה מתכנסת לגבול סופי.`,
+        solution: String.raw`כיוון ש-$a_n^4 \to 1$, הסדרה $a_n^4$ חסומה ולכן גם $a_n$ חסומה.<br>נתון ש-$b_n$ חסומה, ולכן גם $b_n^4 - 1$ חסומה.<br>מכפלת שתי סדרות חסומות היא סדרה חסומה, ולכן לפי משפט בולצאנו-ויירשטראס לסדרה $a_n(b_n^4 - 1)$ יש תת-סדרה מתכנסת לגבול סופי.`,
         breakdown: [
           { letter: 'א', ok: false, text: String.raw`דוגמה נגדית: $a_n = (-1)^n$ מקיימת $a_n^4 = 1 \to 1$, אך אין לה גבול.` },
           { letter: 'ב', ok: false, text: String.raw`דוגמה נגדית: $a_n = \sqrt[4]{1 + \frac{1}{n}}$ מקיימת $a_n^4 \to 1$, אך $a_n^{4n} = (1+\frac{1}{n})^n \to e \neq 1$.` },
@@ -731,7 +741,7 @@
         ],
         correctIndex: 1,
         hint: String.raw`בדקו את (ב) בשלילה: אם $a_n$ כן הייתה מתכנסת, למה היא הייתה חייבת להתכנס? ומה היה קורה על האינדקסים של תת-הסדרה של $b_n$?`,
-        solution: String.raw`נניח בשלילה כי $a_n$ מתכנסת. כיוון שיש לה תת-סדרה שמתכנסת ל-$1$, בהכרח $\lim_{n\to\infty} a_n = 1$. כעת ניקח את תת-הסדרה $b_{n_k} \to 2$. כיוון ש-$a_n \to 1$, גם על אותם אינדקסים מתקיים $a_{n_k} \to 1$, ולכן $a_{n_k} + b_{n_k} \to 1 + 2 = 3$, בסתירה לנתון! מכאן ש-$a_n$ אינה מתכנסת.`,
+        solution: String.raw`נניח בשלילה כי $a_n$ מתכנסת.<br>כיוון שיש לה תת-סדרה שמתכנסת ל-$1$, בהכרח $\lim_{n\to\infty} a_n = 1$.<br>כעת ניקח את תת-הסדרה $b_{n_k} \to 2$. כיוון ש-$a_n \to 1$, גם על אותם אינדקסים מתקיים $a_{n_k} \to 1$.<br>לכן $a_{n_k} + b_{n_k} \to 1 + 2 = 3$, בסתירה לנתון! מכאן ש-$a_n$ אינה מתכנסת.`,
         breakdown: [
           { letter: 'א', ok: false, text: String.raw`דוגמה נגדית: $a_n = (-1)^n$ ו-$b_n = (-1)^{n+1} + 1$. אז $a_n + b_n = 1$ לכל $n$ (אין ת״ס ל-$3$).` },
           { letter: 'ב', ok: true, text: String.raw`נכון! אם $a_n$ הייתה מתכנסת (בהכרח ל-$1$), היינו מקבלים $a_{n_k} + b_{n_k} \to 3$.` },
@@ -755,7 +765,7 @@
         ],
         correctIndex: 3,
         hint: String.raw`כל סדרה מונוטונית מתכנסת במובן הרחב — באיזה מהסעיפים אי אפשר להגיע לצורה לא מוגדרת ($\infty - \infty$ או $0 \cdot \infty$)?`,
-        solution: String.raw`כל סדרה מונוטונית מתכנסת במובן הרחב (לגבול סופי או ל-$\pm\infty$). לכן $\lvert a_n \rvert$ ו-$\lvert b_n \rvert$ מתכנסות במובן הרחב לגבולות אי-שליליים ב-$[0, \infty]$. בחיבור של שני גבולות אי-שליליים אין צורה לא מוגדרת: אם שניהם סופיים הסכום סופי, ואם לפחות אחד מהם $\infty$ אז $\lvert a_n \rvert + \lvert b_n \rvert \to \infty$.`,
+        solution: String.raw`כל סדרה מונוטונית מתכנסת במובן הרחב (לגבול סופי או ל-$\pm\infty$).<br>לכן $\lvert a_n \rvert$ ו-$\lvert b_n \rvert$ מתכנסות במובן הרחב לגבולות אי-שליליים ב-$[0, \infty]$.<br>בחיבור של שני גבולות אי-שליליים אין צורה לא מוגדרת: אם שניהם סופיים הסכום סופי, ואם לפחות אחד מהם $\infty$ אז $\lvert a_n \rvert + \lvert b_n \rvert \to \infty$.`,
         breakdown: [
           { letter: 'א', ok: false, text: String.raw`דוגמה נגדית ($\infty - \infty$): $a_n = 2n + (-1)^n$ (עולה) ו-$b_n = -2n$ (יורדת), ואז $a_n + b_n = (-1)^n$.` },
           { letter: 'ב', ok: false, text: String.raw`דוגמה נגדית ($0 \cdot \infty$): $a_n = \frac{1}{n}$ (יורדת) ו-$b_n = 2^{k+1}$ בקטעים $2^k \le n < 2^{k+1}$ (עולה), ואז $a_n b_n$ נעה בין $1$ ל-$2$.` },
@@ -781,7 +791,9 @@
         ],
         correctIndex: 1,
         hint: String.raw`כתבו $\frac{n+c}{n-c} = 1 + \frac{2c}{n-c}$. מהו הגבול כפונקציה של $c$?`,
-        solution: String.raw`נכתוב: $$\left(\frac{n+c}{n-c}\right)^n = \left(1 + \frac{2c}{n - c}\right)^n = \left[\left(1 + \frac{1}{\frac{n-c}{2c}}\right)^{\frac{n-c}{2c}}\right]^{\frac{2cn}{n-c}} \to e^{2c}$$ (גם עבור $c = 0$ מקבלים $1 = e^0$). נשווה $e^{2c} = 4 \implies 2c = \ln 4 = 2\ln 2 \implies c = \ln 2$.`,
+        solution: String.raw`נכתוב:
+$$\left(\frac{n+c}{n-c}\right)^n = \left(1 + \frac{2c}{n - c}\right)^n = \left[\left(1 + \frac{1}{\frac{n-c}{2c}}\right)^{\frac{n-c}{2c}}\right]^{\frac{2cn}{n-c}} \to e^{2c}$$
+(גם עבור $c = 0$ מקבלים $1 = e^0$).<br>נשווה $e^{2c} = 4 \implies 2c = \ln 4 = 2\ln 2 \implies c = \ln 2$.`,
         breakdown: [
           { letter: 'א', ok: false, text: String.raw`נותן $e^8 \neq 4$.` },
           { letter: 'ב', ok: true, text: String.raw`נכון! $e^{2\ln 2} = e^{\ln 4} = 4$.` },
@@ -834,7 +846,7 @@
         ],
         correctIndex: 1,
         hint: String.raw`חשבו כל גבול בנפרד: ב-$A$ השתמשו בסנדוויץ׳ על $n$ מחוברים, ב-$B$ חסמו בין $1$ ל-$\sqrt[2n]{2n^2}$, וב-$C$ היזכרו ב-$\sqrt[n]{n!}$.`,
-        solution: String.raw`עבור $A$: $\frac{n}{\sqrt{n^2+n}} \le \sum_{i=1}^n \frac{1}{\sqrt{n^2+i}} \le \frac{n}{\sqrt{n^2+1}}$, ושני הקצוות שואפים ל-$1$, לכן $A = 1$. עבור $B$: $1 \le (n^2+n)^{\frac{1}{2n+1}} \le (2n^2)^{\frac{1}{2n}} = \sqrt[2n]{2} \cdot \sqrt[n]{n} \to 1$, לכן $B = 1$. עבור $C$: כיוון ש-$\sqrt[n]{n!} \to \infty$, מתקיים $C = 0$. לכן $A = B > C$.`,
+        solution: String.raw`<strong>עבור $A$:</strong> $\frac{n}{\sqrt{n^2+n}} \le \sum_{i=1}^n \frac{1}{\sqrt{n^2+i}} \le \frac{n}{\sqrt{n^2+1}}$, ושני הקצוות שואפים ל-$1$, לכן $A = 1$.<br><strong>עבור $B$:</strong> $1 \le (n^2+n)^{\frac{1}{2n+1}} \le (2n^2)^{\frac{1}{2n}} = \sqrt[2n]{2} \cdot \sqrt[n]{n} \to 1$, לכן $B = 1$.<br><strong>עבור $C$:</strong> כיוון ש-$\sqrt[n]{n!} \to \infty$, מתקיים $C = 0$.<br>לכן $A = B > C$.`,
         breakdown: [
           { letter: 'א', ok: false, text: String.raw`$C = 0 \neq 1$.` },
           { letter: 'ב', ok: true, text: String.raw`נכון! $A = 1,\; B = 1,\; C = 0$.` },
@@ -861,7 +873,7 @@
         ],
         correctIndex: 1,
         hint: String.raw`הכפילו את $\sqrt{n^2+3}-n$ בצמוד כדי לראות באיזה קצב הוא שואף ל-$0$, ואז הפעילו את הכללת $e$.`,
-        solution: String.raw`נסמן $c_n = \sqrt{n^2+3} - n = \frac{3}{\sqrt{n^2+3} + n} > 0$. מתקיים $c_n \to 0$, ולכן $\frac{1}{c_n} \to \infty$. נכתוב את הביטוי כ-$\left[\left(1 + c_n\right)^{\frac{1}{c_n}}\right]^{n c_n}$. הבסיס שואף ל-$e$, והמעריך מקיים $n c_n = \frac{3n}{\sqrt{n^2+3}+n} = \frac{3}{\sqrt{1+\frac{3}{n^2}}+1} \to \frac{3}{2}$. לכן הגבול הוא $e^{3/2}$.`,
+        solution: String.raw`נסמן $c_n = \sqrt{n^2+3} - n = \frac{3}{\sqrt{n^2+3} + n} > 0$.<br>מתקיים $c_n \to 0$, ולכן $\frac{1}{c_n} \to \infty$.<br>נכתוב את הביטוי כ-$\left[\left(1 + c_n\right)^{\frac{1}{c_n}}\right]^{n c_n}$.<br>הבסיס שואף ל-$e$, והמעריך מקיים $n c_n = \frac{3n}{\sqrt{n^2+3}+n} = \frac{3}{\sqrt{1+\frac{3}{n^2}}+1} \to \frac{3}{2}$.<br>לכן הגבול הוא $e^{3/2}$.`,
         breakdown: [
           { letter: 'א', ok: false, text: String.raw`זו צורת $1^\infty$ — אסור להשאיף את הבסיס ל-$1$ בנפרד.` },
           { letter: 'ב', ok: true, text: String.raw`נכון! $n(\sqrt{n^2+3}-n) \to \frac{3}{2}$ ולכן מתקבל $e^{3/2}$.` },
@@ -914,7 +926,7 @@
         ],
         correctIndex: 2,
         hint: String.raw`אל תרוצו לפתור משוואת $L$! חשבו קודם את $a_3, a_4, a_5, a_6$.`,
-        solution: String.raw`נחשב את האיברים הראשונים: $a_1 = 1,\; a_2 = 1$, ואז $a_3 = 2 - 1^2 - 1^2 = 0$, $a_4 = 2 - 0^2 - 1^2 = 1$, $a_5 = 2 - 1^2 - 0^2 = 1$, $a_6 = 2 - 1^2 - 1^2 = 0$. כלומר הסדרה מחזורית $(1, 1, 0, 1, 1, 0, \dots)$ (קל באינדוקציה), ולכן יש לה שני גבולות חלקיים ($0$ ו-$1$) ואין לה גבול.`,
+        solution: String.raw`נחשב את האיברים הראשונים: $a_1 = 1,\; a_2 = 1$.<br>$a_3 = 2 - 1^2 - 1^2 = 0$,<br>$a_4 = 2 - 0^2 - 1^2 = 1$,<br>$a_5 = 2 - 1^2 - 0^2 = 1$,<br>$a_6 = 2 - 1^2 - 1^2 = 0$.<br>כלומר הסדרה מחזורית $(1, 1, 0, 1, 1, 0, \dots)$ (קל באינדוקציה), ולכן יש לה שני גבולות חלקיים ($0$ ו-$1$) ואין לה גבול.`,
         breakdown: [
           { letter: 'א', ok: false, text: String.raw`מלכודת קלאסית: פתרון המשוואה $L = 2 - 2L^2$ בלי לבדוק קיום גבול!` },
           { letter: 'ב', ok: false, text: String.raw`הסדרה עולה ויורדת לסירוגין ($1, 1, 0, 1, 1, 0, \dots$).` },
@@ -941,7 +953,7 @@
         ],
         correctIndex: 0,
         hint: String.raw`לאן שואף הבסיס ולאן שואף המעריך? האם זו בכלל צורת אי-ודאות $1^\infty$?`,
-        solution: String.raw`הבסיס שואף ל-$1 > 0$ (לאחר חילוק ב-$n^2$ והשימוש ב-$\frac{\sin n}{n^2} \to 0$). המעריך $\frac{n}{n^2+1} = \frac{1/n}{1 + 1/n^2}$ שואף ל-$0$! כיוון ש-$1^0$ אינה צורת אי-ודאות, לפי אריתמטיקה של חזקות הגבול הוא פשוט $1^0 = 1$.`,
+        solution: String.raw`הבסיס שואף ל-$1 > 0$ (לאחר חילוק ב-$n^2$ והשימוש ב-$\frac{\sin n}{n^2} \to 0$).<br>המעריך $\frac{n}{n^2+1} = \frac{1/n}{1 + 1/n^2}$ שואף ל-$0$!<br>כיוון ש-$1^0$ אינה צורת אי-ודאות, לפי אריתמטיקה של חזקות הגבול הוא פשוט $1^0 = 1$.`,
         breakdown: [
           { letter: 'א', ok: true, text: String.raw`נכון! הבסיס $\to 1 > 0$ והמעריך $\to 0$, לכן הגבול הוא $1^0 = 1$.` },
           { letter: 'ב', ok: false, text: String.raw`מלכודת: הפעלת תבנית $e$ כאילו המעריך שאף ל-$\infty$, כשבפועל המעריך שאף ל-$0$.` },
@@ -966,7 +978,7 @@
         ],
         correctIndex: 0,
         hint: String.raw`חשבו את $a_{n+1} - 4$ במונחי $a_n - 4$! האם המרחק מ-$4$ קטן פי $2$ בכל צעד לכל $c$?`,
-        solution: String.raw`לכל $n \ge 1$ מתקיים $a_{n+1} - 4 = \frac{a_n}{2} - 2 = \frac{1}{2}(a_n - 4)$. באינדוקציה $\lvert a_n - 4 \rvert = \frac{\lvert c - 4 \rvert}{2^{n-1}} \to 0$ לכל $c \in \mathbb{R}$, ולכן $\lim_{n\to\infty} a_n = 4$ ללא תלות ב-$c$.`,
+        solution: String.raw`לכל $n \ge 1$ מתקיים $a_{n+1} - 4 = \frac{a_n}{2} - 2 = \frac{1}{2}(a_n - 4)$.<br>באינדוקציה $\lvert a_n - 4 \rvert = \frac{\lvert c - 4 \rvert}{2^{n-1}} \to 0$ לכל $c \in \mathbb{R}$.<br>לכן $\lim_{n\to\infty} a_n = 4$ ללא תלות ב-$c$.`,
         breakdown: [
           { letter: 'א', ok: true, text: String.raw`נכון! לכל $c \in \mathbb{R}$ הסדרה מתכנסת ל-$4$.` },
           { letter: 'ב', ok: false, text: String.raw`תלוי ב-$c$: אם $c > 4$ הסדרה יורדת ממש, ואם $c = 4$ היא קבועה.` },
@@ -992,7 +1004,7 @@
         ],
         correctIndex: 4,
         hint: String.raw`מצאו את קבוצת הגבולות החלקיים $\mathcal{L}$, והשוו את $\limsup a_n$ מול האיבר הראשון $a_2$ כדי לבדוק את $\sup \{a_n\}$.`,
-        solution: String.raw`עבור $n = 2k$: $\frac{k^2+k}{k^2+1} \to 1$ ו-$(-1)^{k+1}e^{-k} \to 0$, לכן $a_{2k} \to 1$. עבור $n = 2k-1$: $e^{-k} \to 0$, ובגלל $(-1)^{k+1}$ תת-הסדרה מתפצלת לגבולות חלקיים $1$ (כאשר $k$ אי-זוגי) ו-$-1$ (כאשר $k$ זוגי). לכן $\mathcal{L} = \{-1, 1\}$ ומכאן $\limsup a_n = 1$. לעומת זאת $\sup\{a_n\} > 1$ כי כבר $a_2 = 1 + e^{-1} > 1$.`,
+        solution: String.raw`<strong>עבור $n = 2k$:</strong> $\frac{k^2+k}{k^2+1} \to 1$ ו-$(-1)^{k+1}e^{-k} \to 0$, לכן $a_{2k} \to 1$.<br><strong>עבור $n = 2k-1$:</strong> $e^{-k} \to 0$, ובגלל $(-1)^{k+1}$ תת-הסדרה מתפצלת לגבולות חלקיים $1$ (כאשר $k$ אי-זוגי) ו-$-1$ (כאשר $k$ זוגי).<br>לכן $\mathcal{L} = \{-1, 1\}$ ומכאן $\limsup a_n = 1$.<br>לעומת זאת $\sup\{a_n\} > 1$ כי כבר $a_2 = 1 + e^{-1} > 1$.`,
         breakdown: [
           { letter: 'א', ok: false, text: String.raw`יש שני גבולות חלקיים שונים ($1$ ו-$-1$) ולכן הסדרה מתבדרת.` },
           { letter: 'ב', ok: false, text: String.raw`יש בדיוק שני גבולות חלקיים: $\mathcal{L} = \{-1, 1\}$.` },
@@ -1017,7 +1029,7 @@
         ],
         correctIndex: 0,
         hint: String.raw`הפרידו בין איברים עם $n$ זוגי ($n \ge 2$) לבין איברים עם $n$ אי-זוגי ($n \ge 1$).`,
-        solution: String.raw`עבור $n$ זוגי ($n \ge 2$): $(-1)^n + \frac{1}{n} = 1 + \frac{1}{n} \le 1 + \frac{1}{2} = \frac{3}{2}$, והערך $\frac{3}{2}$ מתקבל עבור $n = 2$. עבור $n$ אי-זוגי ($n \ge 1$): $(-1)^n + \frac{1}{n} = -1 + \frac{1}{n} \le 0$ וגם גדול ממש מ-$-1$. בנוסף לכל $\varepsilon > 0$ ניתן לבחור $n$ אי-זוגי המקיים $\frac{1}{n} < \varepsilon$, ולכן $\inf B = -1$ ואינו מתקבל.`,
+        solution: String.raw`<strong>עבור $n$ זוגי ($n \ge 2$):</strong> $(-1)^n + \frac{1}{n} = 1 + \frac{1}{n} \le 1 + \frac{1}{2} = \frac{3}{2}$, והערך $\frac{3}{2}$ מתקבל עבור $n = 2$.<br><strong>עבור $n$ אי-זוגי ($n \ge 1$):</strong> $(-1)^n + \frac{1}{n} = -1 + \frac{1}{n} \le 0$ וגם גדול ממש מ-$-1$.<br>בנוסף, לכל $\varepsilon > 0$ ניתן לבחור $n$ אי-זוגי המקיים $\frac{1}{n} < \varepsilon$, ולכן $\inf B = -1$ ואינו מתקבל.`,
         breakdown: [
           { letter: 'א', ok: true, text: String.raw`נכון! $\max B = \sup B = \frac{3}{2}$ (ב-$n=2$), ו-$\inf B = -1 \notin B$.` },
           { letter: 'ב', ok: false, text: String.raw`הערך $1 + \frac{1}{n}$ לזוגיים מתחיל ב-$n=2$ ($\frac{3}{2}$), לא ב-$n=1$.` },
@@ -1041,7 +1053,7 @@
         ],
         correctIndex: 1,
         hint: String.raw`עברו לערך מוחלט בסעיף ב׳ ($\bigl\lvert \frac{a_{n+1}}{a_n} \bigr\rvert \to \frac{1}{2} < 1$) והפעילו את מבחן המנה.`,
-        solution: String.raw`בסעיף (ב), מאחר ש-$a_n \neq 0$ מתקיים $\lvert a_n \rvert > 0$, ומגבול של ערך מוחלט $\lim_{n\to\infty} \frac{\lvert a_{n+1} \rvert}{\lvert a_n \rvert} = \bigl\lvert -\frac{1}{2} \bigr\rvert = \frac{1}{2} < 1$. ממבחן המנה נובע $\lvert a_n \rvert \to 0$, ומשקילות ערך מוחלט באפס נובע $\lim_{n\to\infty} a_n = 0$.`,
+        solution: String.raw`בסעיף (ב), מאחר ש-$a_n \neq 0$ מתקיים $\lvert a_n \rvert > 0$.<br>מגבול של ערך מוחלט: $\lim_{n\to\infty} \frac{\lvert a_{n+1} \rvert}{\lvert a_n \rvert} = \bigl\lvert -\frac{1}{2} \bigr\rvert = \frac{1}{2} < 1$.<br>ממבחן המנה נובע $\lvert a_n \rvert \to 0$, ומשקילות ערך מוחלט באפס נובע $\lim_{n\to\infty} a_n = 0$.`,
         breakdown: [
           { letter: 'א', ok: false, text: String.raw`דוגמה נגדית: $a_n = \sqrt{n}$ (או הסדרה ההרמונית $\sum_{k=1}^n \frac{1}{k}$).` },
           { letter: 'ב', ok: true, text: String.raw`נכון! מבחן המנה על $\lvert a_n \rvert > 0$ נותן $\lvert a_n \rvert \to 0 \iff a_n \to 0$.` },

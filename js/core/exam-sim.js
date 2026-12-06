@@ -85,9 +85,11 @@
 
   function pickDiverseCards(sourceCards, masteryMap, count) {
     if (!Array.isArray(sourceCards) || sourceCards.length === 0 || count <= 0) return [];
-    const unmastered = shuffleCopy(sourceCards.filter(c => masteryMap[c.id] !== 'mastered'));
-    const mastered = shuffleCopy(sourceCards.filter(c => masteryMap[c.id] === 'mastered'));
-    const ordered = [...unmastered, ...mastered];
+    const primaryUnmastered = shuffleCopy(sourceCards.filter(c => !c.hwSubmission && masteryMap[c.id] !== 'mastered'));
+    const hwUnmastered = shuffleCopy(sourceCards.filter(c => c.hwSubmission && masteryMap[c.id] !== 'mastered'));
+    const primaryMastered = shuffleCopy(sourceCards.filter(c => !c.hwSubmission && masteryMap[c.id] === 'mastered'));
+    const hwMastered = shuffleCopy(sourceCards.filter(c => c.hwSubmission && masteryMap[c.id] === 'mastered'));
+    const ordered = [...primaryUnmastered, ...hwUnmastered, ...primaryMastered, ...hwMastered];
 
     const picked = [];
     const usedIds = new Set();
