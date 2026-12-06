@@ -406,7 +406,10 @@
 
     const cardAiBtn = stage.querySelector('#cardAiAskBtn');
     if (cardAiBtn && window.CalcAITutor) {
-      cardAiBtn.addEventListener('click', () => window.CalcAITutor.openForCurrentCard());
+      cardAiBtn.addEventListener('click', e => {
+        e.stopPropagation();
+        window.CalcAITutor.openForCurrentCard();
+      });
     }
 
     const rateReviewBtn = stage.querySelector('#rateReviewBtn');
@@ -433,6 +436,7 @@
 
     bindSwipe(stage.querySelector('#activeCardEl'), () => navigate(-1), () => navigate(1));
     renderKaTeX(stage);
+    if (window.CalcScreenshot) window.CalcScreenshot.attachCopyButtons(stage);
 
     if (exitSlideGhost) {
       const viewport = stage.querySelector('.card-step-viewport');
@@ -629,8 +633,14 @@
 
     if (opts.jumpToCardId) {
       const idx = activeState.deck.findIndex(c => c.id === opts.jumpToCardId);
-      if (idx >= 0) activeState.currentIndex = idx;
-      if (opts.reveal && activeMod.forceReveal) activeMod.forceReveal(activeState);
+      if (idx >= 0) {
+        activeState.currentIndex = idx;
+        if (opts.preserveExtra) {
+          activeState.extra = opts.preserveExtra;
+        } else if (opts.reveal && activeMod.forceReveal) {
+          activeMod.forceReveal(activeState);
+        }
+      }
     }
 
     document.body.setAttribute('data-module', activeMod.id);
@@ -768,8 +778,18 @@
     return activeBucketKey ? `#daily/${sessionKind}/${activeBucketKey}` : `#daily/${sessionKind}`;
   }
 
-  function refresh() {
+  function refresh(opts = {}) {
     if (!active || !sessionKind) return;
+    if (!opts.resetState && activeState && !activeState.roundFinished && activeState.deck.length > 0) {
+      const curCard = activeState.deck[activeState.currentIndex];
+      if (curCard) {
+        loadBucket(activeBucketKey, {
+          jumpToCardId: curCard.id,
+          preserveExtra: activeState.extra
+        });
+        return;
+      }
+    }
     loadBucket(activeBucketKey);
   }
 

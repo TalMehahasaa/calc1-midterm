@@ -1462,6 +1462,7 @@
     else renderResults(container);
 
     renderKaTeX(container);
+    if (window.CalcScreenshot) window.CalcScreenshot.attachCopyButtons(container);
   }
 
   function open() {

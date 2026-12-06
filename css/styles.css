@@ -2113,10 +2113,12 @@ html[data-theme="dark"] .menu-row.selected .menu-checkbox { color: #0B1220; }
    ========================================================================== */
 
 .question-box {
+  position: relative;
   background: var(--surface-subtle);
   border: 1px solid var(--border-soft);
   border-radius: 10px;
   padding: 1rem 1.15rem;
+  padding-inline-end: 2.75rem;
   min-height: 11.5em;
   display: flex;
   flex-direction: column;
@@ -6464,4 +6466,70 @@ html[data-theme="dark"] #examSimView .rate-mastered.selected {
 
 html[data-theme="dark"] #examSimView .rate-review.selected {
   color: #0b0d14;
+}
+
+/* ==========================================================================
+   QUESTION SCREENSHOT COPY BUTTON & OFFSCREEN CAPTURE STAGE
+   ========================================================================== */
+
+.question-copy-btn {
+  position: absolute;
+  inset-block-start: 0.5rem;
+  inset-inline-end: 0.5rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border-radius: 7px;
+  border: 1px solid var(--border-soft);
+  background: var(--surface);
+  color: var(--ink-muted);
+  cursor: pointer;
+  opacity: 0.78;
+  transition: opacity 150ms ease, color 150ms ease, border-color 150ms ease, background-color 150ms ease, transform 120ms ease;
+  z-index: 2;
+}
+
+.question-copy-btn:hover {
+  opacity: 1;
+  color: var(--accent);
+  border-color: var(--accent-border);
+  background: var(--accent-soft);
+}
+
+.question-copy-btn:active {
+  transform: scale(0.94);
+}
+
+.question-copy-btn.is-copying {
+  opacity: 0.55;
+  cursor: wait;
+}
+
+.question-copy-btn.is-copied {
+  opacity: 1;
+  color: var(--teal);
+  border-color: var(--teal-border);
+  background: var(--teal-soft);
+}
+
+.screenshot-capture-stage {
+  position: fixed;
+  left: -99999px;
+  top: 0;
+  z-index: -1;
+  pointer-events: none;
+  padding: 18px;
+  border-radius: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  box-sizing: border-box;
+}
+
+.screenshot-capture-stage .mcq-options,
+.screenshot-capture-stage .proof-lines {
+  margin: 0;
 }

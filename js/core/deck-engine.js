@@ -725,7 +725,10 @@
 
     const cardAiBtn = stage.querySelector('#cardAiAskBtn');
     if (cardAiBtn && window.CalcAITutor) {
-      cardAiBtn.addEventListener('click', () => window.CalcAITutor.openForCurrentCard());
+      cardAiBtn.addEventListener('click', e => {
+        e.stopPropagation();
+        window.CalcAITutor.openForCurrentCard();
+      });
     }
 
     const rateReviewBtn = stage.querySelector('#rateReviewBtn');
@@ -754,6 +757,7 @@
     // Unified swipe, KaTeX, and mobile sticky bar
     bindSwipe(stage.querySelector('#activeCardEl'), () => navigate(-1), () => navigate(1));
     renderKaTeX(stage);
+    if (window.CalcScreenshot) window.CalcScreenshot.attachCopyButtons(stage);
 
     // Run GPU-only inner slide ghost exit AFTER KaTeX renders
     if (exitSlideGhost) {
@@ -1056,7 +1060,7 @@
     renderKaTeX(listEl);
   }
 
-  function jumpToCardInCurrentModule(cardId, shouldReveal) {
+  function jumpToCardInCurrentModule(cardId, shouldReveal, preserveExtra) {
     const mod = activeMod;
     const st = activeState;
     // Ensure card is in current mode; if not, switch mode
@@ -1077,7 +1081,10 @@
     renderFilterMenus();
     rebuildDeck(false, cardId);
 
-    if (shouldReveal && mod.forceReveal) {
+    if (preserveExtra && st.deck[st.currentIndex] && st.deck[st.currentIndex].id === cardId) {
+      st.extra = preserveExtra;
+      renderCard();
+    } else if (shouldReveal && mod.forceReveal) {
       mod.forceReveal(st);
       renderCard();
     }
@@ -1141,7 +1148,7 @@
     renderFilterMenus();
 
     if (opts.jumpToCardId) {
-      jumpToCardInCurrentModule(opts.jumpToCardId, !!opts.reveal);
+      jumpToCardInCurrentModule(opts.jumpToCardId, !!opts.reveal, opts.preserveExtra);
     } else if (needsRebuild || activeState.deck.length === 0 || activeState.statusFilter !== 'all') {
       rebuildDeck(activeState.blindMix);
     } else {
