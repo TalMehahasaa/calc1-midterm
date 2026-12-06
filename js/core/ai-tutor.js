@@ -18,6 +18,7 @@
   const MIN_SELECTION_CHARS = 2;
   const MAX_SELECTION_CHARS = 600;
   const MAX_HISTORY_MESSAGES = 16; // Last ~8 user+assistant turns
+  const REQUEST_TIMEOUT_MS = 30000;
   const QUICK_ACTIONS = [
     'הסבר בפשטות',
     'למה תנאי הסף הכרחי?',
@@ -720,6 +721,13 @@
       }
     }
 
+    const generationConfig = {
+      maxOutputTokens: 2048
+    };
+    if (model === 'gemini-3.8-flash') {
+      generationConfig.thinkingConfig = { thinkingLevel: 'LOW' };
+    }
+
     const res = await fetch(endpoint, {
       method: 'POST',
       headers: {
@@ -732,10 +740,7 @@
           parts: [{ text: systemPrompt }]
         },
         contents,
-        generationConfig: {
-          temperature: 0.35,
-          maxOutputTokens: 1024
-        }
+        generationConfig
       })
     });
 
@@ -794,6 +799,12 @@
     if (status === 404 || msg.includes('not found') || msg.includes('not supported for generatecontent')) {
       return {
         text: 'המודל שנבחר אינו זמין כרגע. נסה להחליף מודל בהגדרות.',
+        showSettingsBtn: true
+      };
+    }
+    if (err && err.isTimeout) {
+      return {
+        text: 'הבקשה ארכה זמן רב מדי (Timeout). נסה שוב או החלף למודל המהיר יותר (Flash-Lite) בהגדרות.',
         showSettingsBtn: true
       };
     }
@@ -882,6 +893,11 @@
     const controller = new AbortController();
     activeAbortController = controller;
     const targetCardKey = currentCardKey;
+    let didTimeout = false;
+    const timeoutId = setTimeout(() => {
+      didTimeout = true;
+      try { controller.abort(); } catch (e) { /* ignore */ }
+    }, REQUEST_TIMEOUT_MS);
 
     try {
       const systemPrompt = buildSystemPrompt(ctx, quoteToUse);
@@ -894,10 +910,11 @@
         text: reply
       });
     } catch (err) {
-      if (err && err.name === 'AbortError') {
+      if (err && err.name === 'AbortError' && !didTimeout) {
         return;
       }
-      const formatted = formatApiError(err);
+      const errorToFormat = didTimeout ? Object.assign(new Error('Request timeout'), { isTimeout: true }) : err;
+      const formatted = formatApiError(errorToFormat);
       const targetHistory = getHistory(targetCardKey);
       targetHistory.push({
         role: 'model',
@@ -906,6 +923,7 @@
         showSettingsBtn: formatted.showSettingsBtn
       });
     } finally {
+      clearTimeout(timeoutId);
       if (activeAbortController === controller) {
         activeAbortController = null;
         isLoading = false;
