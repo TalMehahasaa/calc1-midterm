@@ -289,11 +289,10 @@
         window.CalcUtils.applyTheme();
         window.CalcUtils.applyFontScale();
       }
-      if (window.DeckEngine && window.DeckEngine.clearCachedStates) {
-        window.DeckEngine.clearCachedStates();
-      }
       if (window.CalcApp && window.CalcApp.refreshCurrentView) {
-        window.CalcApp.refreshCurrentView();
+        window.CalcApp.refreshCurrentView({ clearCache: true });
+      } else if (window.DeckEngine && window.DeckEngine.clearCachedStates) {
+        window.DeckEngine.clearCachedStates();
       }
     }
     return changed;

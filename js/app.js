@@ -460,15 +460,43 @@
     }
   }
 
-  function refreshCurrentView() {
+  function refreshCurrentView(opts = {}) {
     if (currentView === 'home') {
+      if (opts.clearCache && window.DeckEngine && window.DeckEngine.clearCachedStates) {
+        window.DeckEngine.clearCachedStates();
+      }
       renderHomeDashboard();
     } else if (currentView === 'daily' && window.CalcDailySession) {
-      window.CalcDailySession.refresh();
+      if (opts.clearCache && window.DeckEngine && window.DeckEngine.clearCachedStates) {
+        window.DeckEngine.clearCachedStates();
+      }
+      window.CalcDailySession.refresh(opts);
     } else if (currentView === 'examSim' && window.CalcExamSim) {
+      if (opts.clearCache && window.DeckEngine && window.DeckEngine.clearCachedStates) {
+        window.DeckEngine.clearCachedStates();
+      }
       window.CalcExamSim.open();
     } else {
-      openModule(currentView, {}, false);
+      let prevCard = null;
+      let prevMode = null;
+      let prevExtra = null;
+      if (!opts.resetState && window.DeckEngine) {
+        const prevSt = window.DeckEngine.getActiveState();
+        if (prevSt && !prevSt.roundFinished && Array.isArray(prevSt.deck)) {
+          prevCard = prevSt.deck[prevSt.currentIndex] || null;
+          prevMode = prevSt.mode || null;
+          prevExtra = prevSt.extra || null;
+        }
+      }
+      if (opts.clearCache && window.DeckEngine && window.DeckEngine.clearCachedStates) {
+        window.DeckEngine.clearCachedStates();
+      }
+      openModule(currentView, prevCard ? {
+        mode: prevMode,
+        jumpToCardId: prevCard.id,
+        preserveExtra: prevExtra,
+        keepReturnTo: true
+      } : {}, false);
     }
   }
 
@@ -689,7 +717,7 @@
         if (!ok) return;
         StorageAdapter.clearAllModules();
         window.DeckEngine.clearCachedStates();
-        refreshCurrentView();
+        refreshCurrentView({ resetState: true });
         showToast('נתוני ההתקדמות המקומיים אופסו');
       });
     }

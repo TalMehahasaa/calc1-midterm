@@ -8,10 +8,10 @@
 
   const STORAGE_KEY_API = 'gemini_api_key_local';
   const STORAGE_KEY_MODEL = 'gemini_model_local';
-  const DEFAULT_MODEL = 'gemini-2.5-flash';
+  const DEFAULT_MODEL = 'gemini-3.8-flash';
   const MODEL_OPTIONS = [
-    { id: 'gemini-2.5-flash', label: 'Gemini 2.5 Flash (מומלץ)' },
-    { id: 'gemini-2.0-flash', label: 'Gemini 2.0 Flash' }
+    { id: 'gemini-3.8-flash', label: 'Gemini 3.8 Flash (מומלץ)' },
+    { id: 'gemini-3.5-flash-lite', label: 'Gemini 3.5 Flash-Lite' }
   ];
   const ALLOWED_MODEL_IDS = new Set(MODEL_OPTIONS.map(m => m.id));
 
@@ -107,13 +107,11 @@
     } catch (e) { /* ignore storage restrictions */ }
     updateStatusIndicator();
     const dailyView = document.getElementById('dailyView');
-    if (dailyView && !dailyView.classList.contains('hidden') && window.CalcDailySession && typeof window.CalcDailySession.refresh === 'function') {
-      window.CalcDailySession.refresh();
-    } else if (window.DeckEngine && typeof window.DeckEngine.renderCard === 'function') {
-      const modView = document.getElementById('moduleView');
-      if (modView && !modView.classList.contains('hidden')) {
-        window.DeckEngine.renderCard();
-      }
+    const modView = document.getElementById('moduleView');
+    const isDailyVisible = Boolean(dailyView && !dailyView.classList.contains('hidden'));
+    const isModVisible = Boolean(modView && !modView.classList.contains('hidden'));
+    if ((isDailyVisible || isModVisible) && window.DeckEngine && typeof window.DeckEngine.renderCard === 'function') {
+      window.DeckEngine.renderCard();
     }
   }
 
