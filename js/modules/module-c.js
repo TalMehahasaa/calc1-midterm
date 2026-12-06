@@ -348,7 +348,7 @@
           <div class="answer-sheet">
             <div class="verdict-banner ${isUserCorrect ? 'good' : 'bad'}">
               <span class="verdict-main">${window.CalcIcons.svg(isUserCorrect ? 'check' : 'x', { size: 15 })}<span>${isUserCorrect ? 'מדויק! תשובה נכונה' : `לא מדויק — התשובה הנכונה היא (${card.options[card.correctIndex].letter})`}</span></span>
-              <span>${card.exam} · ${card.examRef}</span>
+              <span>${card.exam}${card.examRef ? ` · ${card.examRef}` : ''}</span>
             </div>
 
             <div class="explain-block proof-block">

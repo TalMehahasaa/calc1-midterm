@@ -134,7 +134,7 @@
     const pageNum = Math.max(1, parseInt(pdfInfo.page, 10) || 1);
     const encodedUrl = `${encodeURI(pdfInfo.file)}#page=${pageNum}`;
     if (subEl) {
-      subEl.textContent = `${card.exam || ''} · ${card.examRef || ''} · עמוד ${pageNum}`;
+      subEl.textContent = [card.exam, card.examRef, `עמוד ${pageNum}`].filter(Boolean).join(' · ');
     }
     if (newTabEl) {
       newTabEl.href = encodedUrl;
@@ -628,7 +628,7 @@
               ${prevNoteBannerHTML}
               <div class="solution-box">
                 <div class="solution-header">
-                  <span class="section-label">פתרון פורמלי מלא (${card.exam} · ${card.examRef})</span>
+                  <span class="section-label">פתרון פורמלי מלא (${card.exam}${card.examRef ? ` · ${card.examRef}` : ''})</span>
                   <span class="final-answer-pill">תשובה: ${card.finalAnswer}</span>
                 </div>
                 ${stepsHTML}
