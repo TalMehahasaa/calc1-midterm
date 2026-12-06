@@ -1450,15 +1450,6 @@
     const container = document.getElementById('examSimView');
     if (!container || !active) return;
 
-    if (window.CalcAITutor) {
-      if (window.CalcAITutor.setCardContext) {
-        window.CalcAITutor.setCardContext({ isCardActive: false });
-      }
-      if (window.CalcAITutor.setExamLocked) {
-        window.CalcAITutor.setExamLocked(phase === 'running');
-      }
-    }
-
     if (phase === 'setup') renderSetup(container);
     else if (phase === 'running') renderRunning(container);
     else renderResults(container);
@@ -1485,9 +1476,6 @@
     stopTimer();
     if (phase === 'running') {
       isPaused = true;
-    }
-    if (window.CalcAITutor && window.CalcAITutor.setExamLocked) {
-      window.CalcAITutor.setExamLocked(false);
     }
   }
 

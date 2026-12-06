@@ -510,9 +510,6 @@
     document.getElementById('summaryRestartBtn').addEventListener('click', () => rebuildDeck(true));
     document.getElementById('summarySwitchModeBtn').addEventListener('click', () => switchMode(otherMode));
     renderMobileStickyBar();
-    if (window.CalcAITutor && window.CalcAITutor.setCardContext) {
-      window.CalcAITutor.setCardContext({ isCardActive: false });
-    }
   }
 
   function renderEmptyState(stage) {
@@ -548,9 +545,6 @@
 
     if (emptyInfo.onMount) emptyInfo.onMount(stage);
     renderMobileStickyBar();
-    if (window.CalcAITutor && window.CalcAITutor.setCardContext) {
-      window.CalcAITutor.setCardContext({ isCardActive: false });
-    }
   }
 
   function renderCard(transitionDir) {
@@ -673,12 +667,6 @@
             ${masteryBadgeHTML}
           </div>
           <div class="card-header-actions">
-            ${window.CalcAITutor && window.CalcAITutor.hasApiKey() ? `
-              <button type="button" class="card-ai-btn" id="cardAiAskBtn" aria-label="שאלה לעוזר אישי על הכרטיסייה" title="שאלה לעוזר אישי על הכרטיסייה">
-                <span class="icon-slot">${window.CalcIcons.svg('messageCircle', { size: 14 })}</span>
-                <span class="card-ai-btn-label">עוזר AI</span>
-              </button>
-            ` : ''}
             <button type="button" class="focus-btn ${isFocused ? 'active' : ''}" id="focusBtn" aria-pressed="${isFocused}" aria-label="${isFocused ? 'הסרה מהשמורים' : 'שמירה ברשימת השמורים'}">
               <span class="icon-slot">${window.CalcIcons.svg('bookmark', { size: 15, filled: isFocused })}</span>
               <span class="focus-btn-label">${isFocused ? 'נשמר' : 'שמור'}</span>
@@ -731,14 +719,6 @@
 
     const focusBtn = stage.querySelector('#focusBtn');
     if (focusBtn) focusBtn.addEventListener('click', toggleFocusCurrent);
-
-    const cardAiBtn = stage.querySelector('#cardAiAskBtn');
-    if (cardAiBtn && window.CalcAITutor) {
-      cardAiBtn.addEventListener('click', e => {
-        e.stopPropagation();
-        window.CalcAITutor.openForCurrentCard();
-      });
-    }
 
     const rateReviewBtn = stage.querySelector('#rateReviewBtn');
     if (rateReviewBtn) {
@@ -797,23 +777,6 @@
     }
 
     renderMobileStickyBar();
-
-    if (window.CalcAITutor && window.CalcAITutor.setCardContext) {
-      window.CalcAITutor.setCardContext({
-        cardId: card.id,
-        moduleId: mod.id,
-        mode: st.mode,
-        moduleTitle: mod.title,
-        modeLabel: mod.modes[st.mode] ? mod.modes[st.mode].label : '',
-        title: mod.getIndexTitle ? mod.getIndexTitle(card) : (card.title || card.goalTitle || ''),
-        topic: card.topic || '',
-        exam: card.exam || '',
-        blindMix: st.blindMix,
-        isRevealed,
-        isCardActive: true,
-        card
-      });
-    }
   }
 
   function renderMobileStickyBar() {
@@ -1193,9 +1156,6 @@
     if (!activeMod || !activeState) return;
     const view = document.getElementById('moduleView');
     if (!view || view.classList.contains('hidden')) return;
-
-    const aiDrawer = document.getElementById('aiTutorDrawer');
-    if (aiDrawer && aiDrawer.classList.contains('open')) return;
 
     if (e.key === 'Escape') {
       closeAllPopovers();

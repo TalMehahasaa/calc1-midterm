@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net https://www.gstatic.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.jsdelivr.net; font-src 'self' https://fonts.gstatic.com https://cdn.jsdelivr.net data:; img-src 'self' data:; connect-src 'self' https://firestore.googleapis.com https://*.googleapis.com https://generativelanguage.googleapis.com; frame-src 'self' blob:; object-src 'self'; base-uri 'self'; form-action 'self'" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net https://www.gstatic.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.jsdelivr.net; font-src 'self' https://fonts.gstatic.com https://cdn.jsdelivr.net data:; img-src 'self' data:; connect-src 'self' https://firestore.googleapis.com https://*.googleapis.com; frame-src 'self' blob:; object-src 'self'; base-uri 'self'; form-action 'self'" />
   <title>הכנה לבוחן אמצע — חדו״א 1ת (104012)</title>
 
   <!-- Fonts -->
@@ -17,7 +17,7 @@
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" integrity="sha384-43gviWU0YVjaDtb/GhzOouOXtZMP/7XUzwPTstBeZFe/+rCMvRwr4yROQP43s0Xk" crossorigin="anonymous"></script>
 
   <!-- Unified Stylesheet -->
-  <link rel="stylesheet" href="css/styles.css?v=83" />
+  <link rel="stylesheet" href="css/styles.css?v=84" />
 </head>
 <body data-module="home" data-mode="mode1">
   <div class="app-shell">
@@ -57,11 +57,6 @@
           <button type="button" class="util-icon-btn sync-util-btn" id="openSyncBtn" title="סנכרון בין מכשירים" aria-label="סנכרון בין מכשירים">
             <span class="icon-slot" data-icon="cloud" data-icon-size="16"></span>
             <span class="sync-dot" id="syncStatusDot" aria-hidden="true"></span>
-          </button>
-          <span class="util-divider" aria-hidden="true"></span>
-          <button type="button" class="util-icon-btn ai-util-btn" id="openAiTutorBtn" title="עוזר אישי (מפתח פרטי)" aria-label="עוזר אישי">
-            <span class="icon-slot" data-icon="messageCircle" data-icon-size="16"></span>
-            <span class="ai-status-dot" id="aiStatusDot" aria-hidden="true"></span>
           </button>
           <span class="util-divider util-shortcuts-divider" aria-hidden="true"></span>
           <button type="button" class="util-icon-btn util-shortcuts-btn" id="openShortcutsBtn" title="קיצורי מקלדת" aria-label="קיצורי מקלדת">?</button>
@@ -337,21 +332,20 @@
   <script defer src="js/core/icons.js?v=14"></script>
   <script defer src="js/core/storage.js?v=10"></script>
   <script defer src="js/core/sync.js?v=2"></script>
-  <script defer src="js/core/utils.js?v=10"></script>
+  <script defer src="js/core/utils.js?v=11"></script>
   <script defer src="js/core/question-screenshot.js?v=1"></script>
   <script defer src="js/core/recall-matcher.js?v=8"></script>
-  <script defer src="js/core/ai-tutor.js?v=8"></script>
   <script defer src="js/data/data-a.js?v=8"></script>
   <script defer src="js/data/data-b.js?v=6"></script>
   <script defer src="js/data/data-c.js?v=7"></script>
   <script defer src="js/core/study-plan.js?v=6"></script>
-  <script defer src="js/core/deck-engine.js?v=30"></script>
-  <script defer src="js/core/daily-session.js?v=8"></script>
-  <script defer src="js/core/exam-sim.js?v=13"></script>
+  <script defer src="js/core/deck-engine.js?v=31"></script>
+  <script defer src="js/core/daily-session.js?v=9"></script>
+  <script defer src="js/core/exam-sim.js?v=14"></script>
   <script defer src="js/modules/module-a.js?v=34"></script>
   <script defer src="js/modules/module-b.js?v=21"></script>
   <script defer src="js/modules/module-c.js?v=14"></script>
   <script defer src="js/modules/module-exam.js?v=5"></script>
-  <script defer src="js/app.js?v=29"></script>
+  <script defer src="js/app.js?v=30"></script>
 </body>
 </html>

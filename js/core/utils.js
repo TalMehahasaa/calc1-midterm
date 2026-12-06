@@ -344,8 +344,6 @@
     modalKeydownBound = true;
     document.addEventListener('keydown', e => {
       if (openModalStack.length === 0) return;
-      const aiDrawer = document.getElementById('aiTutorDrawer');
-      if (aiDrawer && aiDrawer.classList.contains('open')) return;
       const topEntry = openModalStack[openModalStack.length - 1];
       const modalEl = topEntry && topEntry.modalEl;
       if (!modalEl || !modalEl.classList.contains('open')) return;
