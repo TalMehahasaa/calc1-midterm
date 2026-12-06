@@ -20,7 +20,7 @@
     confirmDialog
   } = window.CalcUtils;
 
-  let currentView = 'home'; // 'home' | 'daily' | 'modA' | 'modExam'
+  let currentView = 'home'; // 'home' | 'daily' | 'modA' | 'modExam' | 'examSim'
   let suppressHashEvent = false;
   let hasInitialRoute = false;
   let navPill = null;
@@ -38,6 +38,8 @@
     let targetHash = '#home';
     if (currentView === 'daily' && window.CalcDailySession) {
       targetHash = window.CalcDailySession.getRouteHash();
+    } else if (currentView === 'examSim' && window.CalcExamSim) {
+      targetHash = window.CalcExamSim.getRouteHash();
     } else if (currentView !== 'home') {
       const st = window.DeckEngine.getActiveState();
       const mode = st ? st.mode : 'mode1';
@@ -222,6 +224,7 @@
         <div class="home-quick-links">
           <button type="button" class="ctrl-btn" data-open-mod="modA" data-open-mode="mode1">משפטים וכלים</button>
           <button type="button" class="ctrl-btn" data-open-mod="modExam" data-open-mode="mode1">שאלות בוחן</button>
+          <button type="button" class="ctrl-btn" id="homeOpenExamSimBtn">סימולציית בוחן</button>
           <button type="button" class="ctrl-btn" id="homeOpenBankBtn">דוגמאות נגדיות</button>
         </div>
       </section>
@@ -291,6 +294,11 @@
       });
     });
 
+    const examSimBtn = document.getElementById('homeOpenExamSimBtn');
+    if (examSimBtn) {
+      examSimBtn.addEventListener('click', () => openExamSim(true));
+    }
+
     const bankBtn = document.getElementById('homeOpenBankBtn');
     if (bankBtn) {
       bankBtn.addEventListener('click', () => window.CalcModules.modC.openBankModal());
@@ -304,12 +312,16 @@
     if (window.CalcDailySession && window.CalcDailySession.isActive()) {
       window.CalcDailySession.close();
     }
+    if (window.CalcExamSim && window.CalcExamSim.isActive()) {
+      window.CalcExamSim.close();
+    }
     currentView = 'home';
     document.body.setAttribute('data-module', 'home');
     document.body.setAttribute('data-mode', 'mode1');
     const homeEl = document.getElementById('homeView');
     homeEl.classList.remove('hidden');
     document.getElementById('dailyView').classList.add('hidden');
+    document.getElementById('examSimView').classList.add('hidden');
     document.getElementById('moduleView').classList.add('hidden');
     document.getElementById('mobileStickyBar').innerHTML = '';
     setNavActive('home', !hasInitialRoute);
@@ -328,15 +340,43 @@
       openHome(updateHash);
       return;
     }
+    if (window.CalcExamSim && window.CalcExamSim.isActive()) {
+      window.CalcExamSim.close();
+    }
     const viewChanged = hasInitialRoute && currentView !== 'daily';
     currentView = 'daily';
     document.getElementById('homeView').classList.add('hidden');
+    document.getElementById('examSimView').classList.add('hidden');
     document.getElementById('moduleView').classList.add('hidden');
     const dailyEl = document.getElementById('dailyView');
     dailyEl.classList.remove('hidden');
     setNavActive(null, !hasInitialRoute);
     window.CalcDailySession.open(kind, bucketKey || null, options);
     if (viewChanged) triggerEnterAnimation(dailyEl, 'view-enter');
+    hasInitialRoute = true;
+    if (updateHash) syncUrlHash();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function openExamSim(updateHash = true) {
+    if (!window.CalcExamSim) {
+      openHome(updateHash);
+      return;
+    }
+    if (window.CalcDailySession && window.CalcDailySession.isActive()) {
+      window.CalcDailySession.close();
+    }
+    const viewChanged = hasInitialRoute && currentView !== 'examSim';
+    currentView = 'examSim';
+    document.getElementById('homeView').classList.add('hidden');
+    document.getElementById('dailyView').classList.add('hidden');
+    document.getElementById('moduleView').classList.add('hidden');
+    document.getElementById('mobileStickyBar').innerHTML = '';
+    const examEl = document.getElementById('examSimView');
+    examEl.classList.remove('hidden');
+    setNavActive('examSim', !hasInitialRoute);
+    window.CalcExamSim.open();
+    if (viewChanged) triggerEnterAnimation(examEl, 'view-enter');
     hasInitialRoute = true;
     if (updateHash) syncUrlHash();
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -364,10 +404,14 @@
     if (window.CalcDailySession && window.CalcDailySession.isActive()) {
       window.CalcDailySession.close();
     }
+    if (window.CalcExamSim && window.CalcExamSim.isActive()) {
+      window.CalcExamSim.close();
+    }
     const viewChanged = hasInitialRoute && currentView !== resolvedModId;
     currentView = resolvedModId;
     document.getElementById('homeView').classList.add('hidden');
     document.getElementById('dailyView').classList.add('hidden');
+    document.getElementById('examSimView').classList.add('hidden');
     const modEl = document.getElementById('moduleView');
     modEl.classList.remove('hidden');
     setNavActive(resolvedModId, !hasInitialRoute);
@@ -399,6 +443,11 @@
       return;
     }
 
+    if (head === 'exam-sim') {
+      openExamSim(false);
+      return;
+    }
+
     const validMode = (seg1 === 'mode1' || seg1 === 'mode2' || seg1 === 'mode3' || seg1 === 'mode4') ? seg1 : undefined;
     if (head === 'modA' || head === 'modExam' || head === 'modB' || head === 'modC') {
       openModule(head, {
@@ -416,6 +465,8 @@
       renderHomeDashboard();
     } else if (currentView === 'daily' && window.CalcDailySession) {
       window.CalcDailySession.refresh();
+    } else if (currentView === 'examSim' && window.CalcExamSim) {
+      window.CalcExamSim.open();
     } else {
       openModule(currentView, {}, false);
     }
@@ -571,6 +622,7 @@
       btn.addEventListener('click', () => {
         const target = btn.getAttribute('data-nav');
         if (target === 'home') openHome(true);
+        else if (target === 'examSim') openExamSim(true);
         else openModule(target, {}, true);
       });
     });
@@ -648,6 +700,8 @@
         renderKaTeX(document.getElementById('homeView'));
       } else if (currentView === 'daily') {
         renderKaTeX(document.getElementById('dailyView'));
+      } else if (currentView === 'examSim') {
+        renderKaTeX(document.getElementById('examSimView'));
       } else {
         window.DeckEngine.renderCard();
       }
@@ -657,6 +711,7 @@
   window.CalcApp = {
     openHome,
     openDaily,
+    openExamSim,
     openModule,
     syncUrlHash,
     refreshCurrentView

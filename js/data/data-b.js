@@ -549,6 +549,182 @@
           { label: String.raw`בחירת $N = \lfloor \frac{1}{\varepsilon} \rfloor + 1$`, eq: String.raw`\forall m, n > N:\; \lvert t_m - t_n \rvert < \frac{1}{N} < \varepsilon` }
         ],
         graderNote: String.raw`זכור להשתמש ב-"בלי הגבלת הכלליות $m > n$" (ולטפל ב-$m = n$ בנפרד), ולהתחיל מ-$k \ge 2$ כדי ש-$\frac{1}{k-1}$ יהיה מוגדר.`
+      },
+      {
+        id: 'pe-hw4-2a',
+        exam: 'השלמות גיליונות / הרצאות',
+        examRef: 'גיליון 4 שאלה 2א',
+        topic: 'סדרות רקורסיביות ומונוטוניות',
+        skills: ['מונוטוניות, אינדוקציה ורקורסיה'],
+        relatedTheorem: 'משפט ההתכנסות המונוטונית (אינדוקציה לסדרה רקורסיבית)',
+        shortTitle: String.raw`רקורסיה עם פרמטר: $a_1 = b,\; a_{n+1} = a_n^2 - 3a_n + 4$`,
+        question: String.raw`יהי $b \in \mathbb{R}$. סדרה מוגדרת ע״י $a_1 = b,\; a_{n+1} = a_n^2 - 3a_n + 4$. מצאו את כל ערכי $b$ שעבורם $(a_n)$ מתכנסת וחשבו את הגבול עבור כל $b$ כזה.`,
+        hint1: String.raw`בדוק קודם את סימן ההפרש $a_{n+1} - a_n$ — הוא מתפרק לריבוע שלם לכל $b$!`,
+        hint2: String.raw`$a_{n+1} - a_n = (a_n - 2)^2 \ge 0$, ולכן הסדרה תמיד עולה. הערך המועמד היחיד לגבול הוא $L = 2$; פצל ל-$b \in [1, 2]$, $b > 2$ ו-$b < 1$ (בדוק את $a_2 - 2$).`,
+        finalAnswer: String.raw`מתכנסת אמ״ם $b \in [1, 2]$, והגבול הוא $2$`,
+        steps: [
+          { label: String.raw`מונוטוניות עולה לכל $b \in \mathbb{R}$ + מועמד לגבול`, eq: String.raw`a_{n+1} - a_n = (a_n - 2)^2 \ge 0 \quad,\quad L = L^2 - 3L + 4 \implies L = 2` },
+          { label: String.raw`מקרה $1 \le b \le 2$: אינדוקציה ש-$1 \le a_n \le 2$`, eq: String.raw`a_{n+1} - 2 = (a_n - 1)(a_n - 2) \le 0 \implies 1 \le a_n \le 2 \implies a_n \to 2` },
+          { label: String.raw`מקרים $b > 2$ ו-$b < 1$: אינה חסומה מלמעלה ב-$2$`, eq: String.raw`b > 2 \implies a_n \ge b > 2 \quad;\quad b < 1 \implies a_2 - 2 = (b-1)(b-2) > 0 \implies a_n \ge a_2 > 2 \implies a_n \to \infty` }
+        ],
+        graderNote: String.raw`אל תשכח לטפל במקרה $b < 1$ בנפרד: כבר בצעד הראשון $a_2 > 2$, ומשם הסדרה העולה נתקעת מעל $2$ ולא יכולה להתכנס ל-$2$.`
+      },
+      {
+        id: 'pe-hw4-5',
+        exam: 'השלמות גיליונות / הרצאות',
+        examRef: 'גיליון 4 שאלה 5',
+        topic: 'סדרות רקורסיביות ומונוטוניות',
+        skills: ['מונוטוניות, אינדוקציה ורקורסיה'],
+        relatedTheorem: 'משפט ההתכנסות המונוטונית + אי-שוויון הממוצעים (AM-GM)',
+        shortTitle: String.raw`רקורסיה עם AM-GM: $a_1 = 1,\; a_{n+1} = \frac{1}{2}(a_n + \frac{2}{a_n})$`,
+        question: 'הוכיחו כי הסדרה הנתונה מתכנסת, ומצאו את הגבול שלה:',
+        eq: String.raw`a_1 = 1 \quad,\quad a_{n+1} = \frac{1}{2}\left(a_n + \frac{2}{a_n}\right) \quad (n \in \mathbb{N})`,
+        hint1: String.raw`איך חוסמים מלמטה ביטוי מהצורה $\frac{1}{2}(x + \frac{2}{x})$ בלי להסתבך באינדוקציה?`,
+        hint2: String.raw`לכל $n \ge 1$ הסדרה חיובית (באינדוקציה) ולפי AM-GM מתקיים $a_{n+1} \ge \sqrt{2}$, כלומר $a_n \ge \sqrt{2}$ לכל $n \ge 2$. בדוק $a_{n+1} - a_n$ החל מ-$n = 2$.`,
+        finalAnswer: String.raw`$L = \sqrt{2}$`,
+        steps: [
+          { label: String.raw`חיוביות באינדוקציה + חסימות מלמטה מ-$n \ge 2$ ע״י AM-GM`, eq: String.raw`a_n > 0 \;\land\; \forall n \ge 1:\; a_{n+1} = \frac{1}{2}\left(a_n + \frac{2}{a_n}\right) \ge \sqrt{a_n \cdot \frac{2}{a_n}} = \sqrt{2}` },
+          { label: String.raw`מונוטוניות יורדת החל מ-$n = 2$`, eq: String.raw`\forall n \ge 2:\; a_{n+1} - a_n = \frac{2 - a_n^2}{2a_n} \le 0` },
+          { label: 'משפט ההתכנסות המונוטונית + חישוב הגבול', eq: String.raw`\exists L \ge \sqrt{2}:\; L = \frac{1}{2}\left(L + \frac{2}{L}\right) \implies L^2 = 2 \implies L = \sqrt{2}` }
+        ],
+        graderNote: String.raw`שים לב ש-$a_1 = 1 < \sqrt{2} \le a_2 = \frac{3}{2}$, ולכן המונוטוניות היורדת מתחילה רק מ-$n \ge 2$ — התכנסות נקבעת ע״י הזנב!`
+      },
+      {
+        id: 'pe-hw4-2b',
+        exam: 'השלמות גיליונות / הרצאות',
+        examRef: 'גיליון 4 שאלה 2ב',
+        topic: 'סדרות רקורסיביות ומונוטוניות',
+        skills: ['מונוטוניות, אינדוקציה ורקורסיה'],
+        relatedTheorem: 'משפט ההתכנסות המונוטונית (אינדוקציה לסדרה רקורסיבית)',
+        shortTitle: String.raw`רקורסיה לא-אוטונומית: $a_1 = 1,\; a_{n+1} = \frac{1}{2}a_n + \frac{1}{n+1}$`,
+        question: 'סדרה מוגדרת ע״י נוסחת הנסיגה הבאה. הוכיחו כי $(a_n)$ מתכנסת וחשבו את גבולה:',
+        eq: String.raw`a_1 = 1 \quad,\quad a_{n+1} = \frac{1}{2}a_n + \frac{1}{n+1} \quad (n \in \mathbb{N})`,
+        hint1: String.raw`אי אפשר לחשב את $a_{n+1} - a_n$ ישירות כפונקציה של $a_n$ בלבד כי מופיע $\frac{1}{n+1}$. הוכח $a_{n+1} \le a_n$ ישירות באינדוקציה!`,
+        hint2: String.raw`הפרש שתי נוסחאות עוקבות נותן $a_{n+2} - a_{n+1} = \frac{1}{2}(a_{n+1} - a_n) - \frac{1}{(n+1)(n+2)}$. הוכח גם $a_n > 0$ באינדוקציה.`,
+        finalAnswer: '$L = 0$',
+        steps: [
+          { label: String.raw`בסיס וצעד אינדוקציה למונוטוניות יורדת ($a_{n+1} \le a_n$)`, eq: String.raw`a_2 = 1 \le a_1 \quad;\quad a_{n+2} - a_{n+1} = \frac{1}{2}(a_{n+1} - a_n) - \frac{1}{(n+1)(n+2)} < 0` },
+          { label: 'חסימות מלרע באינדוקציה ($a_n > 0$)', eq: String.raw`a_1 = 1 > 0 \quad;\quad a_n > 0 \implies a_{n+1} = \frac{1}{2}a_n + \frac{1}{n+1} > 0` },
+          { label: 'התכנסות מונוטונית + השאפה בנסיגה', eq: String.raw`\exists L \in \mathbb{R}:\; L = \frac{1}{2}L + 0 \implies L = 0` }
+        ],
+        graderNote: String.raw`כשמופיע $n$ מפורש בנסיגה (ולא רק $a_n$), תמיד מחשבים את $a_{n+2} - a_{n+1}$ עם הנחת האינדוקציה $a_{n+1} \le a_n$.`
+      },
+      {
+        id: 'pe-hw2-3',
+        exam: 'השלמות גיליונות / הרצאות',
+        examRef: 'גיליון 2 שאלה 3',
+        topic: 'הוכחת גבול לפי הגדרה',
+        skills: ['הוכחת גבול לפי הגדרה (צמוד / חימום)'],
+        relatedTheorem: 'הוכחת גבול לפי הגדרה: סיבוב חימום + מקסימום N',
+        shortTitle: String.raw`הוכחה לפי הגדרה: $a_n \to 2 \implies \frac{1}{a_n^2} \to \frac{1}{4}$`,
+        question: String.raw`תהי $(a_n)$ סדרה כך ש-$a_n \neq 0$ לכל $n \in \mathbb{N}$. הוכיחו לפי הגדרת הגבול שאם $\lim_{n\to\infty} a_n = 2$, אז $\lim_{n\to\infty} \frac{1}{a_n^2} = \frac{1}{4}$.`,
+        hint1: String.raw`פרק $\bigl\lvert \frac{1}{a_n^2} - \frac{1}{4} \bigr\rvert = \frac{\lvert a_n - 2 \rvert \lvert a_n + 2 \rvert}{4a_n^2}$. צריך לחסום את $\lvert a_n + 2 \rvert$ מלמעלה ואת $a_n^2$ מלמטה (להרחיק מאפס)!`,
+        hint2: String.raw`עשה סיבוב חימום עם $\varepsilon_0 = 1$ כדי לקבל $1 < a_n < 3$ לכל $n > N_1$. מכאן $\lvert a_n + 2 \rvert < 5$ ו-$a_n^2 > 1$, ואז התאם $N_2$ ל-$\frac{4}{5}\varepsilon$.`,
+        finalAnswer: String.raw`$N = \max\{N_1, N_2\}$`,
+        steps: [
+          { label: String.raw`סיבוב חימום ($\varepsilon_0 = 1$) להרחקת המכנה מאפס וחסימת המונה`, eq: String.raw`\exists N_1\; \forall n > N_1:\; \lvert a_n - 2 \rvert < 1 \implies 1 < a_n < 3 \implies a_n^2 > 1 \;\land\; \lvert a_n + 2 \rvert < 5` },
+          { label: 'פישוט והערכת המרחק לכל $n > N_1$', eq: String.raw`\Bigl\lvert \frac{1}{a_n^2} - \frac{1}{4} \Bigr\rvert = \frac{\lvert a_n - 2 \rvert \lvert a_n + 2 \rvert}{4a_n^2} \le \frac{5}{4}\lvert a_n - 2 \rvert` },
+          { label: String.raw`התאמת $\varepsilon_1 = \frac{4}{5}\varepsilon$ ובחירת $N = \max\{N_1, N_2\}$`, eq: String.raw`\forall n > N:\; \Bigl\lvert \frac{1}{a_n^2} - \frac{1}{4} \Bigr\rvert < \frac{5}{4} \cdot \frac{4}{5}\varepsilon = \varepsilon` }
+        ],
+        graderNote: String.raw`הערת בודק: במנה תמיד חייבים סיבוב חימום שירחיק את המכנה מאפס (כאן $a_n > 1$); לא מספיק רק הנתון $a_n \neq 0$ כי הוא לא מונע מ-$a_n^2$ להתקרב לאפס.`
+      },
+      {
+        id: 'pe-hw4-6',
+        exam: 'השלמות גיליונות / הרצאות',
+        examRef: 'גיליון 4 שאלה 6',
+        topic: 'הוכחת גבול לפי הגדרה',
+        skills: ['הוכחת גבול לפי הגדרה (צמוד / חימום)'],
+        relatedTheorem: 'הגדרת גבול אינסופי ($M$ ו-$N$)',
+        shortTitle: String.raw`הוכחת גבול אינסופי לפי הגדרה: $\frac{n^2-5n+10}{n+7} \to \infty$`,
+        question: 'הוכיחו לפי הגדרת הגבול (עם $M$ ו-$N$):',
+        eq: String.raw`\lim_{n\to\infty} \frac{n^2 - 5n + 10}{n + 7} = \infty`,
+        hint1: String.raw`פתח ב-"יהי $M \in \mathbb{R}$" (או הסבר מדוע מספיק לטפל ב-$M > 0$). הקטן מונה והגדל מכנה בצורה לינארית!`,
+        hint2: String.raw`עבור $n > 5$ מתקיים $n^2 - 5n > 0$ ו-$n + 7 < 8n$, לכן השבר גדול מ-$\frac{n^2-5n}{8n} = \frac{n-5}{8}$. בחר $N = \max\{5, \lfloor 8M+5 \rfloor + 1\}$.`,
+        finalAnswer: String.raw`$N = \max\{5, \lfloor 8M + 5 \rfloor + 1\}$`,
+        steps: [
+          { label: 'ציטוט ההגדרה + צמצום למקרה $M > 0$', eq: String.raw`\forall M > 0\; \exists N \in \mathbb{N}\; \forall n > N:\; \frac{n^2-5n+10}{n+7} > M` },
+          { label: 'הקטנת מונה והגדלת מכנה (עבור $n > 5$)', eq: String.raw`\frac{n^2 - 5n + 10}{n + 7} > \frac{n^2 - 5n}{n + 7n} = \frac{n - 5}{8}` },
+          { label: String.raw`בחירת $N = \max\{5, \lfloor 8M + 5 \rfloor + 1\} \in \mathbb{N}$`, eq: String.raw`\forall n > N:\; \frac{n-5}{8} > \frac{(8M+5) - 5}{8} = M` }
+        ],
+        graderNote: String.raw`חובה לציין במפורש מדוע מותר להגדיל/להקטין (התנאי $n > 5$ מבטיח $n^2 - 5n > 0$), ואם הנחת $M > 0$ ציין מה עושים עבור $M \le 0$.`
+      },
+      {
+        id: 'pe-hw5-8',
+        exam: 'השלמות גיליונות / הרצאות',
+        examRef: 'גיליון 5 שאלה 8',
+        topic: 'sup/inf ותנאי קושי',
+        skills: ['אפיון sup/inf ותנאי קושי'],
+        relatedTheorem: 'תנאי קושי להתכנסות סדרות',
+        shortTitle: String.raw`הוכחת סדרת קושי: $\lvert b_{n+1} - b_n \rvert \le 2^{-n}$`,
+        question: String.raw`תהי $(b_n)$ סדרה המקיימת $\lvert b_{n+1} - b_n \rvert \le 2^{-n}$ לכל $n \in \mathbb{N}$. הוכיחו כי $(b_n)$ היא סדרת קושי.`,
+        hint1: String.raw`איך עוברים ממרחק של צעד אחד $\lvert b_{k+1} - b_k \rvert$ למרחק $\lvert b_m - b_n \rvert$?`,
+        hint2: String.raw`כתוב $b_m - b_n = \sum_{k=n}^{m-1} (b_{k+1} - b_k)$ (בלי הגבלת הכלליות $m > n$), הפעל אי-שוויון המשולש וחסום ע״י סכום סדרה הנדסית $< 2^{1-n}$.`,
+        finalAnswer: String.raw`$\lvert b_m - b_n \rvert < 2^{1-n} < \varepsilon$`,
+        steps: [
+          { label: String.raw`בלי הגבלת הכלליות $m > n$ (אם $m = n$ ההפרש $0 < \varepsilon$) + משולש`, eq: String.raw`\lvert b_m - b_n \rvert \le \sum_{k=n}^{m-1} \lvert b_{k+1} - b_k \rvert \le \sum_{k=n}^{m-1} 2^{-k}` },
+          { label: 'סכום סדרה הנדסית', eq: String.raw`\sum_{k=n}^{m-1} 2^{-k} = 2^{-n}\cdot\frac{1 - 2^{-(m-n)}}{1 - \frac{1}{2}} < 2^{1-n}` },
+          { label: String.raw`שאיפה ל-$0$ ← תנאי קושי`, eq: String.raw`2^{1-n} \to 0 \implies \exists N \in \mathbb{N}\; \forall m > n > N:\; \lvert b_m - b_n \rvert < 2^{1-N} < \varepsilon` }
+        ],
+        graderNote: String.raw`זהירות: הנתון $b_{n+1} - b_n \to 0$ לבדו אינו מספיק לקושי! כאן זה עובד רק כי הדעיכה היא הנדסית ($2^{-n}$) ולא כמו $\frac{1}{n}$.`
+      },
+      {
+        id: 'pe-hw5-9',
+        exam: 'השלמות גיליונות / הרצאות',
+        examRef: 'גיליון 5 שאלה 9',
+        topic: 'sup/inf ותנאי קושי',
+        skills: ['אפיון sup/inf ותנאי קושי'],
+        relatedTheorem: 'משפט קושי להתכנסות סדרות + אי-שוויון המשולש',
+        shortTitle: String.raw`תנאי קושי צולב: $\forall \varepsilon > 0\; \exists N\; \forall m, n > N:\; \lvert a_n - b_m \rvert < \varepsilon$`,
+        question: String.raw`יהיו $(a_n), (b_n)$ שתי סדרות, ונתון כי לכל $\varepsilon > 0$ קיים $N \in \mathbb{N}$ כך שלכל $m, n > N$ מתקיים $\lvert a_n - b_m \rvert < \varepsilon$. הוכיחו כי שתי הסדרות מתכנסות, וכי יש להן אותו גבול.`,
+        hint1: String.raw`כדי להוכיח ש-$(a_n)$ מקיימת את תנאי קושי, איך מקשרים בין $a_{n_1}$ ל-$a_{n_2}$ דרך איבר קבוע של $(b_m)$?`,
+        hint2: String.raw`הפעל את הנתון עם $\frac{\varepsilon}{2}$ והצמד דרך $b_{N+1}$: $\lvert a_{n_1} - a_{n_2} \rvert \le \lvert a_{n_1} - b_{N+1} \rvert + \lvert b_{N+1} - a_{n_2} \rvert < \varepsilon$. להשוואת הגבולות הצב $m = n$.`,
+        finalAnswer: String.raw`$(a_n), (b_n)$ מתכנסות ואותו גבול`,
+        steps: [
+          { label: String.raw`הוכחת תנאי קושי ל-$(a_n)$ (עם $\frac{\varepsilon}{2}$ ונקודת ביניים $b_{N+1}$)`, eq: String.raw`\forall n_1, n_2 > N:\; \lvert a_{n_1} - a_{n_2} \rvert \le \lvert a_{n_1} - b_{N+1} \rvert + \lvert b_{N+1} - a_{n_2} \rvert < \frac{\varepsilon}{2} + \frac{\varepsilon}{2} = \varepsilon` },
+          { label: 'מסקנה ממשפט קושי (ובסימטריה ל-$(b_n)$)', eq: String.raw`a_n \to L_1 \in \mathbb{R} \quad,\quad b_n \to L_2 \in \mathbb{R}` },
+          { label: String.raw`זהות הגבולות ע״י בחירת $m = n > N$`, eq: String.raw`\lvert a_n - b_n \rvert < \varepsilon \implies a_n - b_n \to 0 \implies L_1 - L_2 = 0 \implies L_1 = L_2` }
+        ],
+        graderNote: String.raw`שים לב שאם מציבים רק $m = n$ ומקבלים $a_n - b_n \to 0$, זה עדיין לא מוכיח שאף אחת מהן מתכנסת! חייבים להשתמש בחופש של $m \neq n$ כדי להוכיח קושי.`
+      },
+      {
+        id: 'pe-extra-limsup',
+        exam: 'השלמות גיליונות / הרצאות',
+        examRef: 'תרגול משלים',
+        topic: 'תתי-סדרות, BW והוכח/הפרך',
+        skills: ['תתי-סדרות ובולצאנו-ויירשטראס'],
+        relatedTheorem: 'משפט הפירוק לתתי-סדרות מתכנסות + הגדרת limsup ו-liminf',
+        shortTitle: String.raw`קבוצת הגבולות החלקיים, $\limsup$ ו-$\liminf$ של $(-1)^n\frac{n}{n+1} + \cos(\frac{n\pi}{2})$`,
+        question: String.raw`מצאו את קבוצת הגבולות החלקיים $\mathcal{L}$, ואת $\limsup a_n$ ו-$\liminf a_n$ של הסדרה הבאה (נמקו מדוע אין גבולות חלקיים נוספים):`,
+        eq: String.raw`a_n = (-1)^n \frac{n}{n + 1} + \cos\left(\frac{n\pi}{2}\right)`,
+        hint1: String.raw`מהו המחזור המשותף של $(-1)^n$ ושל $\cos(\frac{n\pi}{2})$?`,
+        hint2: String.raw`פרק את $\mathbb{N}$ ל-$4$ תתי-סדרות לפי שארית חלוקה ב-$4$ ($4k,\; 4k+1,\; 4k+2,\; 4k+3$) והשתמש במשפט הפירוק למספר סופי של תתי-סדרות מתכנסות.`,
+        finalAnswer: String.raw`$\mathcal{L} = \{-1, 0, 2\}$, $\limsup a_n = 2$, $\liminf a_n = -1$`,
+        steps: [
+          { label: String.raw`פירוק מודולו $4$ (מכסה את כל $\mathbb{N}$)`, eq: String.raw`a_{4k} = \frac{4k}{4k+1} + 1 \to 2 \quad,\quad a_{4k+2} = \frac{4k+2}{4k+3} - 1 \to 0` },
+          { label: 'המשך הפירוק: אי-זוגיים מודולו $4$', eq: String.raw`a_{4k+1} = -\frac{4k+1}{4k+2} + 0 \to -1 \quad,\quad a_{4k+3} = -\frac{4k+3}{4k+4} + 0 \to -1` },
+          { label: String.raw`קבוצת הגבולות החלקיים ו-$\limsup / \liminf$`, eq: String.raw`\mathcal{L} = \{-1, 0, 2\} \implies \limsup_{n\to\infty} a_n = 2 \quad,\quad \liminf_{n\to\infty} a_n = -1` }
+        ],
+        graderNote: String.raw`חובה לנמק ש-4 תתי-הסדרות מכסות את כל האינדקסים הטבעיים (פרט אולי למספר סופי), כדי להוכיח שלא קיים גבול חלקי נוסף.`
+      },
+      {
+        id: 'pe-hw2-1',
+        exam: 'השלמות גיליונות / הרצאות',
+        examRef: 'גיליון 2 שאלה 1',
+        topic: 'sup/inf ותנאי קושי',
+        skills: ['אפיון sup/inf ותנאי קושי'],
+        relatedTheorem: 'הגדרת קבוצה לא חסומה מלעיל ותכונת ארכימדס',
+        shortTitle: String.raw`הוכחה לפי הגדרה ש-$A = \{\frac{7n^2}{3n-1} \mid n \in \mathbb{N}\}$ אינה חסומה מלעיל`,
+        question: 'הוכיחו לפי ההגדרה כי הקבוצה הבאה אינה חסומה מלעיל:',
+        eq: String.raw`A = \left\{\frac{7n^2}{3n - 1} \;\middle|\; n \in \mathbb{N}\right\}`,
+        hint1: String.raw`רשום את שלילת הגדרת חסימות מלעיל: לכל $M \in \mathbb{R}$ קיים איבר בקבוצה הגדול מ-$M$.`,
+        hint2: String.raw`הגדל את המכנה: $0 < 3n - 1 < 3n \implies \frac{7n^2}{3n-1} > \frac{7n^2}{3n} = \frac{7n}{3}$. טפל ב-$M \le 0$ עם $n=1$, וב-$M > 0$ בחר $n > \frac{3M}{7}$.`,
+        finalAnswer: String.raw`$n = \lfloor \frac{3M}{7} \rfloor + 1$ (ל-$M > 0$)`,
+        steps: [
+          { label: String.raw`שלילת חסימות מלעיל + מקרה $M \le 0$`, eq: String.raw`\forall M \in \mathbb{R}\; \exists a \in A:\; a > M \quad;\quad M \le 0 \implies n = 1:\; \frac{7}{2} > 0 \ge M` },
+          { label: 'הקטנת השבר (הגדלת מכנה חיובי)', eq: String.raw`\forall n \in \mathbb{N}:\; 0 < 3n - 1 < 3n \implies \frac{7n^2}{3n - 1} > \frac{7n^2}{3n} = \frac{7n}{3}` },
+          { label: String.raw`מקרה $M > 0$: בחירת $n = \lfloor \frac{3M}{7} \rfloor + 1 \in \mathbb{N}$`, eq: String.raw`n > \frac{3M}{7} \implies \frac{7n^2}{3n-1} > \frac{7n}{3} > M` }
+        ],
+        graderNote: String.raw`ציין במפורש מדוע $3n - 1 > 0$ לכל $n \in \mathbb{N}$ (כדי שמותר יהיה להגדיל את המכנה), ובחר $n \in \mathbb{N}$ שלם.`
       }
     ];
 
@@ -665,6 +841,118 @@
         flawIndex: 1,
         flawReason: String.raw`בשורה 2 הופעל מבחן המנה על סדרה שאינה חיובית (המנה יוצאת שלילית! למשל עבור $(-2)^n$ המנה היא $-2 < 1$ אבל הסדרה מתבדרת!).`,
         fixText: String.raw`חובה לעבור לערך מוחלט $\lvert a_n \rvert = \frac{n!}{\pi^n n^n} > 0$, לקבל $\lvert a_n \rvert \to 0$ ממבחן המנה, ואז להסיק $a_n \to 0$.`
+      },
+      {
+        id: 'bug-7',
+        exam: 'השלמות גיליונות / הרצאות',
+        topic: 'sup/inf ותנאי קושי',
+        skills: ['אפיון sup/inf ותנאי קושי'],
+        relatedTheorem: 'הגדרת sup A והקשר למקסימום',
+        shortTitle: String.raw`הנחה ש-$\sup A$ תמיד שייך ל-$A$`,
+        prompt: String.raw`תהי $A \subseteq \mathbb{R}$ לא ריקה וחסומה מלעיל. סטודנט מנסה להוכיח שאם $a < b$ לכל $a \in A, b \in B$, אז $\sup A < \sup B$. לחץ על השורה השגויה:`,
+        hint: 'האם הסופרמום של קבוצה חייב להיות איבר בתוכה (מקסימום)?',
+        lines: [
+          { text: String.raw`הקבוצה $A$ לא ריקה וחסומה מלעיל, ולכן לפי אקסיומת השלמות קיים $M = \sup A$.` },
+          { text: String.raw`מכיוון ש-$M = \sup A$, בהכרח $M \in A$, ולכן לכל $b \in B$ מתקיים $M < b$.` },
+          { text: String.raw`בפרט, אם $B$ קבוצה סופית כך ש-$\sup B = \max B \in B$, אז $M < \sup B$.` },
+          { text: String.raw`לכן מתקיים $\sup A < \sup B$.` }
+        ],
+        flawIndex: 1,
+        flawReason: String.raw`בשורה 2 הסטודנט הניח ש-$\sup A \in A$! סופרמום לא חייב להתקבל (למשל $A = (0, 1),\; B = \{1\}$ נותן $\sup A = 1 = \sup B$).`,
+        fixText: String.raw`בלי נתון ש-$A$ מכילה מקסימום, מ-$a < b$ מסיקים רק $\sup A \le \sup B$ (ע״י מעבר לחסם מלעיל והחסם העליון הקטן ביותר).`
+      },
+      {
+        id: 'bug-8',
+        exam: 'השלמות גיליונות / הרצאות',
+        topic: 'sup/inf ותנאי קושי',
+        skills: ['אפיון sup/inf ותנאי קושי'],
+        relatedTheorem: 'תנאי קושי ומשפט קושי',
+        shortTitle: String.raw`הסתפקות ב-$a_{n+1} - a_n \to 0$ במקום תנאי קושי`,
+        prompt: String.raw`סטודנט מנסה להוכיח שהסדרה $s_n = \sum_{k=1}^n \frac{1}{k}$ מתכנסת באמצעות תנאי קושי. לחץ על השורה השגויה:`,
+        hint: 'האם מספיק לבדוק רק הפרשים של איברים עוקבים ($m = n+1$)?',
+        lines: [
+          { text: String.raw`יהי $\varepsilon > 0$. נבדוק את ההפרש בין איברים עוקבים בסדרה $s_n$.` },
+          { text: String.raw`לכל $n \in \mathbb{N}$ מתקיים $\lvert s_{n+1} - s_n \rvert = \frac{1}{n+1}$.` },
+          { text: String.raw`מכיוון ש-$\frac{1}{n+1} \to 0$, קיים $N$ כך שלכל $n > N$ מתקיים $\lvert s_{n+1} - s_n \rvert < \varepsilon$, ולכן $(s_n)$ סדרת קושי.` },
+          { text: String.raw`ממשפט קושי נובע כי $(s_n)$ מתכנסת.` }
+        ],
+        flawIndex: 2,
+        flawReason: String.raw`בשורה 3 נבדק רק $m = n + 1$ ($s_{n+1} - s_n \to 0$)! תנאי קושי דורש $\lvert s_m - s_n \rvert < \varepsilon$ לכל $m, n > N$ (כאן $s_{2n} - s_n \ge \frac{1}{2}$ והסדרה ההרמונית מתבדרת).`,
+        fixText: String.raw`כדי לשלול קושי בודקים $s_{2n} - s_n \ge \frac{1}{2}$; כדי להוכיח קושי חייבים לחסום $\lvert a_m - a_n \rvert$ לכל $m > n > N$ באופן אחיד.`
+      },
+      {
+        id: 'bug-9',
+        exam: 'טכניון • חורף 2026',
+        topic: 'תתי-סדרות, BW והוכח/הפרך',
+        skills: ['הפרכה ודוגמאות נגדיות', 'תתי-סדרות ובולצאנו-ויירשטראס'],
+        relatedTheorem: 'תכונות חיבור של limsup ו-liminf',
+        shortTitle: String.raw`הנחת שוויון $\limsup(a_n+b_n) = \limsup a_n + \limsup b_n$`,
+        prompt: String.raw`נתונות שתי סדרות חסומות $(a_n), (b_n)$ כך ש-$a_n + b_n = 0$ לכל $n$. סטודנט מנסה להוכיח ש-$\limsup a_n + \limsup b_n = 0$. מצא את השורה השגויה:`,
+        hint: String.raw`האם $\limsup$ הוא לינארי בחיבור סדרות כלליות?`,
+        lines: [
+          { text: String.raw`מכיוון ש-$a_n + b_n = 0$ לכל $n$, הסדרה $a_n + b_n$ מתכנסת ל-$0$.` },
+          { text: String.raw`לכן $\limsup(a_n + b_n) = \limsup a_n + \limsup b_n$.` },
+          { text: String.raw`מכיוון ש-$\limsup(0) = 0$, מתקיים $\limsup a_n + \limsup b_n = 0$.` },
+          { text: String.raw`מכאן $\limsup b_n = -\limsup a_n$.` }
+        ],
+        flawIndex: 1,
+        flawReason: String.raw`בשורה 2 הופעל שוויון $\limsup(a_n+b_n) = \limsup a_n + \limsup b_n$, שאינו נכון בכללי! (עבור $a_n = (-1)^n,\; b_n = -(-1)^n$ מתקיים $a_n+b_n=0$, אך $\limsup a_n + \limsup b_n = 1 + 1 = 2 \neq 0$).`,
+        fixText: String.raw`לסדרות חסומות מתקיים רק אי-שוויון $\limsup(a_n+b_n) \le \limsup a_n + \limsup b_n$, והשוויון האמיתי הוא $\limsup(-a_n) = -\liminf a_n$.`
+      },
+      {
+        id: 'bug-10',
+        exam: 'טכניון • אביב 2023',
+        topic: 'הוכחת גבול לפי הגדרה',
+        skills: ['הוכחת גבול לפי הגדרה (צמוד / חימום)'],
+        relatedTheorem: 'הגדרת הגבול הסופי',
+        shortTitle: String.raw`היפוך סדר הכמתים ($\exists N\; \forall \varepsilon > 0$)`,
+        prompt: String.raw`סטודנט כותב את הגדרת הגבול $\lim_{n\to\infty} a_n = L$ בתחילת הוכחה. לחץ על השורה שבה הטעות הלוגית הקריטית:`,
+        hint: String.raw`בדוק האם $N$ מותר לו להיות תלוי ב-$\varepsilon$, או שהטענה אומרת שאותו $N$ עובד לכל $\varepsilon$!`,
+        lines: [
+          { text: String.raw`קיים $N \in \mathbb{N}$ כך שלכל $\varepsilon > 0$ ולכל $n > N$ מתקיים $\lvert a_n - L \rvert < \varepsilon$.` },
+          { text: String.raw`מכיוון שהסדרה מתכנסת, המרחק $\lvert a_n - L \rvert$ קטן כרצוננו החל ממקום מסוים.` },
+          { text: String.raw`כעת ניהיה עם $\varepsilon > 0$ נתון ונחפש עבורו $N$ מתאים.` }
+        ],
+        flawIndex: 0,
+        flawReason: String.raw`בשורה 1 סדר הכמתים הפוך ($\exists N\; \forall \varepsilon$ במקום $\forall \varepsilon\; \exists N$)! המשמעות של שורה 1 היא שאותו $N$ עובד לכל $\varepsilon > 0$, כלומר שהסדרה קבועה ושווה ל-$L$ החל מ-$N+1$!`,
+        fixText: String.raw`ההגדרה הנכונה פותחת ב-$\forall \varepsilon > 0\; \exists N \in \mathbb{N}\; \forall n > N:\; \lvert a_n - L \rvert < \varepsilon$ (כלומר $N$ תלוי ב-$\varepsilon$).`
+      },
+      {
+        id: 'bug-11',
+        exam: 'השלמות גיליונות / הרצאות',
+        topic: 'סכומים ומכפלות (סנדוויץ׳ / ברנולי)',
+        skills: ['סנדוויץ׳ לסכומים ומכפלות'],
+        relatedTheorem: 'כלל הסנדוויץ׳ + היפוך אי-שוויון',
+        shortTitle: 'היפוך אי-שוויון בלי לוודא סימן אחיד',
+        prompt: String.raw`נתון $a_n \le b_n$ ושתי הסדרות שונות מאפס. סטודנט מנסה להוכיח ש-$\frac{1}{b_n} \le \frac{1}{a_n}$. לחץ על השורה השגויה:`,
+        hint: 'מתי מעבר להופכי אכן הופך את כיוון אי-השוויון?',
+        lines: [
+          { text: String.raw`נתון שלכל $n \in \mathbb{N}$ מתקיים $a_n \le b_n$ וכן $a_n, b_n \neq 0$.` },
+          { text: String.raw`כיוון שמעבר להופכי הופך את כיוון אי-השוויון, בהכרח מתקיים $\frac{1}{b_n} \le \frac{1}{a_n}$ לכל $n$.` },
+          { text: String.raw`לכן, אם $\frac{1}{a_n} \to 0$ (כלומר $a_n \to \infty$), ניתן לחסום מלמעלה את $\frac{1}{b_n}$.` }
+        ],
+        flawIndex: 1,
+        flawReason: String.raw`בשורה 2 הופך אי-שוויון בלי שהוסבר ש-$a_n$ ו-$b_n$ באותו סימן (או חיוביים)! למשל עבור $a_n = -1 < 1 = b_n$ מתקיים $\frac{1}{b_n} = 1 > -1 = \frac{1}{a_n}$.`,
+        fixText: String.raw`לפני היפוך אי-שוויון חובה לציין במפורש ש-$0 < a_n \le b_n$ (או $a_n \le b_n < 0$).`
+      },
+      {
+        id: 'bug-12',
+        exam: 'השלמות גיליונות / הרצאות',
+        topic: 'סדרות רקורסיביות ומונוטוניות',
+        skills: ['מונוטוניות, אינדוקציה ורקורסיה'],
+        relatedTheorem: 'הלמה של קנטור לקטעים מקוננים',
+        shortTitle: 'הפעלת הלמה של קנטור על קטעים פתוחים',
+        prompt: String.raw`סטודנט בודק את הקטעים $I_n = \left(0, \frac{1}{n}\right)$ לכל $n \in \mathbb{N}$. לחץ על השורה שבה הכשל:`,
+        hint: 'בדוק את כל תנאי הסף של הלמה של קנטור!',
+        lines: [
+          { text: String.raw`לכל $n \in \mathbb{N}$ מתקיים $I_{n+1} = \left(0, \frac{1}{n+1}\right) \subseteq \left(0, \frac{1}{n}\right) = I_n$.` },
+          { text: String.raw`בנוסף, הקטעים לא ריקים וחסומים, ואורכם מקיים $\lvert I_n \rvert = \frac{1}{n} \to 0$.` },
+          { text: String.raw`נסמן $a_n = 0$ ו-$b_n = \frac{1}{n}$.` },
+          { text: String.raw`לפי הלמה של קנטור, החיתוך $\bigcap_{n=1}^\infty I_n$ מכיל נקודה יחידה.` }
+        ],
+        flawIndex: 3,
+        flawReason: String.raw`בשורה 4 הופעלה הלמה של קנטור על קטעים פתוחים! הלמה תקפה אך ורק לקטעים סגורים וחסומים $[a_n, b_n]$. כאן $\bigcap_{n=1}^\infty (0, \frac{1}{n}) = \emptyset$!`,
+        fixText: String.raw`עבור קטעים פתוחים החיתוך עלול להיות ריק (כי נקודת הגבול $0$ אינה שייכת לאף קטע); חובה שהקטעים יהיו סגורים $[a_n, b_n]$.`
       }
     ];
 

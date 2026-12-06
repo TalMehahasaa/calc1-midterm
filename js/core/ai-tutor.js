@@ -39,6 +39,7 @@
   let pendingPrompt = null; // { text, quote, cardKey }
   let currentSelectionText = '';
   let selectionDebounceTimer = null;
+  let examLocked = false;
 
   const conversationsByCard = new Map();
 
@@ -1116,19 +1117,40 @@
     }
     const topBtn = document.getElementById('openAiTutorBtn');
     if (topBtn) {
-      topBtn.classList.toggle('has-api-key', ready);
+      topBtn.classList.toggle('has-api-key', ready && !examLocked);
       topBtn.classList.toggle('active', isOpen);
+      topBtn.classList.toggle('is-exam-locked', examLocked);
+      topBtn.disabled = examLocked;
+      topBtn.setAttribute('aria-disabled', String(examLocked));
       topBtn.setAttribute('aria-expanded', String(isOpen));
+      topBtn.title = examLocked ? 'העוזר האישי מושבת בזמן בחינה פעילה' : 'עוזר אישי (מפתח פרטי)';
     }
     if (drawerEl) {
       drawerEl.classList.toggle('has-api-key', ready);
     }
   }
 
+  function setExamLocked(locked) {
+    examLocked = Boolean(locked);
+    if (examLocked) {
+      hideSelectionPill();
+      if (activeAbortController) {
+        try { activeAbortController.abort(); } catch (e) { /* ignore */ }
+        activeAbortController = null;
+      }
+      if (isOpen) close();
+    }
+    updateStatusIndicator();
+  }
+
   // =========================================================================
   // Drawer Open / Close / Toggle
   // =========================================================================
   function openDrawer(options) {
+    if (examLocked) {
+      toast('העוזר האישי מושבת בזמן סימולציית בוחן פעילה');
+      return;
+    }
     if (!initialized) init();
     const opts = options || {};
 
@@ -1256,8 +1278,8 @@
   }
 
   function evaluateSelection() {
-    // Strictly private: never show highlight-to-explain pill unless user configured their own API key
-    if (isOpen || !hasApiKey()) {
+    // Strictly private: never show highlight-to-explain pill during active exam or without API key
+    if (examLocked || isOpen || !hasApiKey()) {
       hideSelectionPill();
       return;
     }
@@ -1622,6 +1644,7 @@
     close,
     toggle,
     setCardContext,
+    setExamLocked,
     updateStatusIndicator,
     hasApiKey
   };

@@ -93,7 +93,13 @@
     'pe-tau23w-4a': { file: 'docs/sources/בוחן אמצע - חורף 2023 - חדוא 1 ב.pdf', page: 4 },
     'pe-tau23w-4b': { file: 'docs/sources/בוחן אמצע - חורף 2023 - חדוא 1 ב.pdf', page: 4 },
     'pe-hw2-2a': { file: 'docs/sources/פתרון שיעורי בית גיליון 2.pdf', page: 1 },
+    'pe-hw2-1': { file: 'docs/sources/פתרון שיעורי בית גיליון 2.pdf', page: 1 },
+    'pe-hw2-3': { file: 'docs/sources/פתרון שיעורי בית גיליון 2.pdf', page: 2 },
     'pe-hw3-5': { file: 'docs/sources/פתרון שיעורי בית גיליון 3.pdf', page: 6 },
+    'pe-hw4-2a': { file: 'docs/sources/פתרון שיעורי בית גיליון 4.pdf', page: 2 },
+    'pe-hw4-2b': { file: 'docs/sources/פתרון שיעורי בית גיליון 4.pdf', page: 2 },
+    'pe-hw4-5': { file: 'docs/sources/פתרון שיעורי בית גיליון 4.pdf', page: 6 },
+    'pe-hw4-6': { file: 'docs/sources/פתרון שיעורי בית גיליון 4.pdf', page: 7 },
     'pe-lec7-cauchy': { file: 'docs/sources/הרצאה 7 - סיכום.pdf', page: 5 }
   };
 
@@ -1187,11 +1193,21 @@
     },
 
     getIndexMeta(card) {
-      return card.exam ? `${card.exam} (${card.examRef}) · ${card.topic}` : (card.topic || '');
+      if (!card.exam) return card.topic || '';
+      return card.examRef ? `${card.exam} (${card.examRef}) · ${card.topic}` : `${card.exam} · ${card.topic}`;
     },
 
     getSearchText(card) {
       return `${card.title || ''} ${card.question || ''} ${card.prompt || ''} ${card.topic || ''} ${card.exam || ''} ${card.examRef || ''} ${(card.skills || []).join(' ')}`;
+    },
+
+    hasOfficialPdf(card) {
+      return Boolean(card && card.id && OFFICIAL_PDF_MAP[card.id]);
+    },
+
+    openOfficialPdf(card) {
+      const pdfInfo = card && card.id ? OFFICIAL_PDF_MAP[card.id] : null;
+      if (pdfInfo) openOfficialPdfModal(card, pdfInfo);
     }
   };
 

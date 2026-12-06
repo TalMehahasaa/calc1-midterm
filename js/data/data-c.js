@@ -140,39 +140,39 @@
       },
       {
         id: 'tf_04',
-        shortTitle: String.raw`אם $a_n \to 0$ אז $\sqrt[n]{a_n} \to 0$`,
-        exam: 'ת״א חורף 2023',
-        examRef: 'שאלה 4א',
+        shortTitle: String.raw`סדרה עם $\lvert a_n \rvert \ge 2026$ ו-$\bigl\lvert \frac{a_{n+1}}{a_n} \bigr\rvert \to \frac{2026}{2027}$`,
+        exam: 'גיליון 4',
+        examRef: 'שאלה 1ה',
         topic: 'מבחן המנה והשורש',
         isTrue: false,
-        statement: String.raw`אם $a_n > 0$ לכל $n$ ומתקיים $\lim_{n\to\infty} a_n = 0$, אז בהכרח $\lim_{n\to\infty} \sqrt[n]{a_n} = 0$.`,
-        hint: String.raw`נסו את הסדרה הפשוטה ביותר ששואפת ל-$0$, והיזכרו בגבול המיוחד $\lim_{n\to\infty} \sqrt[n]{n}$.`,
-        explanation: String.raw`ניקח $a_n = \frac{1}{n}$. אכן $a_n > 0$ ו-$a_n \to 0$, אך $\lim_{n\to\infty} \sqrt[n]{\frac{1}{n}} = \frac{1}{\lim_{n\to\infty} \sqrt[n]{n}} = \frac{1}{1} = 1 \neq 0$.`,
-        trap: String.raw`השורש ה-$n$-י חזק מאוד ומושך כל דעיכה פולינומית ל-$1$. כדי ש-$\sqrt[n]{a_n} \to 0$, נדרשת דעיכה מהירה מכל סדרה הנדסית (כמו $\frac{1}{n!}$).`
+        statement: String.raw`קיימת סדרה $a_n$ המקיימת $\lvert a_n \rvert \ge 2026$ לכל $n \in \mathbb{N}$ וגם $\lim_{n\to\infty} \Bigl\lvert \frac{a_{n+1}}{a_n} \Bigr\rvert = \frac{2026}{2027}$.`,
+        hint: String.raw`מה קובע מבחן המנה עבור $\lvert a_n \rvert$ כאשר גבול המנה הוא $\frac{2026}{2027} < 1$?`,
+        explanation: String.raw`אילו הייתה סדרה כזאת, אז מהתנאי $\lvert a_n \rvert > 0$ וממבחן המנה עם $q = \frac{2026}{2027} < 1$ היה נובע $\lvert a_n \rvert \to 0$. לכן החל ממקום מסוים $\lvert a_n \rvert < 1$, בסתירה לנתון $\lvert a_n \rvert \ge 2026$ לכל $n$.`,
+        trap: String.raw`מבחן המנה עובד על הערכים המוחלטים $\lvert a_n \rvert > 0$ — אי אפשר להישאר חסומים מלמטה הרחק מ-$0$ כשגבול המנה קטן מ-$1$.`
       },
       {
         id: 'tf_05',
-        shortTitle: String.raw`$a_n$ לא חסומה $\implies$ ת״ס של $\frac{1}{1+a_n^2}$ שואפת ל-$0$`,
-        exam: 'ת״א חורף 2023',
-        examRef: 'שאלה 4ב',
+        shortTitle: String.raw`$a_n$ עם 2 גבולות חלקיים ו-$b_n$ עם 2 $\implies a_n+b_n$ מתבדרת`,
+        exam: 'גיליון 5',
+        examRef: 'שאלה 3ד',
         topic: 'תתי-סדרות וגבולות חלקיים',
-        isTrue: true,
-        statement: String.raw`אם הסדרה $\{a_n\}_{n=1}^\infty$ אינה חסומה, אז בהכרח לסדרה $\left\{\frac{1}{1 + a_n^2}\right\}_{n=1}^\infty$ יש תת-סדרה שמתכנסת ל-$0$.`,
-        hint: String.raw`מה ידוע על תתי-סדרות של סדרה שאינה חסומה?`,
-        explanation: String.raw`לכל סדרה שאינה חסומה קיימת תת-סדרה $a_{n_k}$ שמתכנסת במובן הרחב ל-$\infty$ או ל-$-\infty$. בשני המקרים $a_{n_k}^2 \to \infty$, ולכן לפי חשבון גבולות במובן הרחב $\lim_{k\to\infty} \frac{1}{1 + a_{n_k}^2} = 0$.`,
-        trap: String.raw`שימו לב שהטענה אומרת ״יש תת-סדרה״ ולא ״כל הסדרה״ — כי $a_n$ יכולה להיות לא חסומה רק על תת-סדרה (למשל $a_{2k} = k, a_{2k-1} = 0$).`
+        isTrue: false,
+        statement: String.raw`יהיו $L_1, L_2, L_3, L_4$ מספרים שונים זה מזה. אם $L_1, L_2$ הם הגבולות החלקיים היחידים של $a_n$, ו-$L_3, L_4$ הם הגבולות החלקיים היחידים של $b_n$ (שתיהן חסומות), אז הסדרה $a_n + b_n$ אינה מתכנסת.`,
+        hint: String.raw`האם אי אפשר לסדר את הגבולות החלקיים כך ש-$L_1 + L_3 = L_2 + L_4$ באותם אינדקסים?`,
+        explanation: String.raw`ניקח $a_{2k} = 0,\; a_{2k-1} = 1$ (גבולות חלקיים $0, 1$) ו-$b_{2k} = 3,\; b_{2k-1} = 2$ (גבולות חלקיים $2, 3$). ארבעת המספרים $0, 1, 2, 3$ שונים זה מזה, אך לכל $n$ מתקיים $a_n + b_n = 3$, שמתכנסת ל-$3$.`,
+        trap: String.raw`האינדקסים לא מחכים זה לזה: גם כשהגבולות החלקיים שונים, סכומים מתאימים בזוגי ובאי-זוגי יכולים להשתוות ($0+3 = 1+2$).`
       },
       {
         id: 'tf_06',
-        shortTitle: String.raw`$a_n \to L > 0 \implies \left(\frac{a_n}{L}\right)^n \to 1$`,
-        exam: 'ת״א חורף 2026',
-        examRef: 'שאלה 4ב',
+        shortTitle: String.raw`$a_n+b_n \to 2$ ו-$a_n^2+b_n^2 \to 2 \implies a_n, b_n \to 1$`,
+        exam: 'גיליון 3',
+        examRef: 'שאלה 2ו',
         topic: 'גבולות ואריתמטיקה',
-        isTrue: false,
-        statement: String.raw`אם $\lim_{n\to\infty} a_n = L > 0$, אז בהכרח $\lim_{n\to\infty} \left(\frac{a_n}{L}\right)^n = 1$.`,
-        hint: String.raw`הבסיס שואף ל-$1$ והמעריך שואף ל-$\infty$ — איזו סדרה מפורסמת נותנת גבול שונה מ-$1$?`,
-        explanation: String.raw`ניקח $L = 1$ ו-$a_n = 1 + \frac{1}{n}$. אכן $\lim_{n\to\infty} a_n = 1 = L$, אך $\lim_{n\to\infty} \left(\frac{a_n}{1}\right)^n = \lim_{n\to\infty} \left(1 + \frac{1}{n}\right)^n = e \neq 1$.`,
-        trap: String.raw`זו מלכודת ההשאפה בחלקים הקלאסית בצורה הלא-מוגדרת $1^\infty$.`
+        isTrue: true,
+        statement: String.raw`אם $\lim_{n\to\infty}(a_n + b_n) = 2$ וגם $\lim_{n\to\infty}(a_n^2 + b_n^2) = 2$, אז $\lim_{n\to\infty} a_n = 1$ ו-$\lim_{n\to\infty} b_n = 1$.`,
+        hint: String.raw`נסו לבטא את $(a_n - b_n)^2$ בעזרת $a_n^2 + b_n^2$ ו-$(a_n + b_n)^2$ (או את $(a_n - 1)^2 + (b_n - 1)^2$).`,
+        explanation: String.raw`לפי כפל מקוצר: $(a_n - b_n)^2 = 2(a_n^2 + b_n^2) - (a_n + b_n)^2 \to 2\cdot 2 - 2^2 = 0$. מכאן $\lvert a_n - b_n \rvert = \sqrt{(a_n - b_n)^2} \to 0$, ולכן $a_n - b_n \to 0$. מאריתמטיקה: $a_n = \frac{(a_n+b_n)+(a_n-b_n)}{2} \to 1$ ובדומה $b_n \to 1$.`,
+        trap: String.raw`אל תנסו לחלץ $a_n$ ממעלה שנייה בלי לדעת קיום גבול — השתמשו בזהות אלגברית שנותנת $0$, ושורש של סדרה אי-שלילית השואפת ל-$0$ שואף ל-$0$.`
       },
       {
         id: 'tf_07',
@@ -389,6 +389,54 @@
         hint: String.raw`השלימו לריבוע: $a_n^2 - 2a_n = (a_n - 1)^2 - 1$.`,
         explanation: String.raw`כיוון ש-$b_n$ מתכנסת, היא חסומה: קיים $M > 0$ כך ש-$\lvert b_n \rvert \le M$ לכל $n$. מהשלמה לריבוע $(a_n - 1)^2 = b_n + 1 \le M + 1$, ולכן $\lvert a_n - 1 \rvert \le \sqrt{M + 1}$. מכאן $a_n$ חסומה.`,
         trap: String.raw`שימו לב: $a_n$ חייבת להיות <strong>חסומה</strong>, אך אינה חייבת להתכנס! (למשל $a_n = 1 + 2(-1)^n$ נותנת $b_n = 3$ קבועה).`
+      },
+      {
+        id: 'tf_25',
+        shortTitle: String.raw`$\frac{a_n}{b_n} \to 2 \implies \lvert a_n - 2b_n \rvert \to 0$`,
+        exam: 'גיליון 3',
+        examRef: 'שאלה 2ג',
+        topic: 'גבולות ואריתמטיקה',
+        isTrue: false,
+        statement: String.raw`אם $b_n \neq 0$ לכל $n \in \mathbb{N}$ וגם $\lim_{n\to\infty} \frac{a_n}{b_n} = 2$, אז לכל $\varepsilon > 0$ קיים $N \in \mathbb{N}$ כך שלכל $n > N$ מתקיים $\lvert a_n - 2b_n \rvert < \varepsilon$.`,
+        hint: String.raw`המסקנה שקולה ל-$\lvert a_n - 2b_n \rvert \to 0$. מה קורה אם $b_n$ אינה חסומה (כמו $b_n = n$)?`,
+        explanation: String.raw`ניקח $b_n = n$ ו-$a_n = 2n + 1$. מתקיים $b_n \neq 0$ ו-$\frac{a_n}{b_n} = 2 + \frac{1}{n} \to 2$, אך $\lvert a_n - 2b_n \rvert = 1$ לכל $n$, ולכן עבור $\varepsilon = \frac{1}{2}$ אין $N$ מתאים.`,
+        trap: String.raw`מיחס ששואף ל-$2$ מסיקים $\lvert \frac{a_n}{b_n} - 2 \rvert \to 0$, כלומר $\frac{\lvert a_n - 2b_n \rvert}{\lvert b_n \rvert} \to 0$ — מכפלה ב-$b_n \to \infty$ יוצרת אי-ודאות $0 \cdot \infty$!`
+      },
+      {
+        id: 'tf_26',
+        shortTitle: String.raw`$\limsup(b_n - a_n) \le 0 \implies b_n \le a_n$ בזנב`,
+        exam: 'גיליון 5',
+        examRef: 'שאלה 3ה',
+        topic: 'limsup ו-liminf',
+        isTrue: false,
+        statement: String.raw`יהיו $a_n, b_n$ סדרות חסומות. אם $\limsup_{n\to\infty}(b_n - a_n) \le 0$, אז קיים $N \in \mathbb{N}$ כך שלכל $n > N$ מתקיים $b_n \le a_n$.`,
+        hint: String.raw`מה קורה כש-$\limsup(b_n - a_n) = 0$ אך $b_n - a_n$ שואפת ל-$0$ מלמעלה?`,
+        explanation: String.raw`ניקח $a_n = 0$ ו-$b_n = \frac{1}{n}$. אז $\limsup_{n\to\infty}(b_n - a_n) = 0 \le 0$, אך לכל $n \in \mathbb{N}$ מתקיים $b_n = \frac{1}{n} > 0 = a_n$.`,
+        trap: String.raw`מעבר לגבול (או ל-$\limsup$) אינו שומר על אי-שוויון חלש בכיוון ההפוך: $\limsup(b_n - a_n) \le 0$ מאפשר ש-$b_n - a_n$ תהיה חיובית קטנה השואפת ל-$0$ (כדי להכריח $b_n \le a_n$ בזנב צריך $< 0$ חזק).`
+      },
+      {
+        id: 'tf_27',
+        shortTitle: String.raw`$\sup A = \inf B \implies A \cap B$ מכילה איבר יחיד`,
+        exam: 'גיליון 2',
+        examRef: 'שאלה 8ג',
+        topic: 'חסמים ו-sup/inf',
+        isTrue: false,
+        statement: String.raw`יהיו $A, B \subseteq \mathbb{R}$ קבוצות לא ריקות וחסומות. אם $\sup A = \inf B$, אז $A \cap B$ מכילה בדיוק איבר אחד.`,
+        hint: String.raw`מה קורה כשנקודת הגבול המשותפת אינה שייכת לא ל-$A$ ולא ל-$B$?`,
+        explanation: String.raw`ניקח $A = (0, 1)$ ו-$B = (1, 2)$. שתיהן לא ריקות וחסומות, ומתקיים $\sup A = 1 = \inf B$, אך $A \cap B = \emptyset$ (אין אף איבר משותף).`,
+        trap: String.raw`שוויון $\sup A = \inf B$ רק מבטיח שהקבוצות "נוגעות" בנקודה אחת; החיתוך שלהן מכיל את הנקודה הזו רק אם היא שייכת לשתיהן.`
+      },
+      {
+        id: 'tf_28',
+        shortTitle: String.raw`$A$ אינסופית ללא מינימום $\implies$ אינה חסומה`,
+        exam: 'גיליון 2',
+        examRef: 'שאלה 8ב',
+        topic: 'חסמים ו-sup/inf',
+        isTrue: false,
+        statement: String.raw`אם $A \subseteq \mathbb{R}$ קבוצה אינסופית ואין לה איבר מינימלי, אז $A$ אינה חסומה.`,
+        hint: String.raw`חשבו על הקבוצה הפשוטה ביותר בין $0$ ל-$1$ שמתקרבת ל-$0$ מבלי להגיע אליו.`,
+        explanation: String.raw`ניקח $A = (0, 1)$. זו קבוצה אינסופית וחסומה (לכל $x \in A$, $0 < x < 1$), ואין לה איבר מינימלי כי לכל $x \in (0, 1)$ מתקיים $\frac{x}{2} \in (0, 1)$ ו-$\frac{x}{2} < x$.`,
+        trap: String.raw`קבוצה סופית ולא ריקה תמיד יש לה מקסימום ומינימום, אבל קבוצה אינסופית יכולה להיות חסומה ועדיין בלי מינימום (כשהאינפימום אינו בקבוצה).`
       }
     ];
 
@@ -740,6 +788,265 @@
           { letter: 'ג', ok: false, text: String.raw`מלכודת שכיחה: שכחה מהגורם $2$ במעריך ($e^{2\ln 4} = 16$).` },
           { letter: 'ד', ok: false, text: String.raw`נותן $e^2 \neq 4$.` },
           { letter: 'ה', ok: false, text: String.raw`נותן $e^{-2\ln 2} = \frac{1}{4}$.` }
+        ]
+      },
+      {
+        id: 'mcq_15',
+        shortTitle: String.raw`קיום $\lim \frac{a_{n+1}}{a_n}$ לסדרה חיובית`,
+        exam: 'דוגמאות אמריקאיות',
+        examRef: 'תרגיל 4',
+        points: 'חישוב בזק',
+        topic: 'מבחן המנה והשורש',
+        prompt: String.raw`אם $a_n$ סדרה חיובית כך ש-$\lim_{n\to\infty} \frac{a_{n+1}}{a_n}$ קיים (גבול סופי), אז:`,
+        options: [
+          { letter: 'א', text: String.raw`הסדרה $n a_n$ אינה חסומה.` },
+          { letter: 'ב', text: String.raw`הסדרה $(a_{n+1} - a_n)$ חסומה.` },
+          { letter: 'ג', text: String.raw`הסדרה $\sqrt[n]{a_n}$ מתכנסת.` },
+          { letter: 'ד', text: String.raw`הסדרה $\frac{a_n}{n}$ מתכנסת.` },
+          { letter: 'ה', text: String.raw`$\lim_{n\to\infty} \frac{a_n}{2^n} = 0$.` }
+        ],
+        correctIndex: 2,
+        hint: String.raw`מהו המשפט המקשר בין גבול המנה $\frac{a_{n+1}}{a_n}$ לגבול השורש $\sqrt[n]{a_n}$?`,
+        solution: String.raw`אם $a_n > 0$ וקיים $\lim_{n\to\infty} \frac{a_{n+1}}{a_n} = L \in \mathbb{R}$, אז בהכרח קיים גם $\lim_{n\to\infty} \sqrt[n]{a_n} = L$, ולכן הסדרה $\sqrt[n]{a_n}$ מתכנסת.`,
+        breakdown: [
+          { letter: 'א', ok: false, text: String.raw`דוגמה נגדית: $a_n = 2^{-n}$ (אז $n \cdot 2^{-n} \to 0$ חסומה).` },
+          { letter: 'ב', ok: false, text: String.raw`דוגמה נגדית: $a_n = 2^n$ (אז $a_{n+1} - a_n = 2^n \to \infty$ אינה חסומה).` },
+          { letter: 'ג', ok: true, text: String.raw`נכון! קיום גבול המנה גורר קיום ושוויון של גבול השורש ה-$n$-י.` },
+          { letter: 'ד', ok: false, text: String.raw`דוגמה נגדית: $a_n = 2^n$ (אז $\frac{2^n}{n} \to \infty$).` },
+          { letter: 'ה', ok: false, text: String.raw`דוגמה נגדית: $a_n = 3^n$ (אז $\frac{3^n}{2^n} \to \infty \neq 0$).` }
+        ]
+      },
+      {
+        id: 'mcq_16',
+        shortTitle: String.raw`השוואת שלושה גבולות $A, B, C$ (סנדוויץ׳ ושורש $n$-י)`,
+        exam: 'דוגמאות אמריקאיות',
+        examRef: 'תרגיל 6',
+        points: 'חישוב בזק',
+        topic: 'חישובי גבול עם פרמטר',
+        prompt: String.raw`נתונים שלושת הגבולות הבאים. סמנו את הקשר הנכון ביניהם:`,
+        mathBlock: String.raw`$$A = \lim_{n\to\infty} \sum_{i=1}^n \frac{1}{\sqrt{n^2 + i}},\quad B = \lim_{n\to\infty} \sqrt[2n+1]{n^2 + n},\quad C = \lim_{n\to\infty} \frac{1}{\sqrt[n]{n!}}$$`,
+        options: [
+          { letter: 'א', text: String.raw`$A = B = C$` },
+          { letter: 'ב', text: String.raw`$A = B > C$` },
+          { letter: 'ג', text: String.raw`$A > B = C$` },
+          { letter: 'ד', text: String.raw`$B > A = C$` },
+          { letter: 'ה', text: String.raw`$A > B > C$` }
+        ],
+        correctIndex: 1,
+        hint: String.raw`חשבו כל גבול בנפרד: ב-$A$ השתמשו בסנדוויץ׳ על $n$ מחוברים, ב-$B$ חסמו בין $1$ ל-$\sqrt[2n]{2n^2}$, וב-$C$ היזכרו ב-$\sqrt[n]{n!}$.`,
+        solution: String.raw`עבור $A$: $\frac{n}{\sqrt{n^2+n}} \le \sum_{i=1}^n \frac{1}{\sqrt{n^2+i}} \le \frac{n}{\sqrt{n^2+1}}$, ושני הקצוות שואפים ל-$1$, לכן $A = 1$. עבור $B$: $1 \le (n^2+n)^{\frac{1}{2n+1}} \le (2n^2)^{\frac{1}{2n}} = \sqrt[2n]{2} \cdot \sqrt[n]{n} \to 1$, לכן $B = 1$. עבור $C$: כיוון ש-$\sqrt[n]{n!} \to \infty$, מתקיים $C = 0$. לכן $A = B > C$.`,
+        breakdown: [
+          { letter: 'א', ok: false, text: String.raw`$C = 0 \neq 1$.` },
+          { letter: 'ב', ok: true, text: String.raw`נכון! $A = 1,\; B = 1,\; C = 0$.` },
+          { letter: 'ג', ok: false, text: String.raw`$A = B = 1$ (שניהם שווים ל-$1$).` },
+          { letter: 'ד', ok: false, text: String.raw`$A = B = 1 > 0 = C$.` },
+          { letter: 'ה', ok: false, text: String.raw`$A$ ו-$B$ שווים ל-$1$.` }
+        ]
+      },
+      {
+        id: 'mcq_17',
+        shortTitle: String.raw`גבול $e$ עם הפרש שורשים $(1 + \sqrt{n^2+3} - n)^n$`,
+        exam: 'דוגמאות אמריקאיות',
+        examRef: 'תרגיל 10',
+        points: 'חישוב בזק',
+        topic: 'חישובי גבול עם פרמטר',
+        prompt: String.raw`הגבול הבא הוא:`,
+        mathBlock: String.raw`$$\lim_{n\to\infty} \left(1 + \sqrt{n^2 + 3} - n\right)^n$$`,
+        options: [
+          { letter: 'א', text: String.raw`$1$` },
+          { letter: 'ב', text: String.raw`$e^{\frac{3}{2}}$` },
+          { letter: 'ג', text: String.raw`$e^3$` },
+          { letter: 'ד', text: String.raw`$\infty$` },
+          { letter: 'ה', text: String.raw`$e^{\sqrt{3}}$` }
+        ],
+        correctIndex: 1,
+        hint: String.raw`הכפילו את $\sqrt{n^2+3}-n$ בצמוד כדי לראות באיזה קצב הוא שואף ל-$0$, ואז הפעילו את הכללת $e$.`,
+        solution: String.raw`נסמן $c_n = \sqrt{n^2+3} - n = \frac{3}{\sqrt{n^2+3} + n} > 0$. מתקיים $c_n \to 0$, ולכן $\frac{1}{c_n} \to \infty$. נכתוב את הביטוי כ-$\left[\left(1 + c_n\right)^{\frac{1}{c_n}}\right]^{n c_n}$. הבסיס שואף ל-$e$, והמעריך מקיים $n c_n = \frac{3n}{\sqrt{n^2+3}+n} = \frac{3}{\sqrt{1+\frac{3}{n^2}}+1} \to \frac{3}{2}$. לכן הגבול הוא $e^{3/2}$.`,
+        breakdown: [
+          { letter: 'א', ok: false, text: String.raw`זו צורת $1^\infty$ — אסור להשאיף את הבסיס ל-$1$ בנפרד.` },
+          { letter: 'ב', ok: true, text: String.raw`נכון! $n(\sqrt{n^2+3}-n) \to \frac{3}{2}$ ולכן מתקבל $e^{3/2}$.` },
+          { letter: 'ג', ok: false, text: String.raw`שכחה מהגורם $2$ במכנה $\sqrt{n^2+3}+n \sim 2n$ אחרי הכפל בצמוד.` },
+          { letter: 'ד', ok: false, text: String.raw`הגבול סופי.` },
+          { letter: 'ה', ok: false, text: String.raw`הפרש השורשים אינו $\frac{\sqrt{3}}{n}$.` }
+        ]
+      },
+      {
+        id: 'mcq_18',
+        shortTitle: String.raw`שורש $n$-י של סכום עם $\left(1+\frac{1}{n}\right)^{n^2}$`,
+        exam: 'דוגמאות אמריקאיות',
+        examRef: 'תרגיל 11',
+        points: 'חישוב בזק',
+        topic: 'חישובי גבול עם פרמטר',
+        prompt: String.raw`הגבול הבא הוא:`,
+        mathBlock: String.raw`$$\lim_{n\to\infty} \sqrt[n]{\left(1 + \frac{1}{n}\right)^{n^2} + 2}$$`,
+        options: [
+          { letter: 'א', text: String.raw`$1$` },
+          { letter: 'ב', text: String.raw`$2$` },
+          { letter: 'ג', text: String.raw`$e + 1$` },
+          { letter: 'ד', text: String.raw`$\infty$` },
+          { letter: 'ה', text: String.raw`$e$` }
+        ],
+        correctIndex: 4,
+        hint: String.raw`חסמו בעזרת כלל הסנדוויץ׳ בין $\sqrt[n]{(1+\frac{1}{n})^{n^2}}$ לבין $\sqrt[n]{2 \cdot (1+\frac{1}{n})^{n^2}}$.`,
+        solution: String.raw`לכל $n \in \mathbb{N}$ מתקיים $\left(1+\frac{1}{n}\right)^{n^2} \ge 2^n \ge 2$, ולכן: $$\left(1+\frac{1}{n}\right)^n = \sqrt[n]{\left(1+\frac{1}{n}\right)^{n^2}} \le \sqrt[n]{\left(1+\frac{1}{n}\right)^{n^2} + 2} \le \sqrt[n]{2\left(1+\frac{1}{n}\right)^{n^2}} = \sqrt[n]{2}\left(1+\frac{1}{n}\right)^n$$ שני הקצוות שואפים ל-$e$ (כי $\sqrt[n]{2} \to 1$), ולכן לפי כלל הסנדוויץ׳ הגבול הוא $e$.`,
+        breakdown: [
+          { letter: 'א', ok: false, text: String.raw`$(1+\frac{1}{n})^{n^2}$ גדל בקצב מעריכי $\sim e^n$, לא פולינומי.` },
+          { letter: 'ב', ok: false, text: String.raw`מתקבל אילו החלפת $1+\frac{1}{n}$ בחסם גס מדי.` },
+          { letter: 'ג', ok: false, text: String.raw`אסור לפרק שורש לסכום ($\sqrt[n]{A+B} \neq \sqrt[n]{A} + \sqrt[n]{B}$).` },
+          { letter: 'ד', ok: false, text: String.raw`החזקה $n^2$ חלקי שורש $n$-י משאירה מעריך $n$.` },
+          { letter: 'ה', ok: true, text: String.raw`נכון! בסנדוויץ׳ שני הקצוות שואפים ל-$e$.` }
+        ]
+      },
+      {
+        id: 'mcq_19',
+        shortTitle: String.raw`סדרה רקורסיבית מחזורית $a_{n+1} = 2 - a_n^2 - a_{n-1}^2$`,
+        exam: 'דוגמאות אמריקאיות',
+        examRef: 'תרגיל 13',
+        points: 'חישוב בזק',
+        topic: 'מונוטוניות ורקורסיה',
+        prompt: String.raw`נתונה הסדרה $a_1 = a_2 = 1,\; a_{n+1} = 2 - a_n^2 - a_{n-1}^2$ לכל $n > 1$. סמנו את הטענה הנכונה:`,
+        options: [
+          { letter: 'א', text: String.raw`הגבול של הסדרה הוא $\frac{-\sqrt{17}-1}{4}$.` },
+          { letter: 'ב', text: String.raw`הסדרה מונוטונית.` },
+          { letter: 'ג', text: String.raw`לסדרה אין גבול.` },
+          { letter: 'ד', text: String.raw`הגבול של הסדרה הוא $2$.` },
+          { letter: 'ה', text: String.raw`הגבול של הסדרה הוא $\frac{\sqrt{17}-1}{4}$.` }
+        ],
+        correctIndex: 2,
+        hint: String.raw`אל תרוצו לפתור משוואת $L$! חשבו קודם את $a_3, a_4, a_5, a_6$.`,
+        solution: String.raw`נחשב את האיברים הראשונים: $a_1 = 1,\; a_2 = 1$, ואז $a_3 = 2 - 1^2 - 1^2 = 0$, $a_4 = 2 - 0^2 - 1^2 = 1$, $a_5 = 2 - 1^2 - 0^2 = 1$, $a_6 = 2 - 1^2 - 1^2 = 0$. כלומר הסדרה מחזורית $(1, 1, 0, 1, 1, 0, \dots)$ (קל באינדוקציה), ולכן יש לה שני גבולות חלקיים ($0$ ו-$1$) ואין לה גבול.`,
+        breakdown: [
+          { letter: 'א', ok: false, text: String.raw`מלכודת קלאסית: פתרון המשוואה $L = 2 - 2L^2$ בלי לבדוק קיום גבול!` },
+          { letter: 'ב', ok: false, text: String.raw`הסדרה עולה ויורדת לסירוגין ($1, 1, 0, 1, 1, 0, \dots$).` },
+          { letter: 'ג', ok: true, text: String.raw`נכון! הסדרה מחזורית עם הערכים $1, 1, 0$ ולכן מתבדרת.` },
+          { letter: 'ד', ok: false, text: String.raw`הסדרה לא מתכנסת כלל.` },
+          { letter: 'ה', ok: false, text: String.raw`מלכודת קלאסית: הפתרון החיובי של $2L^2 + L - 2 = 0$ כשבפועל הסדרה לא מתכנסת.` }
+        ]
+      },
+      {
+        id: 'mcq_20',
+        shortTitle: String.raw`חזקה בצורה $\left(\frac{n^2+2n+\sin n}{n^2+3n}\right)^{\frac{n}{n^2+1}}$ (הטעיית $1^\infty$!)`,
+        exam: 'דוגמאות אמריקאיות',
+        examRef: 'תרגיל 15',
+        points: 'חישוב בזק',
+        topic: 'חישובי גבול עם פרמטר',
+        prompt: String.raw`הגבול הבא הוא:`,
+        mathBlock: String.raw`$$\lim_{n\to\infty} \left(\frac{n^2 + 2n + \sin n}{n^2 + 3n}\right)^{\frac{n}{n^2 + 1}}$$`,
+        options: [
+          { letter: 'א', text: String.raw`$1$` },
+          { letter: 'ב', text: String.raw`$e^3$` },
+          { letter: 'ג', text: String.raw`$\frac{1}{e^3}$` },
+          { letter: 'ד', text: String.raw`$\infty$` },
+          { letter: 'ה', text: String.raw`$e$` }
+        ],
+        correctIndex: 0,
+        hint: String.raw`לאן שואף הבסיס ולאן שואף המעריך? האם זו בכלל צורת אי-ודאות $1^\infty$?`,
+        solution: String.raw`הבסיס שואף ל-$1 > 0$ (לאחר חילוק ב-$n^2$ והשימוש ב-$\frac{\sin n}{n^2} \to 0$). המעריך $\frac{n}{n^2+1} = \frac{1/n}{1 + 1/n^2}$ שואף ל-$0$! כיוון ש-$1^0$ אינה צורת אי-ודאות, לפי אריתמטיקה של חזקות הגבול הוא פשוט $1^0 = 1$.`,
+        breakdown: [
+          { letter: 'א', ok: true, text: String.raw`נכון! הבסיס $\to 1 > 0$ והמעריך $\to 0$, לכן הגבול הוא $1^0 = 1$.` },
+          { letter: 'ב', ok: false, text: String.raw`מלכודת: הפעלת תבנית $e$ כאילו המעריך שאף ל-$\infty$, כשבפועל המעריך שאף ל-$0$.` },
+          { letter: 'ג', ok: false, text: String.raw`כנ״ל — המעריך $\frac{n}{n^2+1} \to 0$, לא ל-$\infty$.` },
+          { letter: 'ד', ok: false, text: String.raw`הגבול הוא $1$.` },
+          { letter: 'ה', ok: false, text: String.raw`אין כאן $1^\infty$.` }
+        ]
+      },
+      {
+        id: 'mcq_21',
+        shortTitle: String.raw`סדרה רקורסיבית לינארית $a_1 = c,\; a_{n+1} = \frac{a_n}{2} + 2$`,
+        exam: 'דוגמאות אמריקאיות',
+        examRef: 'תרגיל 16',
+        points: 'חישוב בזק',
+        topic: 'מונוטוניות ורקורסיה',
+        prompt: String.raw`נתונה הסדרה $a_1 = c,\; a_{n+1} = \frac{a_n}{2} + 2$ לכל $n \ge 1$ ($c \in \mathbb{R}$). סמנו את הטענה הנכונה:`,
+        options: [
+          { letter: 'א', text: String.raw`הגבול של הסדרה הוא $4$.` },
+          { letter: 'ב', text: String.raw`הסדרה מונוטונית עולה.` },
+          { letter: 'ג', text: String.raw`לסדרה אין גבול.` },
+          { letter: 'ד', text: String.raw`הגבול של הסדרה קיים ותלוי ב-$c$.` }
+        ],
+        correctIndex: 0,
+        hint: String.raw`חשבו את $a_{n+1} - 4$ במונחי $a_n - 4$! האם המרחק מ-$4$ קטן פי $2$ בכל צעד לכל $c$?`,
+        solution: String.raw`לכל $n \ge 1$ מתקיים $a_{n+1} - 4 = \frac{a_n}{2} - 2 = \frac{1}{2}(a_n - 4)$. באינדוקציה $\lvert a_n - 4 \rvert = \frac{\lvert c - 4 \rvert}{2^{n-1}} \to 0$ לכל $c \in \mathbb{R}$, ולכן $\lim_{n\to\infty} a_n = 4$ ללא תלות ב-$c$.`,
+        breakdown: [
+          { letter: 'א', ok: true, text: String.raw`נכון! לכל $c \in \mathbb{R}$ הסדרה מתכנסת ל-$4$.` },
+          { letter: 'ב', ok: false, text: String.raw`תלוי ב-$c$: אם $c > 4$ הסדרה יורדת ממש, ואם $c = 4$ היא קבועה.` },
+          { letter: 'ג', ok: false, text: String.raw`הסדרה תמיד מתכנסת ל-$4$.` },
+          { letter: 'ד', ok: false, text: String.raw`אמנם המונוטוניות תלויה ב-$c$, אך הגבול תמיד $4$ ללא תלות ב-$c$.` }
+        ]
+      },
+      {
+        id: 'mcq_22',
+        shortTitle: String.raw`הבחנה בין $\sup$ ל-$\limsup$ בסדרה מפוצלת`,
+        exam: 'דוגמאות אמריקאיות',
+        examRef: 'תרגיל 21',
+        points: 'חישוב בזק',
+        topic: 'limsup ו-liminf',
+        prompt: String.raw`תהי $a_n$ הסדרה הבאה. סמנו את הטענה הנכונה:`,
+        mathBlock: String.raw`$$a_n = \begin{cases} \frac{k^2 + k}{k^2 + 1} + (-1)^{k+1}e^{-k}, & n = 2k \\ (-1)^{k+1}\frac{k^2 + k}{k^2 + 1} + e^{-k}, & n = 2k - 1 \end{cases}$$`,
+        options: [
+          { letter: 'א', text: String.raw`הסדרה מתכנסת.` },
+          { letter: 'ב', text: String.raw`לסדרה יש בדיוק שלושה גבולות חלקיים שונים זה מזה.` },
+          { letter: 'ג', text: String.raw`לסדרה יש אינסוף גבולות חלקיים שונים זה מזה.` },
+          { letter: 'ד', text: String.raw`$\sup \{a_n\} = 1$.` },
+          { letter: 'ה', text: String.raw`$\limsup \{a_n\} = 1$.` }
+        ],
+        correctIndex: 4,
+        hint: String.raw`מצאו את קבוצת הגבולות החלקיים $\mathcal{L}$, והשוו את $\limsup a_n$ מול האיבר הראשון $a_2$ כדי לבדוק את $\sup \{a_n\}$.`,
+        solution: String.raw`עבור $n = 2k$: $\frac{k^2+k}{k^2+1} \to 1$ ו-$(-1)^{k+1}e^{-k} \to 0$, לכן $a_{2k} \to 1$. עבור $n = 2k-1$: $e^{-k} \to 0$, ובגלל $(-1)^{k+1}$ תת-הסדרה מתפצלת לגבולות חלקיים $1$ (כאשר $k$ אי-זוגי) ו-$-1$ (כאשר $k$ זוגי). לכן $\mathcal{L} = \{-1, 1\}$ ומכאן $\limsup a_n = 1$. לעומת זאת $\sup\{a_n\} > 1$ כי כבר $a_2 = 1 + e^{-1} > 1$.`,
+        breakdown: [
+          { letter: 'א', ok: false, text: String.raw`יש שני גבולות חלקיים שונים ($1$ ו-$-1$) ולכן הסדרה מתבדרת.` },
+          { letter: 'ב', ok: false, text: String.raw`יש בדיוק שני גבולות חלקיים: $\mathcal{L} = \{-1, 1\}$.` },
+          { letter: 'ג', ok: false, text: String.raw`קבוצת הגבולות החלקיים סופית ($\{-1, 1\}$).` },
+          { letter: 'ד', ok: false, text: String.raw`מלכודת קלאסית: $a_2 = 1 + e^{-1} > 1$, ולכן $\sup\{a_n\} > 1$.` },
+          { letter: 'ה', ok: true, text: String.raw`נכון! הגבול החלקי הגדול ביותר הוא $\limsup a_n = 1$.` }
+        ]
+      },
+      {
+        id: 'mcq_23',
+        shortTitle: String.raw`$\sup, \inf$ וקבלתם בקבוצה $\{(-1)^n + \frac{1}{n}\}$`,
+        exam: 'תרגול משלים',
+        examRef: 'חסמים ו-sup/inf',
+        points: '12 נק׳',
+        topic: 'חסמים ו-sup/inf',
+        prompt: String.raw`תהי הקבוצה $B = \left\{(-1)^n + \frac{1}{n} \;\middle|\; n \in \mathbb{N}\right\}$. סמנו את הטענה הנכונה:`,
+        options: [
+          { letter: 'א', text: String.raw`$\sup B = \frac{3}{2}$ מתקבל, ו-$\inf B = -1$ אינו מתקבל.` },
+          { letter: 'ב', text: String.raw`$\sup B = 2$ ו-$\inf B = -1$, ושניהם אינם מתקבלים.` },
+          { letter: 'ג', text: String.raw`$\sup B = \frac{3}{2}$ ו-$\inf B = 0$, ושניהם מתקבלים.` },
+          { letter: 'ד', text: String.raw`$\sup B = 1$ אינו מתקבל, ו-$\inf B = -1$ מתקבל.` }
+        ],
+        correctIndex: 0,
+        hint: String.raw`הפרידו בין איברים עם $n$ זוגי ($n \ge 2$) לבין איברים עם $n$ אי-זוגי ($n \ge 1$).`,
+        solution: String.raw`עבור $n$ זוגי ($n \ge 2$): $(-1)^n + \frac{1}{n} = 1 + \frac{1}{n} \le 1 + \frac{1}{2} = \frac{3}{2}$, והערך $\frac{3}{2}$ מתקבל עבור $n = 2$. עבור $n$ אי-זוגי ($n \ge 1$): $(-1)^n + \frac{1}{n} = -1 + \frac{1}{n} \le 0$ וגם גדול ממש מ-$-1$. בנוסף לכל $\varepsilon > 0$ ניתן לבחור $n$ אי-זוגי המקיים $\frac{1}{n} < \varepsilon$, ולכן $\inf B = -1$ ואינו מתקבל.`,
+        breakdown: [
+          { letter: 'א', ok: true, text: String.raw`נכון! $\max B = \sup B = \frac{3}{2}$ (ב-$n=2$), ו-$\inf B = -1 \notin B$.` },
+          { letter: 'ב', ok: false, text: String.raw`הערך $1 + \frac{1}{n}$ לזוגיים מתחיל ב-$n=2$ ($\frac{3}{2}$), לא ב-$n=1$.` },
+          { letter: 'ג', ok: false, text: String.raw`עבור $n=3$ האיבר הוא $-\frac{2}{3} < 0$, ולכן $0$ אינו חסם מלרע.` },
+          { letter: 'ד', ok: false, text: String.raw`כבר עבור $n=2$ האיבר הוא $\frac{3}{2} > 1$, ו-$-1$ אינו שייך ל-$B$.` }
+        ]
+      },
+      {
+        id: 'mcq_24',
+        shortTitle: String.raw`מבחן המנה עם סימן מתחלף מול תנאי קושי`,
+        exam: 'תרגול משלים',
+        examRef: 'מבחן המנה ותנאי קושי',
+        points: '12 נק׳',
+        topic: 'מבחן המנה והשורש',
+        prompt: String.raw`תהי $(a_n)$ סדרה ממשית. סמנו את הטענה הנכונה תמיד:`,
+        options: [
+          { letter: 'א', text: String.raw`אם $\lim_{n\to\infty}(a_{n+1} - a_n) = 0$, אז $(a_n)$ מקיימת את תנאי קושי.` },
+          { letter: 'ב', text: String.raw`אם $a_n \neq 0$ לכל $n$ ו-$\lim_{n\to\infty} \frac{a_{n+1}}{a_n} = -\frac{1}{2}$, אז $\lim_{n\to\infty} a_n = 0$.` },
+          { letter: 'ג', text: String.raw`אם $a_n > 0$ לכל $n$ ו-$\lim_{n\to\infty} \frac{a_{n+1}}{a_n} = 1$, אז $(a_n)$ מתכנסת לגבול סופי.` },
+          { letter: 'ד', text: String.raw`אם $(a_n)$ חסומה, אז היא מקיימת את תנאי קושי.` }
+        ],
+        correctIndex: 1,
+        hint: String.raw`עברו לערך מוחלט בסעיף ב׳ ($\bigl\lvert \frac{a_{n+1}}{a_n} \bigr\rvert \to \frac{1}{2} < 1$) והפעילו את מבחן המנה.`,
+        solution: String.raw`בסעיף (ב), מאחר ש-$a_n \neq 0$ מתקיים $\lvert a_n \rvert > 0$, ומגבול של ערך מוחלט $\lim_{n\to\infty} \frac{\lvert a_{n+1} \rvert}{\lvert a_n \rvert} = \bigl\lvert -\frac{1}{2} \bigr\rvert = \frac{1}{2} < 1$. ממבחן המנה נובע $\lvert a_n \rvert \to 0$, ומשקילות ערך מוחלט באפס נובע $\lim_{n\to\infty} a_n = 0$.`,
+        breakdown: [
+          { letter: 'א', ok: false, text: String.raw`דוגמה נגדית: $a_n = \sqrt{n}$ (או הסדרה ההרמונית $\sum_{k=1}^n \frac{1}{k}$).` },
+          { letter: 'ב', ok: true, text: String.raw`נכון! מבחן המנה על $\lvert a_n \rvert > 0$ נותן $\lvert a_n \rvert \to 0 \iff a_n \to 0$.` },
+          { letter: 'ג', ok: false, text: String.raw`דוגמה נגדית: $a_n = n$ (המנה $\frac{n+1}{n} \to 1$ אך $a_n \to \infty$).` },
+          { letter: 'ד', ok: false, text: String.raw`דוגמה נגדית: $a_n = (-1)^n$ חסומה אך אינה מתכנסת ולכן אינה קושי.` }
         ]
       }
     ];
