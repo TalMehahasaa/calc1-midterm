@@ -66,13 +66,35 @@
     return `${ny}-${nm}-${nd}`;
   }
 
-  function shuffleCopy(arr) {
-    const a = arr.slice();
-    for (let i = a.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [a[i], a[j]] = [a[j], a[i]];
+  function daysBetween(fromDateKey, toDateKey) {
+    if (!fromDateKey || !toDateKey || typeof fromDateKey !== 'string' || typeof toDateKey !== 'string') {
+      return null;
     }
-    return a;
+    const fParts = fromDateKey.split('-').map(Number);
+    const tParts = toDateKey.split('-').map(Number);
+    if (fParts.length !== 3 || tParts.length !== 3) return null;
+    const [fy, fm, fd] = fParts;
+    const [ty, tm, td] = tParts;
+    if (![fy, fm, fd, ty, tm, td].every(Number.isFinite)) return null;
+    const fromMs = Date.UTC(fy, fm - 1, fd);
+    const toMs = Date.UTC(ty, tm - 1, td);
+    return Math.round((toMs - fromMs) / 86400000);
+  }
+
+  function getPracticeMap(srs) {
+    return (srs && srs._practice && typeof srs._practice === 'object' && !Array.isArray(srs._practice))
+      ? srs._practice
+      : {};
+  }
+
+  function getCombinedExamWeakness() {
+    const wB = StorageAdapter.getJSON(STORAGE_KEYS.modB.WEAKNESS, {});
+    const wC = StorageAdapter.getJSON(STORAGE_KEYS.modC.WEAKNESS, {});
+    const weakness = Object.assign({}, wB);
+    Object.entries(wC).forEach(([k, v]) => {
+      weakness[k] = (weakness[k] || 0) + (Number(v) || 0);
+    });
+    return weakness;
   }
 
   function getCardsForMode(mod, mode) {
@@ -88,19 +110,22 @@
 
   function getModStorage(mod) {
     const keys = STORAGE_KEYS[mod];
-    let weakness = keys.WEAKNESS ? StorageAdapter.getJSON(keys.WEAKNESS, {}) : {};
-    if (mod === 'modB' || mod === 'modC') {
-      const wB = StorageAdapter.getJSON(STORAGE_KEYS.modB.WEAKNESS, {});
-      const wC = StorageAdapter.getJSON(STORAGE_KEYS.modC.WEAKNESS, {});
-      weakness = Object.assign({}, wB);
-      Object.entries(wC).forEach(([k, v]) => {
-        weakness[k] = (weakness[k] || 0) + (Number(v) || 0);
-      });
-    }
+    const weakness = (mod === 'modB' || mod === 'modC')
+      ? getCombinedExamWeakness()
+      : (keys.WEAKNESS ? StorageAdapter.getJSON(keys.WEAKNESS, {}) : {});
     return {
       mastery: StorageAdapter.getJSON(keys.MASTERY, {}),
       focus: new Set(StorageAdapter.getJSON(keys.FOCUS, [])),
-      weakness
+      weakness,
+      graderMisses: mod === 'modB'
+        ? new Set(StorageAdapter.getJSON(STORAGE_KEYS.modB.GRADER_MISSES, []))
+        : new Set(),
+      diagLog: mod === 'modB'
+        ? StorageAdapter.getJSON(STORAGE_KEYS.modB.DIAG_LOG, {})
+        : {},
+      subMastery: mod === 'modA'
+        ? StorageAdapter.getJSON(STORAGE_KEYS.modA.SUBMASTERY, {})
+        : {}
     };
   }
 
@@ -123,56 +148,159 @@
     if (cards.length === 0) return [];
 
     const st = getModStorage(mod);
-    const activeWeakSkills = new Set(
-      Object.entries(st.weakness || {})
-        .filter(([, v]) => v > 0)
-        .map(([k]) => k)
-    );
+    const practiceMap = getPracticeMap(loadSrsMap());
+    const today = getTodayKey();
     const excludeSet = new Set(excludeIds || []);
 
-    const matchesWeakness = (card) => {
-      if (activeWeakSkills.size === 0) return false;
-      if (card.topic && activeWeakSkills.has(card.topic)) return true;
-      if (Array.isArray(card.skills) && card.skills.some(s => activeWeakSkills.has(s))) return true;
-      return false;
+    const scoreCard = (card) => {
+      const isHwSub = Boolean(card.hwSubmission);
+      const m = st.mastery[card.id];
+      const isMastered = m === 'mastered';
+      const isReview = m === 'review' || m === 'stuck';
+      const isUnseen = !m;
+      const isFocused = st.focus.has(card.id);
+      const isGraderMiss = st.graderMisses.has(card.id);
+      const hasDiag = Boolean(st.diagLog && st.diagLog[card.id]);
+
+      const skillKeys = new Set();
+      if (card.topic) skillKeys.add(card.topic);
+      if (Array.isArray(card.skills)) {
+        card.skills.forEach(s => { if (s) skillKeys.add(s); });
+      }
+      let weaknessScore = 0;
+      skillKeys.forEach(k => {
+        const val = Number(st.weakness[k]) || 0;
+        if (val > 0) weaknessScore += val;
+      });
+
+      const pInfo = practiceMap[card.id] || null;
+      const daysSince = pInfo && pInfo.lastPracticed ? daysBetween(pInfo.lastPracticed, today) : null;
+      const failCount = pInfo ? (Number(pInfo.failCount) || 0) : 0;
+
+      let score = 0;
+      if (!isHwSub) {
+        if (isReview) {
+          score += 55;
+          if (daysSince === 0) score -= 35;
+          else if (daysSince === 1) score -= 10;
+          else if (daysSince !== null && daysSince >= 5) score += 18;
+          else if (daysSince !== null && daysSince >= 2) score += 12;
+        } else if (isUnseen) {
+          score += 50;
+        } else if (isMastered) {
+          score += 10;
+          if (daysSince !== null && daysSince >= 14) score += 22;
+          else if (daysSince !== null && daysSince >= 7) score += 14;
+          else if (daysSince !== null && daysSince <= 1) score -= 15;
+        }
+      } else {
+        if (isReview) {
+          score += 28;
+          if (daysSince === 0) score -= 25;
+          else if (daysSince !== null && daysSince >= 2) score += 8;
+        } else if (isUnseen) {
+          score += 16;
+        } else if (isMastered) {
+          score += 2;
+          if (daysSince !== null && daysSince <= 3) score -= 10;
+        }
+      }
+
+      if (isFocused) {
+        if (!isMastered) {
+          score += 32;
+        } else {
+          score += 24;
+          if (daysSince === null || daysSince >= 3) score += 8;
+          else if (daysSince <= 1) score -= 15;
+        }
+      }
+
+      if (isGraderMiss && !isMastered) score += 18;
+      if (hasDiag && !isMastered) score += 6;
+      if (failCount > 0 && !isMastered) score += Math.min(failCount, 3) * 6;
+      if (weaknessScore > 0) {
+        score += !isMastered
+          ? Math.min(weaknessScore, 6) * 6
+          : Math.min(weaknessScore, 4) * 2;
+      }
+
+      score += Math.random() * 6;
+
+      return {
+        card,
+        score,
+        isHwSub,
+        isMastered,
+        isUnseen,
+        isFocused
+      };
     };
 
-    const isReview = (card) => st.mastery[card.id] === 'review' || st.mastery[card.id] === 'stuck';
-    const isHwSub = (card) => Boolean(card.hwSubmission);
+    const selectFromPool = (rawPool, needed, usedIds, usedTopics, pickedOut) => {
+      if (needed <= 0 || rawPool.length === 0) return;
+      const scored = rawPool.map(scoreCard).sort((a, b) => b.score - a.score);
 
-    const sortByTier = (list) => {
-      // Primary pool (past exams & extra worksheet practice) takes priority over
-      // homework submission questions already solved and submitted.
-      // Tier 1: Primary unmastered cards matching active weaknesses (blind reinforcement)
-      const tier1 = shuffleCopy(list.filter(c => !isHwSub(c) && st.mastery[c.id] !== 'mastered' && matchesWeakness(c)));
-      // Tier 2: Other primary unmastered cards
-      const tier2 = shuffleCopy(list.filter(c => !isHwSub(c) && st.mastery[c.id] !== 'mastered' && !matchesWeakness(c)));
-      // Tier 3: Primary mastered cards marked for focus
-      const tier3 = shuffleCopy(list.filter(c => !isHwSub(c) && st.mastery[c.id] === 'mastered' && st.focus.has(c.id)));
-      // Tier 4: Unmastered homework submission cards explicitly flagged for review or focus
-      const tier4 = shuffleCopy(list.filter(c => isHwSub(c) && st.mastery[c.id] !== 'mastered' && (isReview(c) || st.focus.has(c.id))));
-      // Tier 5: Other unmastered homework submission cards (fallback once primary unmastered are exhausted)
-      const tier5 = shuffleCopy(list.filter(c => isHwSub(c) && st.mastery[c.id] !== 'mastered' && !isReview(c) && !st.focus.has(c.id)));
-      // Tier 6: Remaining primary mastered cards
-      const tier6 = shuffleCopy(list.filter(c => !isHwSub(c) && st.mastery[c.id] === 'mastered' && !st.focus.has(c.id)));
-      // Tier 7: Mastered homework submission cards (lowest priority)
-      const tier7 = shuffleCopy(list.filter(c => isHwSub(c) && st.mastery[c.id] === 'mastered'));
-      return [...tier1, ...tier2, ...tier3, ...tier4, ...tier5, ...tier6, ...tier7];
+      const pickNext = (requireUnusedTopic, extraPred) => {
+        for (const item of scored) {
+          if (usedIds.has(item.card.id)) continue;
+          if (extraPred && !extraPred(item)) continue;
+          if (requireUnusedTopic && item.card.topic && usedTopics.has(item.card.topic)) continue;
+          return item;
+        }
+        return null;
+      };
+
+      let hasPrimaryUnseen = pickedOut.some(x => !x.isHwSub && x.isUnseen && !x.isFocused);
+      const isPrimaryUnseen = (x) => !x.isHwSub && x.isUnseen && !x.isFocused;
+      const isPrimaryUnmastered = (x) => !x.isHwSub && !x.isMastered;
+
+      for (let slot = 0; slot < needed; slot++) {
+        let chosen = null;
+        const isLastSlot = pickedOut.length === count - 1;
+
+        if (isLastSlot && count >= 2 && !hasPrimaryUnseen) {
+          chosen = pickNext(true, isPrimaryUnseen) || pickNext(false, isPrimaryUnseen);
+        }
+
+        if (!chosen) {
+          const topOverall = pickNext(false);
+          if (!topOverall) break;
+
+          const unusedPrimaryUnmastered = pickNext(true, isPrimaryUnmastered);
+          if (unusedPrimaryUnmastered && unusedPrimaryUnmastered.score >= 35 && (topOverall.score - unusedPrimaryUnmastered.score) <= 45) {
+            chosen = unusedPrimaryUnmastered;
+          } else {
+            const unusedAnyTopic = pickNext(true);
+            if (unusedAnyTopic && (topOverall.score - unusedAnyTopic.score) <= 25) {
+              chosen = unusedAnyTopic;
+            } else {
+              chosen = topOverall;
+            }
+          }
+        }
+
+        if (!chosen) break;
+        usedIds.add(chosen.card.id);
+        if (chosen.card.topic) usedTopics.add(chosen.card.topic);
+        if (isPrimaryUnseen(chosen)) hasPrimaryUnseen = true;
+        pickedOut.push(chosen);
+      }
     };
+
+    const usedIds = new Set();
+    const usedTopics = new Set();
+    const pickedItems = [];
 
     const pool = cards.filter(c => !excludeSet.has(c.id));
-    const fallbackPool = strictExclude ? [] : cards.filter(c => excludeSet.has(c.id));
-    const combined = [...sortByTier(pool), ...sortByTier(fallbackPool)];
-    const picked = [];
-    const seen = new Set();
-    for (const c of combined) {
-      if (picked.length >= count) break;
-      if (!seen.has(c.id)) {
-        seen.add(c.id);
-        picked.push(c.id);
-      }
+    selectFromPool(pool, count, usedIds, usedTopics, pickedItems);
+
+    if (!strictExclude && pickedItems.length < count) {
+      const fallbackPool = cards.filter(c => excludeSet.has(c.id));
+      selectFromPool(fallbackPool, count - pickedItems.length, usedIds, usedTopics, pickedItems);
     }
-    return picked;
+
+    return pickedItems.map(item => item.card.id);
   }
 
   function buildSetForPreset(presetId, excludeIds) {
@@ -187,27 +315,117 @@
     return set;
   }
 
+  const MOD_A_TOPIC_KEYWORDS = [
+    { topicMatch: 'יסודות', keys: ['sup', 'inf', 'חסמים', 'אי-שוויונ', 'משולש', 'ארכימדס'] },
+    { topicMatch: 'גבול סופי', keys: ['גבול', 'אריתמטיק', 'סנדוויץ', 'הגדרה', 'צמוד'] },
+    { topicMatch: 'אינסוף', keys: ['אינסוף', 'מנה', 'שורש', 'אוילר', ' e', 'פיצה', 'פרמטר', '1^∞'] },
+    { topicMatch: 'מונוטוניות', keys: ['מונוטונ', 'רקורס', 'נסיגה', 'קנטור', 'ברנולי'] },
+    { topicMatch: 'תתי-סדרות', keys: ['תתי-סדר', 'תת-סדר', 'bw', 'בולצאנו', 'גבולות חלקיים'] },
+    { topicMatch: 'limsup', keys: ['limsup', 'liminf', 'קושי'] }
+  ];
+
+  function containsKeyword(text, key) {
+    if (!text || !key) return false;
+    if (key === 'inf') return /(?:^|[^a-z])inf(?![a-z])/i.test(text);
+    if (key === 'sup') return /(?:^|[^a-z])sup(?![a-z])/i.test(text);
+    return text.includes(key);
+  }
+
+  function getModAWeaknessScore(card, examWeakness) {
+    const entries = Object.entries(examWeakness || {}).filter(([, v]) => (Number(v) || 0) > 0);
+    if (entries.length === 0) return 0;
+
+    const cardText = `${card.topic || ''} ${card.title || ''} ${card.goalTitle || ''} ${card.trigger || ''}`.toLowerCase();
+    let total = 0;
+
+    entries.forEach(([weakKey, rawWeight]) => {
+      const w = Number(rawWeight) || 0;
+      const lowerWeak = weakKey.toLowerCase();
+      let matched = false;
+
+      for (const grp of MOD_A_TOPIC_KEYWORDS) {
+        const weakInGroup = grp.keys.some(k => containsKeyword(lowerWeak, k));
+        if (weakInGroup && cardText.includes(grp.topicMatch)) {
+          matched = true;
+          break;
+        }
+      }
+
+      if (!matched) {
+        for (const grp of MOD_A_TOPIC_KEYWORDS) {
+          if (grp.keys.some(k => containsKeyword(lowerWeak, k) && containsKeyword(cardText, k))) {
+            matched = true;
+            break;
+          }
+        }
+      }
+
+      if (matched) total += w;
+    });
+
+    return total;
+  }
+
   function buildSrsBatch(today, srs, excludeIds) {
     const excludeSet = new Set(excludeIds || []);
+    const modASt = getModStorage('modA');
+    const examWeakness = getCombinedExamWeakness();
+    const tomorrow = addDays(today, 1);
     const batch = {};
+
     SRS_BUCKETS.forEach(b => {
       const cards = getCardsForMode('modA', b.mode);
       const due = [];
       const fresh = [];
-      cards.forEach(c => {
+      cards.forEach((c, idx) => {
         if (excludeSet.has(c.id)) return;
         const entry = srs[c.id];
+        const isFocused = modASt.focus.has(c.id);
+        const m = modASt.mastery[c.id];
+        const isReview = m === 'review' || m === 'stuck';
+        const subArr = modASt.subMastery[c.id];
+        const hasPartial = Array.isArray(subArr) && subArr.length > 0 && m !== 'mastered';
+
         if (!entry) {
-          fresh.push(c.id);
-        } else if (entry.nextDue <= today) {
-          due.push({ id: c.id, box: entry.box });
+          let priority = 0;
+          if (isFocused) priority += 100;
+          if (isReview) priority += 80;
+          if (hasPartial) priority += 60;
+          const weakScore = getModAWeaknessScore(c, examWeakness);
+          if (weakScore > 0) priority += Math.min(weakScore, 5) * 10;
+          fresh.push({ id: c.id, priority, idx });
+        } else {
+          const isDueToday = entry.nextDue <= today;
+          const isFocusedSoon = isFocused && entry.nextDue <= tomorrow && entry.lastReviewed !== today;
+          if (isDueToday || isFocusedSoon) {
+            const overdue = daysBetween(entry.nextDue, today);
+            due.push({
+              id: c.id,
+              box: entry.box || 0,
+              isFocused: isFocused ? 1 : 0,
+              lapses: Number(entry.lapses) || 0,
+              overdue: overdue !== null ? overdue : 0
+            });
+          }
         }
       });
-      due.sort((a, b2) => a.box - b2.box);
+
+      due.sort((a, b2) => {
+        if (a.box !== b2.box) return a.box - b2.box;
+        if (a.isFocused !== b2.isFocused) return b2.isFocused - a.isFocused;
+        if (a.lapses !== b2.lapses) return b2.lapses - a.lapses;
+        return b2.overdue - a.overdue;
+      });
+
+      fresh.sort((a, b2) => {
+        if (a.priority !== b2.priority) return b2.priority - a.priority;
+        return a.idx - b2.idx;
+      });
+
       const quota = due.length >= b.busyThreshold ? b.busyQuota : b.newQuota;
       batch[b.key] = [
         ...due.map(x => x.id),
-        ...fresh.slice(0, quota)
+        ...fresh.slice(0, quota).map(x => x.id)
       ];
     });
     return batch;
@@ -251,24 +469,31 @@
 
     if (modId === 'modA') {
       const srs = loadSrsMap();
-      const prev = srs[cardId] || { box: 0, nextDue: today, lastReviewed: null };
+      const prev = srs[cardId] || { box: 0, nextDue: today, lastReviewed: null, lapses: 0 };
+      const prevLapses = Number(prev.lapses) || 0;
 
       if (isMastered) {
         const alreadyAdvancedToday = prev.lastReviewed === today && prev.box > 0;
         const nextBox = alreadyAdvancedToday
           ? prev.box
           : Math.min(prev.box + 1, SRS_INTERVALS.length - 1);
-        const days = SRS_INTERVALS[nextBox] || 1;
+        const baseDays = SRS_INTERVALS[nextBox] || 1;
+        const days = (prevLapses >= 3 && nextBox >= 2)
+          ? Math.max(1, Math.round(baseDays * 0.7))
+          : baseDays;
         srs[cardId] = {
           box: nextBox,
           nextDue: addDays(today, days),
-          lastReviewed: today
+          lastReviewed: today,
+          lapses: prevLapses
         };
       } else {
+        const alreadyForgottenToday = prev.lastReviewed === today && prev.box === 0 && prevLapses > 0;
         srs[cardId] = {
           box: 0,
           nextDue: today,
-          lastReviewed: today
+          lastReviewed: today,
+          lapses: alreadyForgottenToday ? prevLapses : prevLapses + 1
         };
       }
       saveSrsMap(srs);
@@ -296,6 +521,20 @@
     }
 
     if (modId === 'modB' || modId === 'modC') {
+      const srs = loadSrsMap();
+      if (!srs._practice || typeof srs._practice !== 'object' || Array.isArray(srs._practice)) {
+        srs._practice = {};
+      }
+      const prevP = srs._practice[cardId] || {};
+      const prevFails = Number(prevP.failCount) || 0;
+      const alreadyFailedToday = prevP.lastPracticed === today && prevP.lastStatus === 'review';
+      srs._practice[cardId] = {
+        lastPracticed: today,
+        failCount: isMastered ? prevFails : (alreadyFailedToday ? prevFails : prevFails + 1),
+        lastStatus: isMastered ? 'mastered' : 'review'
+      };
+      saveSrsMap(srs);
+
       daily.practicedTodayIds = Array.isArray(daily.practicedTodayIds) ? daily.practicedTodayIds : [];
       daily.set.completedIds = Array.isArray(daily.set.completedIds) ? daily.set.completedIds : [];
       let dirty = false;
@@ -379,17 +618,92 @@
   function addExtraSrsBatch() {
     const daily = ensureDailyState();
     const srs = loadSrsMap();
+    const modASt = getModStorage('modA');
+    const examWeakness = getCombinedExamWeakness();
     const rememberedSet = new Set(daily.srsRememberedIds || []);
     const nextBatch = {};
     const recycledIds = new Set();
 
     SRS_BUCKETS.forEach(b => {
       const cards = getCardsForMode('modA', b.mode);
-      const unseen = cards.filter(c => !srs[c.id] && !rememberedSet.has(c.id)).map(c => c.id);
-      const unremembered = shuffleCopy(cards.filter(c => srs[c.id] && !rememberedSet.has(c.id)).map(c => c.id));
-      const fallback = shuffleCopy(cards.filter(c => rememberedSet.has(c.id)).map(c => c.id));
 
-      const picked = [...unseen, ...unremembered, ...fallback].slice(0, b.newQuota);
+      const priorityList = [];
+      const unseenList = [];
+      const seenOtherList = [];
+      const fallbackList = [];
+
+      cards.forEach((c, idx) => {
+        const entry = srs[c.id];
+        const isFocused = modASt.focus.has(c.id);
+        const m = modASt.mastery[c.id];
+        const isReview = m === 'review' || m === 'stuck';
+        const subArr = modASt.subMastery[c.id];
+        const hasPartial = Array.isArray(subArr) && subArr.length > 0 && m !== 'mastered';
+        const lapses = entry ? (Number(entry.lapses) || 0) : 0;
+        const nextDue = entry ? (entry.nextDue || '9999-12-31') : '9999-12-31';
+
+        if (rememberedSet.has(c.id)) {
+          fallbackList.push({
+            id: c.id,
+            isFocused: isFocused ? 1 : 0,
+            lapses,
+            rand: Math.random()
+          });
+        } else if (isFocused || isReview || hasPartial) {
+          priorityList.push({
+            id: c.id,
+            isFocused: isFocused ? 1 : 0,
+            isReview: isReview ? 1 : 0,
+            lapses,
+            nextDue,
+            idx
+          });
+        } else if (!entry) {
+          unseenList.push({
+            id: c.id,
+            weak: getModAWeaknessScore(c, examWeakness),
+            idx
+          });
+        } else {
+          seenOtherList.push({
+            id: c.id,
+            nextDue,
+            rand: Math.random()
+          });
+        }
+      });
+
+      priorityList.sort((a, b2) => {
+        if (a.isFocused !== b2.isFocused) return b2.isFocused - a.isFocused;
+        if (a.isReview !== b2.isReview) return b2.isReview - a.isReview;
+        if (a.lapses !== b2.lapses) return b2.lapses - a.lapses;
+        if (a.nextDue !== b2.nextDue) return a.nextDue < b2.nextDue ? -1 : 1;
+        return a.idx - b2.idx;
+      });
+
+      unseenList.sort((a, b2) => {
+        if (a.weak !== b2.weak) return b2.weak - a.weak;
+        return a.idx - b2.idx;
+      });
+
+      seenOtherList.sort((a, b2) => {
+        if (a.nextDue !== b2.nextDue) return a.nextDue < b2.nextDue ? -1 : 1;
+        return a.rand - b2.rand;
+      });
+
+      fallbackList.sort((a, b2) => {
+        if (a.isFocused !== b2.isFocused) return b2.isFocused - a.isFocused;
+        if (a.lapses !== b2.lapses) return b2.lapses - a.lapses;
+        return a.rand - b2.rand;
+      });
+
+      const picked = [
+        ...priorityList.map(x => x.id),
+        ...unseenList.map(x => x.id),
+        ...seenOtherList.map(x => x.id),
+        ...fallbackList.map(x => x.id)
+      ].slice(0, b.newQuota);
+
       nextBatch[b.key] = picked;
       picked.forEach(id => {
         if (rememberedSet.has(id)) recycledIds.add(id);
@@ -511,16 +825,17 @@
 
   function regenerateDailySet(markPreviousCompleted) {
     const daily = ensureDailyState();
-    const prevAllIds = [
+    const excludeIds = Array.from(new Set([
       ...(daily.set.open || []),
       ...(daily.set.bugs || []),
       ...(daily.set.tf || []),
-      ...(daily.set.mcq || [])
-    ];
+      ...(daily.set.mcq || []),
+      ...(Array.isArray(daily.practicedTodayIds) ? daily.practicedTodayIds : [])
+    ]));
     if (markPreviousCompleted) {
       daily.setsCompletedToday = (daily.setsCompletedToday || 0) + 1;
     }
-    daily.set = buildSetForPreset(daily.setPreset || getSavedPreset(), prevAllIds);
+    daily.set = buildSetForPreset(daily.setPreset || getSavedPreset(), excludeIds);
     saveDailyState(daily);
   }
 
