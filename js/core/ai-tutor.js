@@ -11,13 +11,14 @@
   const DEFAULT_MODEL = 'gemini-3.8-flash';
   const MODEL_OPTIONS = [
     { id: 'gemini-3.8-flash', label: 'Gemini 3.8 Flash (מומלץ)' },
-    { id: 'gemini-3.5-flash-lite', label: 'Gemini 3.5 Flash-Lite' }
+    { id: 'gemini-3.5-flash-lite', label: 'Gemini 3.5 Flash-Lite (חסכוני ומהיר)' }
   ];
   const ALLOWED_MODEL_IDS = new Set(MODEL_OPTIONS.map(m => m.id));
 
   const MIN_SELECTION_CHARS = 2;
   const MAX_SELECTION_CHARS = 600;
-  const MAX_HISTORY_MESSAGES = 16; // Last ~8 user+assistant turns
+  const MAX_HISTORY_MESSAGES = 6; // Last 3 user+assistant turns
+  const OLD_MODEL_TURN_MAX_CHARS = 450;
   const REQUEST_TIMEOUT_MS = 30000;
   const QUICK_ACTIONS = [
     'הסבר בפשטות',
@@ -399,7 +400,7 @@
           const modeInfo = mod.modes && mod.modes[st.mode] ? mod.modes[st.mode] : null;
           const { visibleLines, hiddenLines } = serializeCardStructured(card, isRevealed);
 
-          const domFallback = visibleLines.length < 2 ? extractCleanDomText(stage, 1800) : '';
+          const domFallback = visibleLines.length < 2 ? extractCleanDomText(stage, 1000) : '';
           if (domFallback) {
             visibleLines.push(`תוכן הכרטיסייה במסך:\n${domFallback}`);
           }
@@ -429,7 +430,7 @@
 
     // DOM-only fallback if something is rendered in #cardStage while moduleView is visible
     if (isModuleVisible && stage && stage.querySelector('#activeCardEl')) {
-      const domText = extractCleanDomText(stage, 2200);
+      const domText = extractCleanDomText(stage, 1000);
       if (domText) {
         return {
           cardKey: '__stage_card__',
@@ -519,52 +520,47 @@
   // Strict Calc 1T System Prompt Builder
   // =========================================================================
   function buildSystemPrompt(ctx, quote) {
-    const baseRules = String.raw`אתה עוזר אישי ומורה פרטי ממוקד בעברית לקורס חדו״א 1ת (104012, הטכניון, מרצה יוחאי מעין) לקראת בוחן האמצע.
+    const baseRules = String.raw`You are a focused Hebrew tutor for Calculus 1T (104012, Technion, midterm prep).
 
-כללי היקף החומר (קריטי!):
-- חומר הקורס המותר הוא מספרים ממשיים וסדרות בלבד (עד תנאי קושי ו-$\limsup/\liminf$): מספרים ממשיים, אי-שוויונות (משולש רגיל והפוך, ברנולי, AM-GM), תכונת ארכימדס, צפיפות $\mathbb{Q}$ ו-$\mathbb{R}\setminus\mathbb{Q}$, עיקרון הסדר הטוב, חסמים ו-$\sup/\inf$ (אקסיומת השלמות ואפיון $\varepsilon$), סדרות, גבול סופי לפי הגדרה, גבולות במובן הרחב ($\pm\infty$), אריתמטיקה של גבולות, משפטי סדר וסנדוויץ׳, המספר $e$, מבחן המנה והשורש לסדרות, סדרות מונוטוניות וחסומות, הלמה של קנטור, תתי-סדרות, משפט בולצאנו-ויירשטראס, $\limsup$ ו-$\liminf$, ותנאי קושי להתכנסות סדרות.
-- איסור מוחלט: אין להשתמש או להזכיר גבולות של פונקציות, רציפות, נגזרות, כלל לופיטל, טיילור, אינטגרלים או מבחני התכנסות לטורים אינסופיים (מעבר לסדרת סכומים חלקיים). אם נשאלת שאלה בנושא אסור או שיש פיתוי לגזור/להשתמש בלופיטל — הסבר שפותרים בכלים של סדרות בלבד.
-- איסור אזכור מספרי הרצאות: לעולם אל תזכיר מספרי הרצאות בתשובותיך (אל תכתוב "הרצאה 3", "מהרצאות 1–7" וכו').
-- נאמנות למינוח הקורס: אמור "הערכים המועמדים לגבול" (ולא "נקודות שבת"); אינדוקציה תמיד במבנה בסיס, הנחה וצעד; ציין והדגש תמיד תנאי סף (כגון $a_n > 0$, חסימות, $x > -1$) לפני הפעלת משפט.
+Scope (strict):
+- Allowed ONLY: real numbers, inequalities (triangle, reverse triangle, Bernoulli, AM-GM), Archimedean property, density of $\mathbb{Q}$ and $\mathbb{R}\setminus\mathbb{Q}$, well-ordering, bounds & $\sup/\inf$ (completeness, $\varepsilon$-characterization), sequences, finite & $\pm\infty$ limits, limit arithmetic, order/squeeze theorems, $e$, ratio & root tests for sequences, monotone bounded sequences, Cantor's nested intervals, subsequences, Bolzano-Weierstrass, $\limsup/\liminf$, Cauchy criterion.
+- Forbidden: function limits, continuity, derivatives, L'Hopital, Taylor, integrals, infinite series tests (beyond partial-sum sequences). If asked, explain using sequence tools only.
+- Never mention lecture numbers.
+- Course terms: use "הערכים המועמדים לגבול" (not "נקודות שבת"); structure induction as בסיס, הנחה, צעד; always state preconditions (e.g., $a_n > 0$, boundedness, $x > -1$) before applying a theorem.
 
-סגנון תשובה:
-- ענה בעברית טבעית, ברורה, תמציתית, מעודדת ומכוונת-בוחן.
-- העדף פסקאות קצרות או בולטים מסודרים (לא קיר טקסט ארוך). אם יש דוגמה נגדית או טעות בוחן נפוצה רלוונטית — ציין אותה בחדות.
+Grounding & Style:
+- Reply in natural, concise, exam-focused Hebrew (short paragraphs or bullets; ~4-6 lines unless a full proof is requested). Mention key counterexamples or exam traps sharply when relevant.
+- Ground every step in the card context and allowed theorems. Never invent missing conditions or facts; if unsure, say so explicitly.
 
-כללי עיצוב LaTeX / KaTeX (חובה להקפיד!):
-- כתוב נוסחאות בתוך שורה עם $...$ ונוסחאות מודגשות בשורה נפרדת עם $$...$$.
-- לעולם אל תכתוב מילים בעברית בתוך $...$, בתוך $$...$$ או בתוך \text{...}! כל מילה בעברית חייבת להופיע מחוץ לסימני הדולר.
-- לערך מוחלט השתמש תמיד ב-\lvert ו-\rvert (ולא ב-\left| או \right|).`;
+LaTeX/KaTeX (strict):
+- Inline math: $...$, display math: $$...$$.
+- NEVER put Hebrew words inside $...$, $$...$$, or \text{...}.
+- Always use \lvert and \rvert for absolute value (never \left| or \right|).`;
 
     const parts = [baseRules];
 
     if (ctx && ctx.isCardActive) {
-      parts.push('\n--- הקשר הכרטיסייה הנוכחית ---');
-      if (ctx.moduleTitle || ctx.modeLabel) {
-        parts.push(`מודול: ${[ctx.moduleTitle, ctx.modeLabel].filter(Boolean).join(' | ')}`);
-      }
+      parts.push('\n--- Active Card ---');
       if (ctx.topic && (!ctx.blindMix || ctx.isRevealed)) {
-        parts.push(`נושא: ${ctx.topic}`);
+        parts.push(`Topic: ${ctx.topic}`);
       }
       if (ctx.exam && (!ctx.blindMix || ctx.isRevealed)) {
-        parts.push(`מקור: ${ctx.exam}`);
+        parts.push(`Source: ${ctx.exam}`);
       }
 
       if (!ctx.isRevealed) {
         parts.push(
-          'מדיניות ספוילרים (חשוב מאוד!): התשובה/ההוכחה של הכרטיסייה עדיין מוסתרת מהסטודנט! אל תגלה את התשובה הסופית או את הפתרון/ההוכחה המלאה, אלא אם הסטודנט מבקש ממך במפורש "גלה לי את התשובה". תן במקום זאת רמז מכוון, הסבר אינטואיטיבי או עזרה בצעד הראשון בלבד.'
+          'Spoiler policy (strict): Answer/proof is HIDDEN. Do NOT reveal the final answer or full proof unless the student explicitly asks "גלה לי את התשובה". Give a guiding hint, intuition, or first step only.'
         );
       } else {
-        parts.push(
-          'מצב הכרטיסייה: התשובה וההוכחה כבר גלויות לסטודנט. אפשר להסביר בחופשיות, בבהירות וביסודיות כל שלב, תנאי סף או דוגמה נגדית.'
-        );
+        parts.push('Card state: Answer/proof is revealed. Explain any step, precondition, or counterexample freely.');
       }
 
       if (ctx.visibleText) {
-        parts.push(`\n[תוכן גלוי לסטודנט בכרטיסייה]\n${ctx.visibleText}`);
+        parts.push(`\n[Visible]\n${ctx.visibleText}`);
       }
       if (ctx.hiddenText && !ctx.isRevealed) {
-        parts.push(`\n[תוכן מוסתר כרגע מהסטודנט — להכוונה מדויקת בלבד, אין לספיילר!]\n${ctx.hiddenText}`);
+        parts.push(`\n[Hidden — reference only, do not spoil]\n${ctx.hiddenText}`);
       }
     }
 
@@ -706,9 +702,14 @@
     const contents = [];
     for (let i = 0; i < recent.length; i++) {
       const m = recent[i];
+      let bodyText = m.text;
+      // Compact older assistant replies (keep most recent 2 messages verbatim)
+      if (m.role === 'model' && i < recent.length - 2 && bodyText.length > OLD_MODEL_TURN_MAX_CHARS) {
+        bodyText = `${bodyText.slice(0, OLD_MODEL_TURN_MAX_CHARS).trimEnd()}...`;
+      }
       const textPayload = m.role === 'user' && m.quote
-        ? `לגבי הקטע המסומן "${m.quote}":\n${m.text}`
-        : m.text;
+        ? `Quote: "${m.quote}"\n${bodyText}`
+        : bodyText;
 
       // Merge consecutive same-role entries safely if any occurred
       if (contents.length > 0 && contents[contents.length - 1].role === m.role) {
@@ -722,7 +723,7 @@
     }
 
     const generationConfig = {
-      maxOutputTokens: 2048
+      maxOutputTokens: 1200
     };
     if (model === 'gemini-3.8-flash') {
       generationConfig.thinkingConfig = { thinkingLevel: 'LOW' };
