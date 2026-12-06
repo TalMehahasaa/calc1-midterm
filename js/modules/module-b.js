@@ -174,7 +174,7 @@
       if (str.includes('לא חסומה')) return 'm1-31';
       if (str.includes('גבול חלקי יחיד') || str.includes('בולצאנו') || str.includes('BW')) return 'm1-33';
       if (str.includes('תתי-סדרות') || str.includes('תת-סדרה')) return 'm1-28';
-      if (str.includes('השורש ה-n-י')) return 'm1-15';
+      if (str.includes('השורש ה-n-י')) return 'm1-15b';
       return null;
     };
     return match(card.relatedTheorem || '') || match(getCardSkills(card).join(' ')) || null;

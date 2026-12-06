@@ -1,4 +1,4 @@
-// Unified data module for Module A: Theorems (36) + Toolbox (12) + Counterexamples (8)
+// Unified data module for Module A: Theorems (44) + Toolbox (12) + Counterexamples (8)
 (function () {
   'use strict';
   window.CalcData = window.CalcData || {};
@@ -13,11 +13,11 @@
   ];
 
   const MODE1_CARDS = [
-    // --- Topic 1: יסודות, אי-שוויונות ו-sup/inf (7 cards) ---
+    // --- Topic 1: יסודות, אי-שוויונות ו-sup/inf (12 cards) ---
     {
       id: 'm1-1',
       topic: 'יסודות, אי-שוויונות ו-sup/inf',
-      title: 'תכונות הערך המוחלט ואי-שוויון המשולש (רגיל והפוך)',
+      title: 'תכונות הערך המוחלט',
       lead: String.raw`לכל $x, y \in \mathbb{R}$ מתקיים:`,
       items: [
         {
@@ -39,7 +39,16 @@
           label: String.raw`פתיחת ערך מוחלט ($a > 0$)`,
           text: String.raw`$\lvert x \rvert < a \iff -a < x < a$ (ובאופן דומה עבור $a \ge 0$: $\lvert x \rvert \le a \iff -a \le x \le a$).`,
           keywords: ['פתיחת ערך מוחלט', 'פתיחה', '|x|<a', '-a<x<a', '|x|<=a']
-        },
+        }
+      ],
+      trigger: String.raw`פתיחת $\lvert a_n - L \rvert < \varepsilon$ לסביבה $(L-\varepsilon, L+\varepsilon)$ או הוצאת גורם חיובי מערך מוחלט.`
+    },
+    {
+      id: 'm1-1b',
+      topic: 'יסודות, אי-שוויונות ו-sup/inf',
+      title: 'אי-שוויון המשולש (רגיל והפוך)',
+      lead: String.raw`לכל $x, y \in \mathbb{R}$ מתקיים:`,
+      items: [
         {
           label: 'אי-שוויון המשולש',
           eq: String.raw`\lvert x \pm y \rvert \le \lvert x \rvert + \lvert y \rvert`,
@@ -58,28 +67,44 @@
     {
       id: 'm1-2',
       topic: 'יסודות, אי-שוויונות ו-sup/inf',
-      title: String.raw`תכונת ארכימדס, צפיפות $\mathbb{Q}$ ו-$\mathbb{R}\setminus\mathbb{Q}$, ועיקרון הסדר הטוב`,
+      title: 'תכונת ארכימדס',
       items: [
         {
-          label: 'תכונת ארכימדס',
+          label: 'ניסוח התכונה',
           text: String.raw`לכל מספר ממשי $x \in \mathbb{R}$ קיים מספר טבעי $n \in \mathbb{N}$ כך ש-$n > x$.`,
-          note: String.raw`ובפרט: לכל $\varepsilon > 0$ קיים $n \in \mathbb{N}$ כך ש-$\frac{1}{n} < \varepsilon$.`,
+          note: String.raw`מסקנה שימושית: לכל $\varepsilon > 0$ קיים $n \in \mathbb{N}$ כך ש-$\frac{1}{n} < \varepsilon$.`,
           keywords: ['ארכימדס', 'archimedes', 'טבעי גדול', 'n>x', '1/n<eps']
-        },
+        }
+      ],
+      trigger: String.raw`בחירת $N$ בהוכחת גבול לפי הגדרה, או שלב ב׳ באפיון $\varepsilon$ של $\sup/\inf$.`
+    },
+    {
+      id: 'm1-2b',
+      topic: 'יסודות, אי-שוויונות ו-sup/inf',
+      title: String.raw`צפיפות $\mathbb{Q}$ ו-$\mathbb{R}\setminus\mathbb{Q}$ ב-$\mathbb{R}$`,
+      items: [
         {
           label: String.raw`צפיפות ב-$\mathbb{R}$`,
-          text: String.raw`לכל שני מספרים ממשיים $a < b$, יש בין $a$ ל-$b$ מספר רציונלי $q \in \mathbb{Q}$ ומספר אי-רציונלי $r \in \mathbb{R}\setminus\mathbb{Q}$.`,
+          text: String.raw`לכל שני מספרים ממשיים $a < b$, יש בין $a$ ל-$b$ מספר רציונלי $q \in \mathbb{Q}$ ומספר אי-רציונלי $r \in \mathbb{R}\setminus\mathbb{Q}$ ($a < q < b$ ו-$a < r < b$).`,
           note: 'מסקנה: בכל קטע פתוח יש אינסוף רציונלים ואינסוף אי-רציונלים.',
           keywords: ['צפיפות', 'רציונל', 'אי רציונל', 'density', 'a<q<b']
-        },
+        }
+      ],
+      trigger: String.raw`מציאת איבר רציונלי או אי-רציונלי בקטע $(M-\varepsilon, M)$ בשלב ב׳ של אפיון $\varepsilon$.`
+    },
+    {
+      id: 'm1-2c',
+      topic: 'יסודות, אי-שוויונות ו-sup/inf',
+      title: 'עיקרון הסדר הטוב',
+      items: [
         {
-          label: 'עיקרון הסדר הטוב',
+          label: 'ניסוח העיקרון',
           text: String.raw`לכל תת-קבוצה לא ריקה של המספרים הטבעיים ($\emptyset \neq A \subseteq \mathbb{N}$) קיים מינימום.`,
           keywords: ['סדר הטוב', 'סדר טוב', 'מינימום+טבעיים', 'well ordering']
         }
       ],
       trap: String.raw`עיקרון הסדר הטוב נכון רק לתת-קבוצה לא ריקה של $\mathbb{N}$ — לא של $\mathbb{R}$ ולא של $\mathbb{Q}_+$.`,
-      trigger: String.raw`בחירת $N$ בהוכחת גבול לפי הגדרה, או שלב ב׳ באפיון $\varepsilon$ של $\sup/\inf$.`
+      trigger: String.raw`הוכחת קיום מספר טבעי מינימלי המקיים תכונה (כמו בבניית אינדקס ראשון או הוכחת אינדוקציה).`
     },
     {
       id: 'm1-3',
@@ -125,7 +150,7 @@
     {
       id: 'm1-5',
       topic: 'יסודות, אי-שוויונות ו-sup/inf',
-      title: 'מקסימום, מינימום ואפיון קבוצה חסומה',
+      title: 'מקסימום ומינימום של קבוצה',
       lead: String.raw`תהי $A \subseteq \mathbb{R}$ קבוצה לא ריקה:`,
       items: [
         {
@@ -142,7 +167,17 @@
             note: 'יחיד אם קיים.',
             keywords: ['מינימום', 'min', 'a>=m', 'm in A+a>=m']
           }
-        },
+        }
+      ],
+      trap: String.raw`מקסימום ומינימום חייבים להיות שייכים לקבוצה $A$; בקטע פתוח $(a,b)$ אין מקסימום ואין מינימום.`,
+      trigger: String.raw`בדיקה מהירה אם הערך הקיצוני שייך לקבוצה (ואז $\sup A = \max A$ או $\inf A = \min A$).`
+    },
+    {
+      id: 'm1-5b',
+      topic: 'יסודות, אי-שוויונות ו-sup/inf',
+      title: 'קבוצה חסומה ואפיון חסימות',
+      lead: String.raw`תהי $A \subseteq \mathbb{R}$ קבוצה לא ריקה:`,
+      items: [
         {
           dual: true,
           right: {
@@ -162,7 +197,7 @@
           keywords: ['אפיון חסימות', 'חסומה', '|x|<=k', 'ערך מוחלט', 'מלעיל ומלרע']
         }
       ],
-      trap: String.raw`חסם מלעיל אינו יחיד (יש אינסוף); אסור לקרוא לחסם מלעיל "חסם עליון". בקטע פתוח $(a,b)$ אין מקסימום ומינימום.`,
+      trap: String.raw`חסם מלעיל אינו יחיד (יש אינסוף); אסור לקרוא לחסם מלעיל "חסם עליון".`,
       trigger: String.raw`הוכחת חסימות של קבוצה או סדרה באי-שוויון אחד עם ערך מוחלט.`
     },
     {
@@ -221,7 +256,7 @@
     {
       id: 'm1-7',
       topic: 'יסודות, אי-שוויונות ו-sup/inf',
-      title: String.raw`אפיון $\varepsilon$ של $\sup/\inf$ ואקסיומת השלמות`,
+      title: String.raw`אפיון $\varepsilon$ של $\sup$ ו-$\inf$`,
       items: [
         {
           dual: true,
@@ -235,7 +270,16 @@
             text: String.raw`(א) לכל $a \in A$ מתקיים <span class="dual-diff">$a \ge m$</span>.<br>(ב) לכל $\varepsilon > 0$ קיים $a \in A$ כך ש-<span class="dual-diff">$a < m + \varepsilon$</span>.`,
             keywords: ['אפיון אפסילון+inf', 'a<m+eps', 'm+eps', 'אינפימום', 'inf']
           }
-        },
+        }
+      ],
+      trap: String.raw`אם לכל $a \in A$ קיים $b \in B$ כך ש-$a < b$, נובע רק $\sup A \le \sup B$ (לא בהכרח $<$).`,
+      trigger: String.raw`הוכחה ישירה שמספר $M$ הוא $\sup A$ (בלי שלילה).`
+    },
+    {
+      id: 'm1-7b',
+      topic: 'יסודות, אי-שוויונות ו-sup/inf',
+      title: 'אקסיומת השלמות',
+      items: [
         {
           dual: true,
           right: {
@@ -251,15 +295,14 @@
         }
       ],
       openReq: String.raw`לפני הפעלת אקסיומת השלמות חובה לציין: $A \neq \emptyset$ ו-$A$ חסומה מלעיל/מלרע.`,
-      trap: String.raw`אם לכל $a \in A$ קיים $b \in B$ כך ש-$a < b$, נובע רק $\sup A \le \sup B$ (לא בהכרח $<$).`,
-      trigger: String.raw`הוכחה ישירה שמספר $M$ הוא $\sup A$ (בלי שלילה).`
+      trigger: String.raw`הוכחת קיום של $\sup A$ או $\inf A$ (כמו בהוכחת משפט ההתכנסות המונוטונית).`
     },
 
-    // --- Topic 2: גבול סופי, סדר ואריתמטיקה (8 cards) ---
+    // --- Topic 2: גבול סופי, סדר ואריתמטיקה (11 cards) ---
     {
       id: 'm1-8',
       topic: 'גבול סופי, סדר ואריתמטיקה',
-      title: 'הגדרת הגבול, שלילתה ויחידות הגבול',
+      title: 'הגדרת הגבול ושלילתה',
       items: [
         {
           label: String.raw`הגדרת הגבול ($\lim_{n\to\infty} a_n = L$)`,
@@ -270,7 +313,17 @@
           label: String.raw`שלילת הגדרת הגבול (עבור $L$ נתון)`,
           text: String.raw`קיים $\varepsilon > 0$ כך שלכל $N \in \mathbb{N}$ קיים $n > N$ עבורו $\lvert a_n - L \rvert \ge \varepsilon$.`,
           keywords: ['שלילה', 'שלילת גבול', '|a_n-l|>=eps', 'קיים אפסילון']
-        },
+        }
+      ],
+      openReq: String.raw`הקפד על סדר הכמתים ("לכל $\varepsilon$ קיים $N$ לכל $n > N$"); בשלילה הופכים "לכל" ל"קיים" (ולהפך) והופכים $<$ ל-$\ge$.`,
+      trap: String.raw`שינוי, הוספה או השמטה של מספר סופי של איברים אינם משנים התכנסות או גבול.`,
+      trigger: String.raw`שאלות "רשמו את הגדרת הגבול והוכיחו לפי ההגדרה".`
+    },
+    {
+      id: 'm1-8b',
+      topic: 'גבול סופי, סדר ואריתמטיקה',
+      title: 'יחידות הגבול',
+      items: [
         {
           label: 'יחידות הגבול',
           text: String.raw`אם $a_n \to L_1$ וגם $a_n \to L_2$, אז $L_1 = L_2$.`,
@@ -278,9 +331,7 @@
           keywords: ['יחידות', 'גבול יחיד', 'l1=l2']
         }
       ],
-      openReq: String.raw`הקפד על סדר הכמתים ("לכל $\varepsilon$ קיים $N$ לכל $n > N$"); בשלילה הופכים "לכל" ל"קיים" (ולהפך) והופכים $<$ ל-$\ge$.`,
-      trap: String.raw`שינוי, הוספה או השמטה של מספר סופי של איברים אינם משנים התכנסות או גבול.`,
-      trigger: String.raw`שאלות "רשמו את הגדרת הגבול והוכיחו לפי ההגדרה".`
+      trigger: String.raw`הסקת שוויון בין שני ביטויים של גבול אותה סדרה, או שלילת קיום גבול כשיש שתי שאיפות שונות.`
     },
     {
       id: 'm1-9',
@@ -422,32 +473,50 @@
     {
       id: 'm1-14',
       topic: 'גבול סופי, סדר ואריתמטיקה',
-      title: 'כלל הסנדוויץ׳ ו"חסומה כפול שואפת לאפס"',
+      title: 'כלל הסנדוויץ׳',
       items: [
         {
           label: 'כלל הסנדוויץ׳',
           text: String.raw`אם החל ממקום מסוים מתקיים $a_n \le b_n \le c_n$, וגם שתי הסדרות החוסמות שואפות לאותו גבול $L$ ($a_n \to L$ ו-$c_n \to L$), אז גם $b_n \to L$.`,
           keywords: ['סנדוויץ', 'סנדויץ', 'a_n<=b_n<=c_n', 'אותו גבול']
-        },
+        }
+      ],
+      trap: String.raw`אם $a_n \to 0$ ו-$c_n \to 1$ (גבולות שונים), אין שום מסקנה על $b_n$.`,
+      trigger: String.raw`סכום של $n$ מחוברים או $\sqrt[n]{3^n + 4^n}$.`
+    },
+    {
+      id: 'm1-14b',
+      topic: 'גבול סופי, סדר ואריתמטיקה',
+      title: 'חסומה כפול שואפת לאפס',
+      items: [
         {
-          label: 'חסומה כפול שואפת לאפס',
+          label: 'ניסוח המשפט',
           text: String.raw`אם $a_n \to 0$ והסדרה $(b_n)$ חסומה (לא חייבת להתכנס), אז $a_n b_n \to 0$.`,
           keywords: ['חסומה כפול', 'אפס כפול חסומה', 'שואפת לאפס', 'a_nb_n->0']
         }
       ],
-      trap: String.raw`בסנדוויץ׳, אם $a_n \to 0$ ו-$c_n \to 1$ (גבולות שונים), אין שום מסקנה על $b_n$.`,
-      trigger: String.raw`סכום של $n$ מחוברים, $\sin(n)$ / $(-1)^n$, או $\sqrt[n]{3^n + 4^n}$.`
+      openReq: String.raw`חובה להצדיק ש-$(b_n)$ חסומה (למשל $\lvert \sin n \rvert \le 1$) וש-$a_n \to 0$.`,
+      trigger: String.raw`מכפלה של $\sin(n)$, $\cos(n)$ או $(-1)^n$ בסדרה ששואפת לאפס.`
     },
     {
       id: 'm1-15',
       topic: 'גבול סופי, סדר ואריתמטיקה',
-      title: String.raw`סדרה הנדסית והגבול המיוחד הראשון ($\sqrt[n]{n}$ ו-$\sqrt[n]{a}$)`,
+      title: String.raw`גבול של סדרה הנדסית ($aq^n$)`,
       items: [
         {
           label: String.raw`סדרה הנדסית ($a \neq 0$)`,
           text: String.raw`עבור $\lvert q \rvert < 1$: מתכנסת לאפס ($aq^n \to 0$).<br>עבור $q = 1$: מתכנסת ל-$a$ ($aq^n \to a$).<br>עבור $q = -1$ או $\lvert q \rvert > 1$: מתבדרת.`,
           keywords: ['הנדסית', 'aq^n', '|q|<1', 'q=1', 'מנה']
-        },
+        }
+      ],
+      trap: String.raw`עבור $q = -1$ הסדרה מתבדרת (לא מתכנסת), ועבור $q > 1$ (עם $a > 0$) היא שואפת ל-$\infty$ ואינה מתכנסת לגבול סופי.`,
+      trigger: String.raw`חישוב גבולות עם חזקות $q^n$ או חסימות בעזרת טור הנדסי.`
+    },
+    {
+      id: 'm1-15b',
+      topic: 'גבול סופי, סדר ואריתמטיקה',
+      title: String.raw`הגבול המיוחד הראשון ($\sqrt[n]{n}$ ו-$\sqrt[n]{a}$)`,
+      items: [
         {
           label: 'הגבול המיוחד הראשון',
           eq: String.raw`\lim_{n\to\infty} \sqrt[n]{n} = 1`,

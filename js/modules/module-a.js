@@ -1,5 +1,5 @@
 // =========================================================================
-// Module A Descriptor: Theorems & Definitions (36) + Toolbox by Goal (12) + Killer Counterexamples (8)
+// Module A Descriptor: Theorems & Definitions (44) + Toolbox by Goal (12) + Killer Counterexamples (8)
 // Supports: Dual/Mirror Pairs with independent checkboxes, 100% Local Progressive Recall, 1-to-1 Counterexamples
 // =========================================================================
 (function () {

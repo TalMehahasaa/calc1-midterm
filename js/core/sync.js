@@ -284,6 +284,12 @@
       applyingRemote = false;
     }
 
+    if (window.CalcStorage && typeof window.CalcStorage.migrateModASplitCards === 'function') {
+      if (window.CalcStorage.migrateModASplitCards()) {
+        changed = true;
+      }
+    }
+
     if (changed) {
       if (window.CalcUtils) {
         window.CalcUtils.applyTheme();

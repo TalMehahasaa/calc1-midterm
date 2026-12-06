@@ -111,9 +111,121 @@
     };
   }
 
+  // Split map for Module A theorems that were divided into separate cards.
+  // Preserves user progress (mastery, submastery, SRS, daily recall, focus)
+  // both locally and across cloud sync snapshots.
+  const MOD_A_CARD_SPLITS = [
+    { parentId: 'm1-1', parentUnits: 4, children: [{ id: 'm1-1b', oldUnits: [4, 5] }] },
+    { parentId: 'm1-2', parentUnits: 1, children: [{ id: 'm1-2b', oldUnits: [1] }, { id: 'm1-2c', oldUnits: [2] }] },
+    { parentId: 'm1-5', parentUnits: 2, children: [{ id: 'm1-5b', oldUnits: [2, 3, 4] }] },
+    { parentId: 'm1-7', parentUnits: 2, children: [{ id: 'm1-7b', oldUnits: [2, 3] }] },
+    { parentId: 'm1-8', parentUnits: 2, children: [{ id: 'm1-8b', oldUnits: [2] }] },
+    { parentId: 'm1-14', parentUnits: 1, children: [{ id: 'm1-14b', oldUnits: [1] }] },
+    { parentId: 'm1-15', parentUnits: 1, children: [{ id: 'm1-15b', oldUnits: [1, 2] }] }
+  ];
+
+  function migrateModASplitCards() {
+    const keys = STORAGE_KEYS.modA;
+    const masteryMap = StorageAdapter.getJSON(keys.MASTERY, {});
+    const subMasteryMap = StorageAdapter.getJSON(keys.SUBMASTERY, {});
+    const focusList = StorageAdapter.getJSON(keys.FOCUS, []);
+    const srsMap = StorageAdapter.getJSON('calc1t_plan_srs_v1', {});
+    const daily = StorageAdapter.getJSON('calc1t_plan_daily_v1', null);
+
+    let masteryChanged = false;
+    let subChanged = false;
+    let focusChanged = false;
+    let srsChanged = false;
+    let dailyChanged = false;
+
+    const focusSet = new Set(Array.isArray(focusList) ? focusList : []);
+
+    MOD_A_CARD_SPLITS.forEach(({ parentId, parentUnits, children }) => {
+      const parentStatus = masteryMap[parentId];
+      const oldSub = Array.isArray(subMasteryMap[parentId]) ? subMasteryMap[parentId] : null;
+      const hasOutOfRangeSub = Boolean(oldSub && oldSub.some(idx => idx >= parentUnits));
+
+      if (parentStatus === 'mastered') {
+        children.forEach(child => {
+          const isNewChild = !Object.prototype.hasOwnProperty.call(masteryMap, child.id);
+          if (isNewChild) {
+            masteryMap[child.id] = 'mastered';
+            masteryChanged = true;
+            if (focusSet.has(parentId) && !focusSet.has(child.id)) {
+              focusSet.add(child.id);
+              focusChanged = true;
+            }
+          }
+          if (masteryMap[child.id] === 'mastered') {
+            if (srsMap[parentId] && !Object.prototype.hasOwnProperty.call(srsMap, child.id)) {
+              srsMap[child.id] = Object.assign({}, srsMap[parentId]);
+              srsChanged = true;
+            }
+            if (daily && Array.isArray(daily.srsRememberedIds) && daily.srsRememberedIds.includes(parentId)) {
+              if (!daily.srsRememberedIds.includes(child.id)) {
+                daily.srsRememberedIds.push(child.id);
+                dailyChanged = true;
+              }
+              if (Array.isArray(daily.srsReviewedIds) && !daily.srsReviewedIds.includes(child.id)) {
+                daily.srsReviewedIds.push(child.id);
+                dailyChanged = true;
+              }
+            }
+          }
+        });
+      }
+
+      if (hasOutOfRangeSub) {
+        const keptParent = oldSub.filter(idx => idx >= 0 && idx < parentUnits);
+        if (keptParent.length >= parentUnits) {
+          delete subMasteryMap[parentId];
+          if (parentStatus !== 'mastered') {
+            masteryMap[parentId] = 'mastered';
+            masteryChanged = true;
+          }
+        } else if (keptParent.length > 0) {
+          subMasteryMap[parentId] = keptParent;
+        } else {
+          delete subMasteryMap[parentId];
+        }
+        subChanged = true;
+
+        children.forEach(child => {
+          const mapped = child.oldUnits
+            .map((oldIdx, newIdx) => (oldSub.includes(oldIdx) ? newIdx : -1))
+            .filter(idx => idx >= 0);
+
+          if (!Object.prototype.hasOwnProperty.call(masteryMap, child.id)) {
+            if (mapped.length === child.oldUnits.length) {
+              masteryMap[child.id] = 'mastered';
+              masteryChanged = true;
+            } else if (mapped.length > 0) {
+              masteryMap[child.id] = parentStatus || 'review';
+              masteryChanged = true;
+              subMasteryMap[child.id] = mapped;
+              subChanged = true;
+            }
+          }
+        });
+      }
+    });
+
+    if (masteryChanged) StorageAdapter.setJSON(keys.MASTERY, masteryMap);
+    if (subChanged) StorageAdapter.setJSON(keys.SUBMASTERY, subMasteryMap);
+    if (focusChanged) StorageAdapter.setJSON(keys.FOCUS, Array.from(focusSet));
+    if (srsChanged) StorageAdapter.setJSON('calc1t_plan_srs_v1', srsMap);
+    if (dailyChanged && daily) StorageAdapter.setJSON('calc1t_plan_daily_v1', daily);
+
+    return masteryChanged || subChanged || focusChanged || srsChanged || dailyChanged;
+  }
+
+  // Run migration immediately on script load so all modules see migrated state
+  migrateModASplitCards();
+
   window.CalcStorage = {
     STORAGE_KEYS,
     StorageAdapter,
-    getModuleStats
+    getModuleStats,
+    migrateModASplitCards
   };
 })();
