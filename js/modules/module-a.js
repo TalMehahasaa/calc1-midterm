@@ -1102,25 +1102,23 @@
               const defaultSide = (cardSubSet.has(rIdx) && !cardSubSet.has(lIdx)) ? 'left' : 'right';
               const activeSide = (st.extra.dualSides && st.extra.dualSides[itemIdx]) || defaultSide;
               const activeData = activeSide === 'left' ? item.left : item.right;
-              const otherData = activeSide === 'left' ? item.right : item.left;
               const bothChecked = rChecked && lChecked;
+              const activeChecked = activeSide === 'left' ? lChecked : rChecked;
 
               return `
-                <div class="stmt-row stmt-dual-card ${bothChecked ? 'checked' : ''}" data-dual-item="${itemIdx}">
-                  <div class="stmt-dual-bar">
-                    <button type="button" class="dual-flip-btn" data-flip-item="${itemIdx}" title="החלף בין שתי הגרסאות">
-                      <span class="dual-flip-icon" aria-hidden="true">${window.CalcIcons.svg('arrowLeftRight', { size: 13 })}</span>
-                      <span>החלף ל: ${otherData.label}</span>
-                    </button>
-                    <div class="dual-checks-group" role="group" aria-label="סימון שליטה בשתי הגרסאות">
-                      <button type="button" class="dual-check-pill ${rChecked ? 'checked' : ''}" data-sub-idx="${rIdx}" role="checkbox" aria-checked="${rChecked}">
+                <div class="stmt-row stmt-dual-card ${bothChecked ? 'checked' : ''} ${activeChecked ? 'active-checked' : ''}" data-dual-item="${itemIdx}">
+                  <div class="dual-tabs" role="tablist" aria-label="בחירת גרסה">
+                    <div class="dual-tab ${activeSide === 'right' ? 'active' : ''} ${rChecked ? 'checked-tab' : ''}" data-dual-side="right" role="tab" aria-selected="${activeSide === 'right'}" tabindex="0">
+                      <button type="button" class="dual-tab-check ${rChecked ? 'checked' : ''}" data-sub-idx="${rIdx}" role="checkbox" aria-checked="${rChecked}" title="סמן שליטה בגרסה זו">
                         <span class="stmt-check" aria-hidden="true">${rChecked ? window.CalcIcons.svg('check', { size: 12 }) : ''}</span>
-                        <span class="dual-check-label">${item.right.label}</span>
                       </button>
-                      <button type="button" class="dual-check-pill ${lChecked ? 'checked' : ''}" data-sub-idx="${lIdx}" role="checkbox" aria-checked="${lChecked}">
+                      <span class="dual-tab-label">${item.right.label}</span>
+                    </div>
+                    <div class="dual-tab ${activeSide === 'left' ? 'active' : ''} ${lChecked ? 'checked-tab' : ''}" data-dual-side="left" role="tab" aria-selected="${activeSide === 'left'}" tabindex="0">
+                      <button type="button" class="dual-tab-check ${lChecked ? 'checked' : ''}" data-sub-idx="${lIdx}" role="checkbox" aria-checked="${lChecked}" title="סמן שליטה בגרסה זו">
                         <span class="stmt-check" aria-hidden="true">${lChecked ? window.CalcIcons.svg('check', { size: 12 }) : ''}</span>
-                        <span class="dual-check-label">${item.left.label}</span>
                       </button>
+                      <span class="dual-tab-label">${item.left.label}</span>
                     </div>
                   </div>
                   <div class="stmt-row-body dual-active-body">${renderUnitInner(activeData)}</div>
@@ -1485,19 +1483,27 @@
           const chk = el.querySelector('.stmt-check');
           if (chk) chk.innerHTML = checked ? window.CalcIcons.svg('check', { size: 12 }) : '';
 
-          // If inside a dual card, update its outer .stmt-dual-card.checked state when both halves are checked
+          // If inside a dual card, update tab + outer .stmt-dual-card state
           const dualCard = el.closest('.stmt-dual-card');
           if (dualCard) {
-            const pills = dualCard.querySelectorAll('.dual-check-pill');
-            const allPillsChecked = pills.length > 0 && Array.from(pills).every(p => p.classList.contains('checked'));
-            dualCard.classList.toggle('checked', allPillsChecked);
+            const tab = el.closest('.dual-tab');
+            if (tab) tab.classList.toggle('checked-tab', checked);
+            const checks = dualCard.querySelectorAll('.dual-tab-check');
+            const allChecked = checks.length > 0 && Array.from(checks).every(c => c.classList.contains('checked'));
+            dualCard.classList.toggle('checked', allChecked);
+            const activeTab = dualCard.querySelector('.dual-tab.active');
+            const activeChecked = !!(activeTab && activeTab.classList.contains('checked-tab'));
+            dualCard.classList.toggle('active-checked', activeChecked);
           }
 
           updateSubUI();
         };
 
-        stage.querySelectorAll('.stmt-row.selectable[data-sub-idx], .dual-check-pill[data-sub-idx]').forEach(el => {
-          el.addEventListener('click', () => {
+        stage.querySelectorAll('.stmt-row.selectable[data-sub-idx], .dual-tab-check[data-sub-idx]').forEach(el => {
+          el.addEventListener('click', (e) => {
+            if (el.classList.contains('dual-tab-check')) {
+              e.stopPropagation();
+            }
             // Avoid toggling checkbox if the user is highlighting text to ask AI
             const sel = window.getSelection ? window.getSelection().toString().trim() : '';
             if (sel.length >= 2) return;
@@ -1513,28 +1519,44 @@
           }
         });
 
-        stage.querySelectorAll('.dual-flip-btn[data-flip-item]').forEach(btn => {
-          btn.addEventListener('click', () => {
-            const itemIdx = Number(btn.getAttribute('data-flip-item'));
-            const item = card.items && card.items[itemIdx];
-            if (!item || !item.dual) return;
+        stage.querySelectorAll('.stmt-dual-card[data-dual-item]').forEach(dualCard => {
+          const itemIdx = Number(dualCard.getAttribute('data-dual-item'));
+          const item = card.items && card.items[itemIdx];
+          if (!item || !item.dual) return;
+
+          const switchToSide = (next) => {
             st.extra.dualSides = st.extra.dualSides || {};
-            const cur = st.extra.dualSides[itemIdx] || 'right';
-            const next = cur === 'right' ? 'left' : 'right';
+            if (st.extra.dualSides[itemIdx] === next) return;
             st.extra.dualSides[itemIdx] = next;
 
-            const dualCard = btn.closest('.stmt-dual-card');
-            if (dualCard) {
-              const activeData = next === 'left' ? item.left : item.right;
-              const otherData = next === 'left' ? item.right : item.left;
-              const bodyEl = dualCard.querySelector('.dual-active-body');
-              if (bodyEl) {
-                bodyEl.innerHTML = renderUnitInner(activeData);
-                window.CalcUtils.renderKaTeX(bodyEl);
-              }
-              btn.innerHTML = `<span class="dual-flip-icon" aria-hidden="true">${window.CalcIcons.svg('arrowLeftRight', { size: 13 })}</span><span>החלף ל: ${otherData.label}</span>`;
-              window.CalcUtils.renderKaTeX(btn);
+            dualCard.querySelectorAll('.dual-tab[data-dual-side]').forEach(tab => {
+              const isNext = tab.getAttribute('data-dual-side') === next;
+              tab.classList.toggle('active', isNext);
+              tab.setAttribute('aria-selected', String(isNext));
+            });
+
+            const activeTab = dualCard.querySelector('.dual-tab.active');
+            dualCard.classList.toggle('active-checked', !!(activeTab && activeTab.classList.contains('checked-tab')));
+
+            const activeData = next === 'left' ? item.left : item.right;
+            const bodyEl = dualCard.querySelector('.dual-active-body');
+            if (bodyEl) {
+              bodyEl.innerHTML = renderUnitInner(activeData);
+              window.CalcUtils.renderKaTeX(bodyEl);
             }
+          };
+
+          dualCard.querySelectorAll('.dual-tab[data-dual-side]').forEach(tab => {
+            tab.addEventListener('click', () => {
+              switchToSide(tab.getAttribute('data-dual-side'));
+            });
+            tab.addEventListener('keydown', e => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                if (e.target.closest('.dual-tab-check')) return;
+                e.preventDefault();
+                switchToSide(tab.getAttribute('data-dual-side'));
+              }
+            });
           });
         });
 
@@ -1547,16 +1569,19 @@
             st.subMasteryMap[card.id] = nextArr;
             StorageAdapter.setJSON(STORAGE_KEYS.modA.SUBMASTERY, st.subMasteryMap);
             const set = new Set(nextArr);
-            stage.querySelectorAll('.stmt-row.selectable[data-sub-idx], .dual-check-pill[data-sub-idx]').forEach(el => {
+            stage.querySelectorAll('.stmt-row.selectable[data-sub-idx], .dual-tab-check[data-sub-idx]').forEach(el => {
               const idx = Number(el.getAttribute('data-sub-idx'));
               const checked = set.has(idx);
               el.classList.toggle('checked', checked);
               el.setAttribute('aria-checked', String(checked));
               const chk = el.querySelector('.stmt-check');
               if (chk) chk.innerHTML = checked ? window.CalcIcons.svg('check', { size: 12 }) : '';
+              const tab = el.closest('.dual-tab');
+              if (tab) tab.classList.toggle('checked-tab', checked);
             });
             stage.querySelectorAll('.stmt-dual-card').forEach(dc => {
               dc.classList.toggle('checked', !allDone);
+              dc.classList.toggle('active-checked', !allDone);
             });
             updateSubUI();
           });

@@ -4119,7 +4119,7 @@ html[data-theme="dark"] .global-nav-tabs.has-pill .global-nav-btn.active {
 
 
 /* =========================================================================
-   Dual / Mirror Statement Card (Flip Toggle + Two Independent Checkboxes)
+   Dual / Mirror Statement Card (Segmented Tabs + Integrated Checkboxes)
    ========================================================================= */
 .stmt-text {
   font-size: 0.94em;
@@ -4128,7 +4128,17 @@ html[data-theme="dark"] .global-nav-tabs.has-pill .global-nav-btn.active {
 }
 
 .stmt-dual-card {
-  gap: 0.55rem;
+  padding: 0;
+  gap: 0;
+  overflow: hidden;
+}
+
+.stmt-dual-card:hover {
+  border-color: var(--accent);
+}
+
+.stmt-dual-card.active-checked {
+  background: var(--teal-soft);
 }
 
 .stmt-dual-card.checked {
@@ -4136,104 +4146,123 @@ html[data-theme="dark"] .global-nav-tabs.has-pill .global-nav-btn.active {
   border-color: var(--teal);
 }
 
-.stmt-dual-bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
-  flex-wrap: wrap;
-  padding-bottom: 0.45rem;
+.dual-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.3rem;
+  padding: 0.3rem;
+  background: rgba(17, 24, 39, 0.035);
   border-bottom: 1px solid var(--border-soft);
+  transition: background-color 0.15s ease, border-color 0.15s ease;
 }
 
-.dual-flip-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  padding: 0.28rem 0.65rem;
-  border-radius: 7px;
-  border: 1px solid var(--accent-border);
-  background: var(--accent-soft);
-  color: var(--accent-dark);
-  font-family: var(--font-sans);
-  font-size: 0.8rem;
-  font-weight: 600;
-  cursor: pointer;
-  transition: background-color 150ms ease, border-color 150ms ease;
+html[data-theme="dark"] .dual-tabs {
+  background: rgba(0, 0, 0, 0.18);
 }
 
-.dual-flip-btn:hover {
-  background: var(--accent);
-  color: #ffffff;
-  border-color: var(--accent);
+.stmt-dual-card.active-checked .dual-tabs,
+.stmt-dual-card.checked .dual-tabs {
+  background: rgba(22, 163, 74, 0.07);
+  border-bottom-color: var(--teal-border);
 }
 
-html[data-theme="dark"] .dual-flip-btn {
-  color: #93c5fd;
+html[data-theme="dark"] .stmt-dual-card.active-checked .dual-tabs,
+html[data-theme="dark"] .stmt-dual-card.checked .dual-tabs {
+  background: rgba(76, 195, 138, 0.09);
 }
 
-html[data-theme="dark"] .dual-flip-btn:hover {
-  color: #0b0d14;
-}
-
-.dual-flip-icon {
-  font-size: 0.95em;
-  line-height: 1;
-}
-
-.dual-checks-group {
+.dual-tab {
   display: flex;
   align-items: center;
-  gap: 0.4rem;
-  flex-wrap: wrap;
-}
-
-.dual-check-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  padding: 0.22rem 0.52rem 0.22rem 0.6rem;
-  border-radius: 7px;
-  border: 1px solid var(--border-ink);
-  background: var(--surface);
+  gap: 0.55rem;
+  padding: 0.42rem 0.65rem;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  background: transparent;
   color: var(--ink-secondary);
   font-family: var(--font-sans);
-  font-size: 0.78rem;
-  font-weight: 600;
+  font-size: 0.92em;
+  font-weight: 500;
   cursor: pointer;
-  transition: border-color 150ms ease, background-color 150ms ease, color 150ms ease;
+  user-select: none;
+  min-width: 0;
+  transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease, box-shadow 140ms ease;
 }
 
-.dual-check-pill:hover {
-  border-color: var(--accent);
+.dual-tab:hover:not(.active) {
   color: var(--ink);
+  background: rgba(17, 24, 39, 0.04);
 }
 
-.dual-check-pill .stmt-check {
-  width: 17px;
-  height: 17px;
-  border-radius: 5px;
-  font-size: 0.7rem;
-  margin-top: 0;
+html[data-theme="dark"] .dual-tab:hover:not(.active) {
+  background: rgba(255, 255, 255, 0.05);
 }
 
-.dual-check-pill.checked {
-  background: var(--teal-soft);
-  border-color: var(--teal);
+.dual-tab.active {
+  background: var(--surface);
+  color: var(--ink);
+  font-weight: 600;
+  border-color: var(--border-ink);
+  box-shadow: var(--shadow-sm);
+}
+
+.dual-tab.active.checked-tab {
+  border-color: var(--teal-border);
+}
+
+.dual-tab.checked-tab .dual-tab-label {
   color: var(--teal-dark);
 }
 
-html[data-theme="dark"] .dual-check-pill.checked {
+html[data-theme="dark"] .dual-tab.checked-tab .dual-tab-label {
   color: #86efac;
 }
 
-.dual-check-pill.checked .stmt-check {
+.dual-tab-label {
+  min-width: 0;
+  line-height: 1.4;
+}
+
+.dual-tab-check {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2px;
+  margin: -2px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.dual-tab-check .stmt-check {
+  width: 20px;
+  height: 20px;
+  border-radius: 6px;
+  border-width: 2px;
+  margin-top: 0;
+}
+
+.dual-tab-check:not(.checked):hover .stmt-check {
+  border-color: var(--teal);
+}
+
+.dual-tab-check.checked .stmt-check {
   background: var(--teal);
   border-color: var(--teal);
 }
 
-html[data-theme="dark"] .dual-check-pill.checked .stmt-check {
+html[data-theme="dark"] .dual-tab-check.checked .stmt-check {
   color: #0B1220;
+}
+
+.dual-active-body {
+  padding: 0.55rem 0.75rem;
+}
+
+.dual-active-body .stmt-label {
+  display: none;
 }
 
 .dual-diff {
@@ -4250,14 +4279,26 @@ html[data-theme="dark"] .dual-diff {
   color: #93c5fd;
 }
 
+.stmt-dual-card.active-checked .dual-diff,
 .stmt-dual-card.checked .dual-diff {
   background: rgba(22, 163, 74, 0.14);
   color: var(--teal-dark);
 }
 
+html[data-theme="dark"] .stmt-dual-card.active-checked .dual-diff,
 html[data-theme="dark"] .stmt-dual-card.checked .dual-diff {
   background: rgba(76, 195, 138, 0.18);
   color: #86efac;
+}
+
+@media (max-width: 540px) {
+  .dual-tabs {
+    grid-template-columns: 1fr;
+  }
+
+  .dual-active-body {
+    padding: 0.6rem 0.65rem;
+  }
 }
 
 /* =========================================================================
