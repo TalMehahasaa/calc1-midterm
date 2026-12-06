@@ -3987,8 +3987,10 @@ html[data-theme="dark"] .global-nav-tabs.has-pill .global-nav-btn.active {
   }
 }
 
-#cardStage {
+#cardStage,
+#dailyCardStage {
   position: relative;
+  overflow-anchor: none;
 }
 
 /* Multi-Step Card Viewport (stationary frame + inner GPU slide) */

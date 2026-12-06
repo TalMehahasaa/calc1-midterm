@@ -128,7 +128,14 @@
       : document.getElementById('cardStage');
     if (!stage) return;
     const rect = stage.getBoundingClientRect();
-    if (rect.top < 0 || rect.top > 180) {
+    // Only scroll if the card top is above the viewport (e.g. after scrolling a tall card)
+    // or if the card starts below the main visible fold (e.g. > 65% down the viewport).
+    if (rect.top < 0) {
+      window.scrollTo({
+        top: Math.max(0, window.scrollY + rect.top - 16),
+        behavior: 'smooth'
+      });
+    } else if (rect.top > window.innerHeight * 0.65) {
       stage.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
   }
