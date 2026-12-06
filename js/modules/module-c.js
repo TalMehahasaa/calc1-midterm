@@ -143,7 +143,7 @@
       unmastered: 'טרם נשלט',
       review: 'לחיזוק',
       mastered: 'שולט',
-      focus: 'למיקוד'
+      focus: 'שמורים'
     },
 
     ratingLabels: {
@@ -204,8 +204,8 @@
     getEmptyStateInfo(st) {
       if (st.statusFilter === 'focus') {
         return {
-          title: 'אין שאלות מסומנות למיקוד',
-          desc: 'ניתן לסמן שאלה למיקוד מהכפתור בראש הכרטיסייה לחזרה מהירה לפני הבוחן'
+          title: 'אין שאלות שמורות',
+          desc: 'ניתן לשמור שאלה מהכפתור בראש הכרטיסייה לחזרה מהירה לפני הבוחן'
         };
       }
       if (st.statusFilter === 'review') {

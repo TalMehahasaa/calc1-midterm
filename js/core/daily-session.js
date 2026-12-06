@@ -367,9 +367,9 @@
                 <span class="card-ai-btn-label">עוזר AI</span>
               </button>
             ` : ''}
-            <button type="button" class="focus-btn ${isFocused ? 'active' : ''}" id="focusBtn" aria-pressed="${isFocused}" aria-label="${isFocused ? 'הסרה מרשימת המיקוד' : 'הוספה לרשימת המיקוד'}">
-              <span class="icon-slot">${window.CalcIcons.svg('star', { size: 15, filled: isFocused })}</span>
-              <span class="focus-btn-label">למיקוד</span>
+            <button type="button" class="focus-btn ${isFocused ? 'active' : ''}" id="focusBtn" aria-pressed="${isFocused}" aria-label="${isFocused ? 'הסרה מהשמורים' : 'שמירה ברשימת השמורים'}">
+              <span class="icon-slot">${window.CalcIcons.svg('bookmark', { size: 15, filled: isFocused })}</span>
+              <span class="focus-btn-label">${isFocused ? 'נשמר' : 'שמור'}</span>
             </button>
           </div>
         </div>
@@ -560,10 +560,10 @@
     const card = activeState.deck[activeState.currentIndex];
     if (activeState.focusSet.has(card.id)) {
       activeState.focusSet.delete(card.id);
-      showToast('הוסר מרשימת המיקוד');
+      showToast('הוסר מרשימת השמורים');
     } else {
       activeState.focusSet.add(card.id);
-      showToast('נוסף לרשימת המיקוד');
+      showToast('נשמר ברשימת השמורים');
     }
     saveState();
     renderCard(null);

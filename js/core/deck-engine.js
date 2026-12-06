@@ -221,7 +221,7 @@
     document.getElementById('pillLabelUnmastered').textContent = labels.unmastered || 'טרם נשלט';
     document.getElementById('pillLabelReview').textContent = labels.review || 'לחיזוק';
     document.getElementById('pillLabelMastered').textContent = labels.mastered || 'שולט';
-    document.getElementById('pillLabelFocus').textContent = labels.focus || 'למיקוד';
+    document.getElementById('pillLabelFocus').textContent = labels.focus || 'שמורים';
 
     syncStatusPills();
   }
@@ -466,7 +466,7 @@
       <div class="state-card">
         <h2 class="state-title">סיימת סבב!</h2>
         <p class="state-desc">
-          עברת על כל ${st.deck.length} ה${mod.itemUnit || 'כרטיסיות'} בסינון הנוכחי. אפשר להמשיך לחיזוק, לערבב לסבב חדש או לעבור למצב הבא.
+          עברת על כל ${st.deck.length} ה${mod.itemUnit || 'כרטיסיות'} בסינון הנוכחי. אפשר להמשיך לחיזוק, לתרגל שמורים, לערבב לסבב חדש או לעבור למצב הבא.
         </p>
         <div class="summary-stats">
           <div class="stat-tile">
@@ -479,11 +479,12 @@
           </div>
           <div class="stat-tile">
             <div class="stat-num crimson">${focusCount}</div>
-            <div class="stat-label">למיקוד</div>
+            <div class="stat-label">${labels.focus || 'שמורים'}</div>
           </div>
         </div>
         <div class="state-actions">
           ${reviewCount > 0 ? `<button type="button" class="primary-action-btn" id="summaryReviewBtn">תרגל "${labels.review || 'לחיזוק'}" (${reviewCount})</button>` : ''}
+          ${focusCount > 0 ? `<button type="button" class="${reviewCount > 0 ? 'secondary-action-btn' : 'primary-action-btn'}" id="summaryFocusBtn">תרגל "${labels.focus || 'שמורים'}" (${focusCount})</button>` : ''}
           <button type="button" class="secondary-action-btn" id="summaryRestartBtn">סבב חדש מעורבב</button>
           <button type="button" class="secondary-action-btn" id="summarySwitchModeBtn">עבור ל${mod.modes[otherMode].label}</button>
         </div>
@@ -494,6 +495,14 @@
     if (revBtn) {
       revBtn.addEventListener('click', () => {
         st.statusFilter = 'review';
+        syncStatusPills();
+        rebuildDeck(true);
+      });
+    }
+    const focBtn = document.getElementById('summaryFocusBtn');
+    if (focBtn) {
+      focBtn.addEventListener('click', () => {
+        st.statusFilter = 'focus';
         syncStatusPills();
         rebuildDeck(true);
       });
@@ -670,9 +679,9 @@
                 <span class="card-ai-btn-label">עוזר AI</span>
               </button>
             ` : ''}
-            <button type="button" class="focus-btn ${isFocused ? 'active' : ''}" id="focusBtn" aria-pressed="${isFocused}" aria-label="${isFocused ? 'הסרה מרשימת המיקוד' : 'הוספה לרשימת המיקוד'}">
-              <span class="icon-slot">${window.CalcIcons.svg('star', { size: 15, filled: isFocused })}</span>
-              <span class="focus-btn-label">למיקוד</span>
+            <button type="button" class="focus-btn ${isFocused ? 'active' : ''}" id="focusBtn" aria-pressed="${isFocused}" aria-label="${isFocused ? 'הסרה מהשמורים' : 'שמירה ברשימת השמורים'}">
+              <span class="icon-slot">${window.CalcIcons.svg('bookmark', { size: 15, filled: isFocused })}</span>
+              <span class="focus-btn-label">${isFocused ? 'נשמר' : 'שמור'}</span>
             </button>
           </div>
         </div>
@@ -890,10 +899,10 @@
     const card = activeState.deck[activeState.currentIndex];
     if (activeState.focusSet.has(card.id)) {
       activeState.focusSet.delete(card.id);
-      showToast('הוסר מרשימת המיקוד');
+      showToast('הוסר מרשימת השמורים');
     } else {
       activeState.focusSet.add(card.id);
-      showToast('נוסף לרשימת המיקוד');
+      showToast('נשמר ברשימת השמורים');
     }
     saveState();
     updateCounters();
@@ -1044,7 +1053,7 @@
             <div class="index-item-title">${idx + 1}. ${displayTitle}</div>
             <div class="index-item-topic">${displayMeta}</div>
           </div>
-          ${focused ? `<span class="icon-slot" style="color:var(--crimson);" aria-label="מסומן למיקוד">${window.CalcIcons.svg('star', { size: 15, filled: true, label: 'מסומן למיקוד' })}</span>` : ''}
+          ${focused ? `<span class="icon-slot" style="color:var(--crimson);" aria-label="שמור">${window.CalcIcons.svg('bookmark', { size: 15, filled: true, label: 'שמור' })}</span>` : ''}
         </button>
       `;
     }).join('');
@@ -1162,7 +1171,7 @@
     const source = getSourceCards();
     const ok = await confirmDialog({
       title: 'איפוס מעקב שליטה',
-      message: `לאפס את כל סימוני ההתקדמות במצב "${activeMod.modes[activeState.mode].label}"? (סימניות למיקוד יישמרו)`,
+      message: `לאפס את כל סימוני ההתקדמות במצב "${activeMod.modes[activeState.mode].label}"? (פריטים שמורים יישמרו)`,
       confirmLabel: 'איפוס מצב זה',
       danger: true
     });

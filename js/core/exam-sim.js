@@ -1051,8 +1051,8 @@
             </div>
             <div class="card-header-actions">
               <button type="button" class="focus-btn ${inFocus ? 'active' : ''}" data-focus-mod="modB" data-focus-id="${escapeAttr(card.id)}" aria-pressed="${inFocus ? 'true' : 'false'}">
-                <span class="icon-slot">${window.CalcIcons.svg('star', { size: 15, filled: inFocus })}</span>
-                <span class="focus-btn-label">${inFocus ? 'במיקוד' : 'למיקוד'}</span>
+                <span class="icon-slot">${window.CalcIcons.svg('bookmark', { size: 15, filled: inFocus })}</span>
+                <span class="focus-btn-label">${inFocus ? 'נשמר' : 'שמור'}</span>
               </button>
             </div>
           </div>
@@ -1168,8 +1168,8 @@
             </div>
             <div class="card-header-actions">
               <button type="button" class="focus-btn ${inFocus ? 'active' : ''}" data-focus-mod="modC" data-focus-id="${escapeAttr(card.id)}" aria-pressed="${inFocus ? 'true' : 'false'}">
-                <span class="icon-slot">${window.CalcIcons.svg('star', { size: 15, filled: inFocus })}</span>
-                <span class="focus-btn-label">${inFocus ? 'במיקוד' : 'למיקוד'}</span>
+                <span class="icon-slot">${window.CalcIcons.svg('bookmark', { size: 15, filled: inFocus })}</span>
+                <span class="focus-btn-label">${inFocus ? 'נשמר' : 'שמור'}</span>
               </button>
             </div>
           </div>
@@ -1440,8 +1440,8 @@
         const added = toggleFocusCard(modKey, cardId);
         btn.classList.toggle('active', added);
         btn.setAttribute('aria-pressed', added ? 'true' : 'false');
-        btn.innerHTML = `<span class="icon-slot">${window.CalcIcons.svg('star', { size: 15, filled: added })}</span><span class="focus-btn-label">${added ? 'במיקוד' : 'למיקוד'}</span>`;
-        showToast(added ? 'נוסף לרשימת המיקוד ★' : 'הוסר מרשימת המיקוד');
+        btn.innerHTML = `<span class="icon-slot">${window.CalcIcons.svg('bookmark', { size: 15, filled: added })}</span><span class="focus-btn-label">${added ? 'נשמר' : 'שמור'}</span>`;
+        showToast(added ? 'נשמר ברשימת השמורים' : 'הוסר מרשימת השמורים');
       });
     });
   }

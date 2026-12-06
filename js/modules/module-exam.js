@@ -150,7 +150,7 @@
       unmastered: 'טרם נשלט',
       review: 'לחיזוק',
       mastered: 'שולט',
-      focus: 'למיקוד'
+      focus: 'שמורים'
     },
 
     getModeConfig(mode) {

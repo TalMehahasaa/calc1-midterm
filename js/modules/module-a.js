@@ -849,7 +849,7 @@
       unmastered: 'טרם נשלט',
       review: 'לחיזוק',
       mastered: 'שולט',
-      focus: 'למיקוד'
+      focus: 'שמורים'
     },
 
     ratingLabels: {
@@ -965,8 +965,8 @@
     getEmptyStateInfo(st) {
       if (st.statusFilter === 'focus') {
         return {
-          title: 'אין עדיין כרטיסיות מסומנות למיקוד',
-          desc: 'לחץ על "למיקוד" בראש כל כרטיסייה שתרצה לחזור אליה לפני הבוחן, והיא תופיע כאן.'
+          title: 'אין עדיין כרטיסיות שמורות',
+          desc: 'לחץ על "שמור" בראש כל כרטיסייה שתרצה לחזור אליה לפני הבוחן, והיא תופיע כאן.'
         };
       }
       if (st.statusFilter === 'review') {
