@@ -20,7 +20,7 @@
     confirmDialog
   } = window.CalcUtils;
 
-  let currentView = 'home'; // 'home' | 'daily' | 'modA' | 'modExam' | 'examSim'
+  let currentView = 'home'; // 'home' | 'daily' | 'modA' | 'modExam' | 'examSim' | 'diagnostics'
   let suppressHashEvent = false;
   let hasInitialRoute = false;
   let navPill = null;
@@ -40,6 +40,8 @@
       targetHash = window.CalcDailySession.getRouteHash();
     } else if (currentView === 'examSim' && window.CalcExamSim) {
       targetHash = window.CalcExamSim.getRouteHash();
+    } else if (currentView === 'diagnostics' && window.CalcDiagnosticsView) {
+      targetHash = window.CalcDiagnosticsView.getRouteHash();
     } else if (currentView !== 'home') {
       const st = window.DeckEngine.getActiveState();
       const mode = st ? st.mode : 'mode1';
@@ -315,6 +317,9 @@
     if (window.CalcExamSim && window.CalcExamSim.isActive()) {
       window.CalcExamSim.close();
     }
+    if (window.CalcDiagnosticsView && window.CalcDiagnosticsView.isActive()) {
+      window.CalcDiagnosticsView.close();
+    }
     currentView = 'home';
     document.body.setAttribute('data-module', 'home');
     document.body.setAttribute('data-mode', 'mode1');
@@ -322,6 +327,7 @@
     homeEl.classList.remove('hidden');
     document.getElementById('dailyView').classList.add('hidden');
     document.getElementById('examSimView').classList.add('hidden');
+    document.getElementById('diagnosticsView').classList.add('hidden');
     document.getElementById('moduleView').classList.add('hidden');
     document.getElementById('mobileStickyBar').innerHTML = '';
     setNavActive('home', !hasInitialRoute);
@@ -340,10 +346,14 @@
     if (window.CalcExamSim && window.CalcExamSim.isActive()) {
       window.CalcExamSim.close();
     }
+    if (window.CalcDiagnosticsView && window.CalcDiagnosticsView.isActive()) {
+      window.CalcDiagnosticsView.close();
+    }
     const viewChanged = hasInitialRoute && currentView !== 'daily';
     currentView = 'daily';
     document.getElementById('homeView').classList.add('hidden');
     document.getElementById('examSimView').classList.add('hidden');
+    document.getElementById('diagnosticsView').classList.add('hidden');
     document.getElementById('moduleView').classList.add('hidden');
     const dailyEl = document.getElementById('dailyView');
     dailyEl.classList.remove('hidden');
@@ -363,10 +373,14 @@
     if (window.CalcDailySession && window.CalcDailySession.isActive()) {
       window.CalcDailySession.close();
     }
+    if (window.CalcDiagnosticsView && window.CalcDiagnosticsView.isActive()) {
+      window.CalcDiagnosticsView.close();
+    }
     const viewChanged = hasInitialRoute && currentView !== 'examSim';
     currentView = 'examSim';
     document.getElementById('homeView').classList.add('hidden');
     document.getElementById('dailyView').classList.add('hidden');
+    document.getElementById('diagnosticsView').classList.add('hidden');
     document.getElementById('moduleView').classList.add('hidden');
     document.getElementById('mobileStickyBar').innerHTML = '';
     const examEl = document.getElementById('examSimView');
@@ -374,6 +388,34 @@
     setNavActive('examSim', !hasInitialRoute);
     window.CalcExamSim.open();
     if (viewChanged) triggerEnterAnimation(examEl, 'view-enter');
+    hasInitialRoute = true;
+    if (updateHash) syncUrlHash();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function openDiagnostics(updateHash = true) {
+    if (!window.CalcDiagnosticsView) {
+      openHome(updateHash);
+      return;
+    }
+    if (window.CalcDailySession && window.CalcDailySession.isActive()) {
+      window.CalcDailySession.close();
+    }
+    if (window.CalcExamSim && window.CalcExamSim.isActive()) {
+      window.CalcExamSim.close();
+    }
+    const viewChanged = hasInitialRoute && currentView !== 'diagnostics';
+    currentView = 'diagnostics';
+    document.getElementById('homeView').classList.add('hidden');
+    document.getElementById('dailyView').classList.add('hidden');
+    document.getElementById('examSimView').classList.add('hidden');
+    document.getElementById('moduleView').classList.add('hidden');
+    document.getElementById('mobileStickyBar').innerHTML = '';
+    const diagEl = document.getElementById('diagnosticsView');
+    diagEl.classList.remove('hidden');
+    setNavActive('diagnostics', !hasInitialRoute);
+    window.CalcDiagnosticsView.open();
+    if (viewChanged) triggerEnterAnimation(diagEl, 'view-enter');
     hasInitialRoute = true;
     if (updateHash) syncUrlHash();
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -404,11 +446,15 @@
     if (window.CalcExamSim && window.CalcExamSim.isActive()) {
       window.CalcExamSim.close();
     }
+    if (window.CalcDiagnosticsView && window.CalcDiagnosticsView.isActive()) {
+      window.CalcDiagnosticsView.close();
+    }
     const viewChanged = hasInitialRoute && currentView !== resolvedModId;
     currentView = resolvedModId;
     document.getElementById('homeView').classList.add('hidden');
     document.getElementById('dailyView').classList.add('hidden');
     document.getElementById('examSimView').classList.add('hidden');
+    document.getElementById('diagnosticsView').classList.add('hidden');
     const modEl = document.getElementById('moduleView');
     modEl.classList.remove('hidden');
     setNavActive(resolvedModId, !hasInitialRoute);
@@ -445,6 +491,11 @@
       return;
     }
 
+    if (head === 'diagnostics') {
+      openDiagnostics(false);
+      return;
+    }
+
     const validMode = (seg1 === 'mode1' || seg1 === 'mode2' || seg1 === 'mode3' || seg1 === 'mode4') ? seg1 : undefined;
     if (head === 'modA' || head === 'modExam' || head === 'modB' || head === 'modC') {
       openModule(head, {
@@ -473,6 +524,11 @@
         window.DeckEngine.clearCachedStates();
       }
       window.CalcExamSim.open();
+    } else if (currentView === 'diagnostics' && window.CalcDiagnosticsView) {
+      if (opts.clearCache && window.DeckEngine && window.DeckEngine.clearCachedStates) {
+        window.DeckEngine.clearCachedStates();
+      }
+      window.CalcDiagnosticsView.refresh();
     } else {
       let prevCard = null;
       let prevMode = null;
@@ -648,6 +704,7 @@
         const target = btn.getAttribute('data-nav');
         if (target === 'home') openHome(true);
         else if (target === 'examSim') openExamSim(true);
+        else if (target === 'diagnostics') openDiagnostics(true);
         else openModule(target, {}, true);
       });
     });
@@ -722,6 +779,8 @@
         renderKaTeX(document.getElementById('dailyView'));
       } else if (currentView === 'examSim') {
         renderKaTeX(document.getElementById('examSimView'));
+      } else if (currentView === 'diagnostics') {
+        renderKaTeX(document.getElementById('diagnosticsView'));
       } else {
         window.DeckEngine.renderCard();
       }
@@ -732,6 +791,7 @@
     openHome,
     openDaily,
     openExamSim,
+    openDiagnostics,
     openModule,
     syncUrlHash,
     refreshCurrentView

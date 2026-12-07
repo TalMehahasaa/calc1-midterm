@@ -17,7 +17,7 @@
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" integrity="sha384-43gviWU0YVjaDtb/GhzOouOXtZMP/7XUzwPTstBeZFe/+rCMvRwr4yROQP43s0Xk" crossorigin="anonymous"></script>
 
   <!-- Unified Stylesheet -->
-  <link rel="stylesheet" href="css/styles.css?v=84" />
+  <link rel="stylesheet" href="css/styles.css?v=95" />
 </head>
 <body data-module="home" data-mode="mode1">
   <div class="app-shell">
@@ -43,6 +43,11 @@
           <span class="icon-slot" data-icon="clock" data-icon-size="16"></span>
           <span class="nav-label-full">סימולציית בוחן</span>
           <span class="nav-label-short">סימולציה</span>
+        </button>
+        <button type="button" class="global-nav-btn" data-nav="diagnostics" aria-label="אבחון">
+          <span class="icon-slot" data-icon="activity" data-icon-size="16"></span>
+          <span class="nav-label-full">אבחון</span>
+          <span class="nav-label-short">אבחון</span>
         </button>
       </div>
       <div class="global-nav-utils">
@@ -72,6 +77,9 @@
 
     <!-- View 2b: Timed Midterm Exam Simulator -->
     <div id="examSimView" class="hidden exam-sim-view-stack"></div>
+
+    <!-- View 2c: Personal Diagnostics & Weakness Insights -->
+    <div id="diagnosticsView" class="hidden diagnostics-view-stack"></div>
 
     <!-- View 3: Free-Access Library Stage (Knowledge & Exam Banks) -->
     <div id="moduleView" class="hidden module-view-stack">
@@ -329,16 +337,18 @@
   <script defer src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js" crossorigin="anonymous"></script>
 
   <!-- Core & Data Scripts (Classic defer — works on both file:// and HTTP) -->
-  <script defer src="js/core/icons.js?v=14"></script>
+  <script defer src="js/core/icons.js?v=15"></script>
   <script defer src="js/core/storage.js?v=10"></script>
   <script defer src="js/core/sync.js?v=2"></script>
   <script defer src="js/core/utils.js?v=11"></script>
+  <script defer src="js/core/topics.js?v=1"></script>
   <script defer src="js/core/question-screenshot.js?v=1"></script>
   <script defer src="js/core/recall-matcher.js?v=8"></script>
-  <script defer src="js/data/data-a.js?v=8"></script>
-  <script defer src="js/data/data-b.js?v=6"></script>
-  <script defer src="js/data/data-c.js?v=7"></script>
+  <script defer src="js/data/data-a.js?v=9"></script>
+  <script defer src="js/data/data-b.js?v=7"></script>
+  <script defer src="js/data/data-c.js?v=8"></script>
   <script defer src="js/core/study-plan.js?v=6"></script>
+  <script defer src="js/core/diagnostics.js?v=4"></script>
   <script defer src="js/core/deck-engine.js?v=31"></script>
   <script defer src="js/core/daily-session.js?v=9"></script>
   <script defer src="js/core/exam-sim.js?v=14"></script>
@@ -346,6 +356,7 @@
   <script defer src="js/modules/module-b.js?v=21"></script>
   <script defer src="js/modules/module-c.js?v=14"></script>
   <script defer src="js/modules/module-exam.js?v=5"></script>
-  <script defer src="js/app.js?v=30"></script>
+  <script defer src="js/modules/module-diagnostics.js?v=13"></script>
+  <script defer src="js/app.js?v=31"></script>
 </body>
 </html>

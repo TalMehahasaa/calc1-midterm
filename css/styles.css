@@ -2971,8 +2971,8 @@ html[data-theme="dark"] .tf-btn.tf-false:hover:not(:disabled) { color: #0B1220; 
 
   .global-nav-tabs {
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 0.22rem;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 0.16rem;
     width: 100%;
     overflow: visible;
     padding: 0.18rem;
@@ -2986,8 +2986,8 @@ html[data-theme="dark"] .tf-btn.tf-false:hover:not(:disabled) { color: #0B1220; 
     justify-content: center;
     gap: 0.12rem;
     min-height: 42px;
-    padding: 0.24rem 0.15rem;
-    font-size: 0.72rem;
+    padding: 0.24rem 0.1rem;
+    font-size: 0.68rem;
     line-height: 1.1;
     border-radius: 8px;
     text-align: center;
@@ -5935,4 +5935,470 @@ html[data-theme="dark"] #examSimView .rate-review.selected {
 .screenshot-capture-stage .mcq-options,
 .screenshot-capture-stage .proof-lines {
   margin: 0;
+}
+
+
+/* =========================================================================
+   Personal Diagnostics View ("אבחון") — App-Native Matrix & Practical UX
+   ========================================================================= */
+.diagnostics-view-stack {
+  width: 100%;
+  max-width: 780px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 1.65rem;
+}
+
+.diag-header {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: 0.25rem 0 0;
+}
+
+.diag-title {
+  margin: 0;
+  font-size: 1.45rem;
+  font-weight: 600;
+  color: var(--ink);
+  letter-spacing: -0.01em;
+}
+
+.diag-subtitle {
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--ink-muted);
+}
+
+.diag-body {
+  display: flex;
+  flex-direction: column;
+  gap: 1.75rem;
+}
+
+.diag-section {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.diag-section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 0.85rem;
+}
+
+.diag-section-title {
+  margin: 0;
+  font-size: 0.96rem;
+  font-weight: 600;
+  color: var(--ink-secondary);
+}
+
+.diag-card {
+  background: var(--surface);
+  border: 1px solid var(--border-ink);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-sm);
+  overflow: hidden;
+}
+
+.diag-empty-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1.15rem 1.2rem;
+}
+
+.diag-empty-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.diag-empty-title {
+  font-size: 0.94rem;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.diag-empty-text {
+  font-size: 0.84rem;
+  color: var(--ink-muted);
+  line-height: 1.5;
+}
+
+/* Rows */
+.diag-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.92rem 1.15rem;
+  border-top: 1px solid var(--border-soft);
+}
+
+.diag-card > .diag-row:first-child {
+  border-top: none;
+}
+
+.diag-row-main {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.22rem;
+}
+
+.diag-row-headline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.diag-row-title {
+  font-size: 0.93rem;
+  font-weight: 600;
+  color: var(--ink);
+  line-height: 1.4;
+}
+
+.diag-row-sub {
+  font-size: 0.82rem;
+  color: var(--ink-muted);
+  line-height: 1.45;
+}
+
+/* Status Dots & Badges */
+.diag-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  background: var(--accent);
+}
+
+.diag-dot.is-high {
+  background: var(--crimson);
+}
+
+.diag-dot.is-medium {
+  background: var(--amber);
+}
+
+.diag-dot.is-info {
+  background: var(--accent);
+}
+
+.diag-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.1rem 0.52rem;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  border: 1px solid var(--border-soft);
+  background: var(--surface-subtle);
+  color: var(--ink-muted);
+  white-space: nowrap;
+}
+
+.diag-badge.is-high {
+  background: var(--crimson-soft);
+  border-color: var(--crimson-border);
+  color: var(--crimson-ink);
+}
+
+.diag-badge.is-medium {
+  background: var(--amber-soft);
+  border-color: var(--amber-border);
+  color: var(--amber-ink);
+}
+
+.diag-badge.is-low {
+  background: var(--teal-soft);
+  border-color: var(--teal-border);
+  color: var(--teal);
+}
+
+/* Buttons */
+.diag-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.32rem;
+  padding: 0.36rem 0.78rem;
+  border-radius: var(--radius-control);
+  border: 1px solid var(--border-ink);
+  background: var(--surface);
+  color: var(--ink-secondary);
+  font-family: inherit;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background-color 140ms var(--ease-out), border-color 140ms var(--ease-out), color 140ms var(--ease-out);
+}
+
+.diag-btn:hover {
+  border-color: var(--accent-border);
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.diag-btn.is-primary {
+  border-color: var(--accent-border);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.diag-btn.is-primary:hover {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #ffffff;
+}
+
+/* Mastery Tile Matrix */
+.diag-matrix-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.diag-matrix-legend {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.75rem;
+  font-size: 0.76rem;
+  color: var(--ink-muted);
+}
+
+.diag-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.32rem;
+}
+
+.diag-matrix-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.9rem 1.15rem;
+  border-top: 1px solid var(--border-soft);
+}
+
+.diag-matrix-row:first-child {
+  border-top: none;
+}
+
+.diag-matrix-main {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.diag-matrix-side,
+.diag-row-side {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.65rem;
+  flex-shrink: 0;
+}
+
+.diag-matrix-side .diag-badge,
+.diag-row-side .diag-badge {
+  min-width: 78px;
+  justify-content: center;
+}
+
+.diag-matrix-groups {
+  display: flex;
+  flex-direction: column;
+  gap: 0.42rem;
+}
+
+.diag-matrix-group {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.diag-matrix-label {
+  width: 54px;
+  flex-shrink: 0;
+  font-size: 0.77rem;
+  font-weight: 500;
+  color: var(--ink-muted);
+}
+
+.diag-tile-grid {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+
+.diag-tile {
+  width: 10px;
+  height: 10px;
+  padding: 0;
+  border: none;
+  border-radius: 3px;
+  cursor: pointer;
+  display: inline-block;
+  flex-shrink: 0;
+  transition: transform 120ms var(--ease-out), box-shadow 120ms ease;
+}
+
+button.diag-tile:hover,
+button.diag-tile:focus-visible {
+  transform: scale(1.22);
+  opacity: 1;
+  outline: none;
+  z-index: 2;
+}
+
+.diag-tile.is-mastered {
+  background: var(--teal);
+  opacity: 0.88;
+}
+
+.diag-tile.is-weak {
+  background: var(--crimson);
+  opacity: 0.9;
+}
+
+.diag-tile.is-unseen {
+  background: var(--border-ink);
+  opacity: 0.75;
+}
+
+/* Segmented Tabs */
+.diag-tabs {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  padding: 0.2rem;
+  background: var(--surface-subtle);
+  border: 1px solid var(--border-soft);
+  border-radius: 999px;
+}
+
+.diag-tab-pill {
+  border: none;
+  background: transparent;
+  padding: 0.26rem 0.72rem;
+  border-radius: 999px;
+  color: var(--ink-secondary);
+  font-family: inherit;
+  font-size: 0.79rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 130ms var(--ease-out), color 130ms var(--ease-out);
+}
+
+.diag-tab-pill.active {
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--shadow-sm);
+}
+
+/* Simulations Tab */
+.diag-sim-head {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 1rem 1.15rem;
+}
+
+.diag-sim-bars {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.diag-sim-bar-row {
+  display: grid;
+  grid-template-columns: 76px minmax(0, 1fr) 44px;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.diag-sim-bar-label {
+  font-size: 0.81rem;
+  font-weight: 600;
+  color: var(--ink-secondary);
+}
+
+.diag-bar-track {
+  height: 6px;
+  width: 100%;
+  border-radius: 999px;
+  background: var(--border-soft);
+  overflow: hidden;
+}
+
+.diag-bar-fill {
+  height: 100%;
+  background: var(--teal);
+  border-radius: 999px;
+}
+
+.diag-bar-fill.is-open {
+  background: var(--accent);
+}
+
+.diag-sim-bar-pct {
+  font-family: var(--font-mono);
+  font-size: 0.81rem;
+  font-weight: 600;
+  color: var(--ink);
+  text-align: end;
+}
+
+.diag-sim-loss-line {
+  font-size: 0.81rem;
+  color: var(--ink-muted);
+  line-height: 1.45;
+}
+
+.diag-sim-score {
+  font-family: var(--font-mono);
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+@media (max-width: 640px) {
+  .diag-empty-card,
+  .diag-row,
+  .diag-matrix-row {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.65rem;
+    padding: 0.85rem 0.95rem;
+  }
+
+  .diag-matrix-side {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .diag-empty-card > .diag-btn,
+  .diag-row > .diag-btn,
+  .diag-row > .diag-sim-score {
+    align-self: flex-end;
+  }
+
+  .diag-sim-head {
+    padding: 0.9rem 0.95rem;
+  }
 }
