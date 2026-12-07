@@ -431,14 +431,109 @@
     return batch;
   }
 
+  function creditSrsBatchSlot(daily, mode, cardId, srs, today) {
+    const bucket = SRS_BUCKETS.find(b => b.mode === mode);
+    if (!bucket || !daily.srsBatch || !Array.isArray(daily.srsBatch[bucket.key])) return false;
+
+    const batchIds = daily.srsBatch[bucket.key];
+    if (batchIds.includes(cardId)) return false;
+
+    const rememberedSet = new Set(daily.srsRememberedIds || []);
+    const findSlot = (pred) => {
+      for (let i = batchIds.length - 1; i >= 0; i--) {
+        const id = batchIds[i];
+        if (rememberedSet.has(id)) continue;
+        if (pred(id)) return i;
+      }
+      return -1;
+    };
+
+    let replaceIdx = findSlot(id => !srs[id]);
+    if (replaceIdx === -1) {
+      replaceIdx = findSlot(id => srs[id] && srs[id].nextDue > today);
+    }
+    if (replaceIdx === -1) {
+      replaceIdx = findSlot(() => true);
+    }
+
+    if (replaceIdx === -1) return false;
+    batchIds[replaceIdx] = cardId;
+    return true;
+  }
+
+  function creditDailySetSlot(daily, modId, mode, cardId) {
+    const bucket = SET_BUCKETS.find(b => b.mod === modId && b.mode === mode);
+    if (!bucket || !daily.set || !Array.isArray(daily.set[bucket.key])) return false;
+
+    daily.set.completedIds = Array.isArray(daily.set.completedIds) ? daily.set.completedIds : [];
+    const bucketIds = daily.set[bucket.key];
+
+    if (bucketIds.includes(cardId)) {
+      if (!daily.set.completedIds.includes(cardId)) {
+        daily.set.completedIds.push(cardId);
+        return true;
+      }
+      return false;
+    }
+
+    const completedSet = new Set(daily.set.completedIds);
+    let replaceIdx = -1;
+    for (let i = bucketIds.length - 1; i >= 0; i--) {
+      if (!completedSet.has(bucketIds[i])) {
+        replaceIdx = i;
+        break;
+      }
+    }
+
+    if (replaceIdx === -1) return false;
+    bucketIds[replaceIdx] = cardId;
+    if (!completedSet.has(cardId)) {
+      daily.set.completedIds.push(cardId);
+    }
+    return true;
+  }
+
+  function reconcileLegacyDailyCredits(daily, today) {
+    daily.creditReconciled = true;
+
+    if ((daily.srsBatchesCompletedToday || 0) === 0) {
+      const srsModeById = new Map();
+      SRS_BUCKETS.forEach(b => {
+        getCardsForMode('modA', b.mode).forEach(c => srsModeById.set(c.id, b.mode));
+      });
+      const srs = loadSrsMap();
+      (daily.srsRememberedIds || []).forEach(id => {
+        const mode = srsModeById.get(id);
+        if (mode) creditSrsBatchSlot(daily, mode, id, srs, today);
+      });
+    }
+
+    if ((daily.setsCompletedToday || 0) === 0) {
+      const setInfoById = new Map();
+      SET_BUCKETS.forEach(b => {
+        getCardsForMode(b.mod, b.mode).forEach(c => setInfoById.set(c.id, { mod: b.mod, mode: b.mode }));
+      });
+      (daily.practicedTodayIds || []).forEach(id => {
+        const info = setInfoById.get(id);
+        if (info) creditDailySetSlot(daily, info.mod, info.mode, id);
+      });
+    }
+  }
+
   function ensureDailyState() {
     const today = getTodayKey();
     const saved = StorageAdapter.getJSON(PLAN_KEYS.DAILY, null);
     if (saved && saved.date === today && saved.set) {
+      let changed = false;
       if (!saved.srsBatch) {
         saved.srsBatch = buildSrsBatch(today, loadSrsMap(), saved.srsRememberedIds || []);
-        StorageAdapter.setJSON(PLAN_KEYS.DAILY, saved);
+        changed = true;
       }
+      if (!saved.creditReconciled) {
+        reconcileLegacyDailyCredits(saved, today);
+        changed = true;
+      }
+      if (changed) StorageAdapter.setJSON(PLAN_KEYS.DAILY, saved);
       return saved;
     }
     const presetId = getSavedPreset();
@@ -448,10 +543,12 @@
       srsRememberedIds: [],
       srsForgottenIds: [],
       srsBatch: buildSrsBatch(today, loadSrsMap(), []),
+      srsBatchesCompletedToday: 0,
       setPreset: presetId,
       set: buildSetForPreset(presetId, []),
       practicedTodayIds: [],
-      setsCompletedToday: 0
+      setsCompletedToday: 0,
+      creditReconciled: true
     };
     StorageAdapter.setJSON(PLAN_KEYS.DAILY, fresh);
     return fresh;
@@ -504,6 +601,7 @@
       if (isMastered) {
         if (!daily.srsRememberedIds.includes(cardId)) daily.srsRememberedIds.push(cardId);
         daily.srsForgottenIds = daily.srsForgottenIds.filter(id => id !== cardId);
+        creditSrsBatchSlot(daily, mode, cardId, srs, today);
       } else {
         if (!daily.srsForgottenIds.includes(cardId)) daily.srsForgottenIds.push(cardId);
         daily.srsRememberedIds = daily.srsRememberedIds.filter(id => id !== cardId);
@@ -542,14 +640,7 @@
         daily.practicedTodayIds.push(cardId);
         dirty = true;
       }
-      const allSetIds = [
-        ...(daily.set.open || []),
-        ...(daily.set.bugs || []),
-        ...(daily.set.tf || []),
-        ...(daily.set.mcq || [])
-      ];
-      if (allSetIds.includes(cardId) && !daily.set.completedIds.includes(cardId)) {
-        daily.set.completedIds.push(cardId);
+      if (creditDailySetSlot(daily, modId, mode, cardId)) {
         dirty = true;
       }
       if (dirty) saveDailyState(daily);
@@ -710,6 +801,7 @@
       });
     });
 
+    daily.srsBatchesCompletedToday = (daily.srsBatchesCompletedToday || 0) + 1;
     daily.srsBatch = nextBatch;
     if (recycledIds.size > 0) {
       daily.srsRememberedIds = (daily.srsRememberedIds || []).filter(id => !recycledIds.has(id));
