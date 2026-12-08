@@ -6402,3 +6402,174 @@ button.diag-tile:focus-visible {
     padding: 0.9rem 0.95rem;
   }
 }
+
+/* =========================================================================
+   Minimal Admin Insights Page (admin.html)
+   ========================================================================= */
+.admin-nav-brand {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.admin-nav-title {
+  font-size: 0.92rem;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.admin-auth-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1.35rem 1.25rem;
+  margin-top: 1rem;
+}
+
+.admin-auth-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.admin-auth-error {
+  margin: 0.25rem 0 0;
+  font-size: 0.82rem;
+  color: var(--crimson);
+}
+
+.admin-header-row {
+  flex-direction: row;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.admin-header-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-shrink: 0;
+}
+
+.admin-summary-card {
+  padding: 0.9rem 1.15rem;
+}
+
+.admin-user-item {
+  border-top: 1px solid var(--border-soft);
+}
+
+.admin-user-item:first-child {
+  border-top: none;
+}
+
+.admin-user-row {
+  width: 100%;
+  border: none;
+  border-top: none;
+  background: transparent;
+  text-align: right;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.admin-user-row:hover {
+  background: var(--surface-subtle);
+}
+
+.admin-time {
+  font-size: 0.78rem;
+  color: var(--ink-muted);
+}
+
+.admin-row-end {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.65rem;
+  flex-shrink: 0;
+}
+
+.admin-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.admin-topic-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--border-ink);
+}
+
+.admin-topic-dot.is-low {
+  background: var(--teal);
+}
+
+.admin-topic-dot.is-medium {
+  background: var(--amber);
+}
+
+.admin-topic-dot.is-high {
+  background: var(--crimson);
+}
+
+.admin-chevron {
+  display: inline-flex;
+  color: var(--ink-muted);
+  transition: transform 150ms var(--ease-out);
+}
+
+.admin-user-row[aria-expanded="true"] .admin-chevron {
+  transform: rotate(180deg);
+}
+
+.admin-user-drawer {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 0.85rem 1.15rem 1rem;
+  background: var(--surface-answer);
+  border-top: 1px solid var(--border-soft);
+}
+
+.admin-topic-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.admin-topic-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  font-size: 0.83rem;
+}
+
+.admin-topic-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  font-size: 0.78rem;
+  color: var(--ink-muted);
+  flex-shrink: 0;
+}
+
+.admin-sub-line {
+  font-size: 0.8rem;
+  color: var(--ink-secondary);
+  padding-top: 0.25rem;
+  border-top: 1px solid var(--border-soft);
+}
+
+@media (max-width: 640px) {
+  .admin-auth-card,
+  .admin-header-row,
+  .admin-topic-line {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}

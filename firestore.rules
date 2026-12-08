@@ -15,14 +15,32 @@ service cloud.firestore {
     //   (High-entropy sync code acting as a bearer capability token;
     //    collection listing and deletion are explicitly disabled.)
     // Fields:
-    //   - data: map (required, max 16 keys, keys restricted to the
-    //     16 allowed calc1t_* localStorage sync keys; each present value
+    //   - data: map (required, max 17 keys, keys restricted to the
+    //     17 allowed calc1t_* localStorage sync keys; each present value
     //     must be a string with size <= 100000; calc1t_theme must be
     //     'light' or 'dark'; calc1t_plan_preset_v1 must be 'light',
     //     'standard', or 'extended')
     //   - clientUpdatedAt: int | float (required, >= 0) - client epoch ms
     //   - updatedAt: timestamp (required, must equal request.time via
     //     FieldValue.serverTimestamp())
+    //
+    // Collection: readiness_snapshots
+    // Document ID: {snapshotId} - string matching ^(anon|sync)_[a-z0-9]{16,48}$
+    //   (Write-only telemetry snapshots for client readiness; readable only by
+    //    verified admin email talmehahasaa@gmail.com; deletion disabled.)
+    // Fields:
+    //   - schemaVersion: int (required, must equal 1)
+    //   - isSynced: bool (required)
+    //   - clientUpdatedAt: int | float (required, >= 0) - client epoch ms
+    //   - updatedAt: timestamp (required, must equal request.time via
+    //     FieldValue.serverTimestamp())
+    //   - coverage: map (required, exact 9 non-negative numeric keys:
+    //     theoremsMastered, theoremsTotal, toolsMastered, toolsTotal,
+    //     examPracticed, examMastered, examTotal, totalWeak, simCount)
+    //   - topics: list (required, max 10 items)
+    //   - topWeakSkills: list (required, max 8 items)
+    //   - examSim: map (required, exact 3 non-negative numeric keys:
+    //     count, avgOpenPct, avgMcqPct)
     //
     // Security Note:
     //   Because this app uses zero-login sync (no Firebase Auth in client),
@@ -50,6 +68,16 @@ service cloud.firestore {
     // Validate capability sync code format (12-64 lowercase alphanumeric, '_' or '-')
     function isValidSyncCode(code) {
       return code is string && code.matches('^[a-z0-9_-]{12,64}$');
+    }
+
+    // Validate readiness snapshot ID format
+    function isValidSnapshotId(id) {
+      return id is string && id.matches('^(anon|sync)_[a-z0-9]{16,48}$');
+    }
+
+    // Validate non-negative numeric value
+    function isNonNegativeNumber(val) {
+      return (val is int || val is float) && val >= 0;
     }
 
     // Safely validate an optional string entry inside a map without missing-key errors
@@ -85,10 +113,11 @@ service cloud.firestore {
         'calc1t_modC_weakness',
         'calc1t_plan_srs_v1',
         'calc1t_plan_daily_v1',
-        'calc1t_plan_preset_v1'
+        'calc1t_plan_preset_v1',
+        'calc1t_examsim_history_v1'
       ];
       return data is map &&
-             data.size() <= 16 &&
+             data.size() <= 17 &&
              data.keys().hasOnly(allowedKeys) &&
              isValidOptionalString(data, 'calc1t_font_scale', 100000) &&
              isValidOptionalString(data, 'calc1t_theme', 100000) &&
@@ -107,17 +136,78 @@ service cloud.firestore {
              isValidOptionalString(data, 'calc1t_plan_srs_v1', 100000) &&
              isValidOptionalString(data, 'calc1t_plan_daily_v1', 100000) &&
              isValidOptionalString(data, 'calc1t_plan_preset_v1', 100000) &&
-             isValidOptionalEnum(data, 'calc1t_plan_preset_v1', ['light', 'standard', 'extended']);
+             isValidOptionalEnum(data, 'calc1t_plan_preset_v1', ['light', 'standard', 'extended']) &&
+             isValidOptionalString(data, 'calc1t_examsim_history_v1', 100000);
     }
 
     function isValidSyncProfile(payload) {
       let allowedFields = ['data', 'clientUpdatedAt', 'updatedAt'];
       return hasOnlyAllowedFields(payload, allowedFields) &&
              hasRequiredFields(payload, allowedFields) &&
-             (payload.clientUpdatedAt is int || payload.clientUpdatedAt is float) &&
-             payload.clientUpdatedAt >= 0 &&
+             isNonNegativeNumber(payload.clientUpdatedAt) &&
              payload.updatedAt == request.time &&
              isValidSyncDataMap(payload.data);
+    }
+
+    function isValidReadinessCoverage(coverage) {
+      let allowedFields = [
+        'theoremsMastered',
+        'theoremsTotal',
+        'toolsMastered',
+        'toolsTotal',
+        'examPracticed',
+        'examMastered',
+        'examTotal',
+        'totalWeak',
+        'simCount'
+      ];
+      return coverage is map &&
+             hasOnlyAllowedFields(coverage, allowedFields) &&
+             hasRequiredFields(coverage, allowedFields) &&
+             isNonNegativeNumber(coverage.theoremsMastered) &&
+             isNonNegativeNumber(coverage.theoremsTotal) &&
+             isNonNegativeNumber(coverage.toolsMastered) &&
+             isNonNegativeNumber(coverage.toolsTotal) &&
+             isNonNegativeNumber(coverage.examPracticed) &&
+             isNonNegativeNumber(coverage.examMastered) &&
+             isNonNegativeNumber(coverage.examTotal) &&
+             isNonNegativeNumber(coverage.totalWeak) &&
+             isNonNegativeNumber(coverage.simCount);
+    }
+
+    function isValidReadinessExamSim(examSim) {
+      let allowedFields = ['count', 'avgOpenPct', 'avgMcqPct'];
+      return examSim is map &&
+             hasOnlyAllowedFields(examSim, allowedFields) &&
+             hasRequiredFields(examSim, allowedFields) &&
+             isNonNegativeNumber(examSim.count) &&
+             isNonNegativeNumber(examSim.avgOpenPct) &&
+             isNonNegativeNumber(examSim.avgMcqPct);
+    }
+
+    function isValidReadinessSnapshot(payload) {
+      let allowedFields = [
+        'schemaVersion',
+        'isSynced',
+        'clientUpdatedAt',
+        'updatedAt',
+        'coverage',
+        'topics',
+        'topWeakSkills',
+        'examSim'
+      ];
+      return hasOnlyAllowedFields(payload, allowedFields) &&
+             hasRequiredFields(payload, allowedFields) &&
+             payload.schemaVersion == 1 &&
+             payload.isSynced is bool &&
+             isNonNegativeNumber(payload.clientUpdatedAt) &&
+             payload.updatedAt == request.time &&
+             isValidReadinessCoverage(payload.coverage) &&
+             payload.topics is list &&
+             payload.topics.size() <= 10 &&
+             payload.topWeakSkills is list &&
+             payload.topWeakSkills.size() <= 8 &&
+             isValidReadinessExamSim(payload.examSim);
     }
 
     // ===============================================================
@@ -135,6 +225,16 @@ service cloud.firestore {
       allow list: if false;
       allow create: if isValidSyncCode(code) && isValidSyncProfile(request.resource.data);
       allow update: if isValidSyncCode(code) && isValidSyncProfile(request.resource.data);
+      allow delete: if false;
+    }
+
+    // Readiness telemetry snapshots (admin-only reads, schema-validated writes)
+    match /readiness_snapshots/{snapshotId} {
+      allow get, list: if request.auth != null &&
+                          request.auth.token.email == 'talmehahasaa@gmail.com' &&
+                          request.auth.token.email_verified == true;
+      allow create: if isValidSnapshotId(snapshotId) && isValidReadinessSnapshot(request.resource.data);
+      allow update: if isValidSnapshotId(snapshotId) && isValidReadinessSnapshot(request.resource.data);
       allow delete: if false;
     }
   }

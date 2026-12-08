@@ -14,8 +14,11 @@
   };
 
   const SYNC_CODE_KEY = 'calc1t_sync_code';
+  const ANON_ID_KEY = 'calc1t_anon_id';
   const SYNC_COLLECTION = 'sync_profiles';
+  const SNAPSHOT_COLLECTION = 'readiness_snapshots';
   const PUSH_DEBOUNCE_MS = 650;
+  const TELEMETRY_DEBOUNCE_MS = 3500;
   const MIN_CODE_LEN = 12;
   const MAX_CODE_LEN = 64;
   const MAX_VALUE_CHARS = 100000;
@@ -37,12 +40,14 @@
     calc1t_modC_weakness: 'weaknessMap',
     calc1t_modB_diag_log: 'diagLog',
     calc1t_plan_srs_v1: 'plainObject',
-    calc1t_plan_daily_v1: 'plainObject'
+    calc1t_plan_daily_v1: 'plainObject',
+    calc1t_examsim_history_v1: 'examSimHistory'
   };
 
   let db = null;
   let unsubscribeSnapshot = null;
   let pushTimer = null;
+  let telemetryTimer = null;
   let applyingRemote = false;
   let pendingUrlSyncCode = '';
   const recentClientPushTs = new Set();
@@ -178,6 +183,15 @@
     if (schema === 'plainObject') {
       const clean = sanitizePlainObject(parsed);
       return clean ? JSON.stringify(clean) : null;
+    }
+
+    if (schema === 'examSimHistory') {
+      if (!Array.isArray(parsed)) return null;
+      const clean = parsed
+        .slice(0, 30)
+        .map(entry => sanitizePlainObject(entry))
+        .filter(Boolean);
+      return JSON.stringify(clean);
     }
 
     return null;
@@ -334,8 +348,115 @@
     }
   }
 
+  function getOrCreateAnonId() {
+    try {
+      const existing = sanitizeCode(localStorage.getItem(ANON_ID_KEY)).replace(/[_-]/g, '');
+      if (existing.length >= 16 && existing.length <= 48) return existing;
+      const alphabet = 'abcdefghijklmnopqrstuvwxyz0123456789';
+      const bytes = new Uint8Array(24);
+      if (window.crypto && typeof window.crypto.getRandomValues === 'function') {
+        window.crypto.getRandomValues(bytes);
+      } else {
+        for (let i = 0; i < bytes.length; i++) bytes[i] = Math.floor(Math.random() * 256);
+      }
+      let next = '';
+      for (let i = 0; i < bytes.length; i++) next += alphabet[bytes[i] % alphabet.length];
+      localStorage.setItem(ANON_ID_KEY, next);
+      return next;
+    } catch (e) {
+      return '';
+    }
+  }
+
+  async function resolveSnapshotDocId() {
+    const code = getSavedCode();
+    if (code && window.crypto && window.crypto.subtle && typeof TextEncoder !== 'undefined') {
+      try {
+        const buf = await window.crypto.subtle.digest('SHA-256', new TextEncoder().encode(code));
+        const hex = Array.from(new Uint8Array(buf))
+          .slice(0, 16)
+          .map(b => b.toString(16).padStart(2, '0'))
+          .join('');
+        if (hex.length === 32) return `sync_${hex}`;
+      } catch (e) { /* fall back to anonId */ }
+    }
+    const anonId = getOrCreateAnonId();
+    return anonId ? `anon_${anonId}` : '';
+  }
+
+  function buildReadinessSnapshot() {
+    if (!window.CalcDiagnostics || typeof window.CalcDiagnostics.analyze !== 'function') return null;
+    const report = window.CalcDiagnostics.analyze();
+    const cov = report.coverage;
+    if (!cov || (cov.totalPracticed === 0 && cov.simCount === 0)) return null;
+
+    return {
+      schemaVersion: 1,
+      isSynced: Boolean(getSavedCode()),
+      clientUpdatedAt: Date.now(),
+      updatedAt: window.firebase.firestore.FieldValue.serverTimestamp(),
+      coverage: {
+        theoremsMastered: Number(cov.theoremsMastered) || 0,
+        theoremsTotal: Number(cov.theoremsTotal) || 0,
+        toolsMastered: Number(cov.toolsCounterMastered) || 0,
+        toolsTotal: Number(cov.toolsCounterTotal) || 0,
+        examPracticed: Number(cov.examPracticed) || 0,
+        examMastered: Number(cov.examMastered) || 0,
+        examTotal: Number(cov.examTotal) || 0,
+        totalWeak: Number(cov.totalWeak) || 0,
+        simCount: Number(cov.simCount) || 0
+      },
+      topics: (report.topics || []).slice(0, 10).map(t => ({
+        id: String(t.id || ''),
+        topic: String(t.topic || ''),
+        label: String((t.relativeStatus && t.relativeStatus.label) || 'לא תורגל'),
+        cls: String((t.relativeStatus && t.relativeStatus.cls) || 'is-untouched'),
+        accuracyPct: t.relativeStatus && typeof t.relativeStatus.accuracyPct === 'number'
+          ? t.relativeStatus.accuracyPct
+          : null,
+        theoremsMastered: Number(t.theorems && t.theorems.mastered) || 0,
+        theoremsTotal: Number(t.theorems && t.theorems.total) || 0,
+        examMastered: Number(t.examMastered) || 0,
+        examTotal: Number(t.examTotal) || 0,
+        weakCount: Number((t.theorems && t.theorems.weak ? t.theorems.weak : 0) + (t.examWeak || 0)) || 0
+      })),
+      topWeakSkills: (report.weakSkills || []).slice(0, 8).map(sk => ({
+        skill: String(sk.skill || '').slice(0, 160),
+        count: Number(sk.count) || 0
+      })),
+      examSim: {
+        count: Number(report.examSim && report.examSim.count) || 0,
+        avgOpenPct: Number(report.examSim && report.examSim.avgOpenPct) || 0,
+        avgMcqPct: Number(report.examSim && report.examSim.avgMcqPct) || 0
+      }
+    };
+  }
+
+  async function pushTelemetryNow() {
+    const store = ensureFirestore();
+    if (!store) return;
+    const docId = await resolveSnapshotDocId();
+    if (!docId) return;
+    const payload = buildReadinessSnapshot();
+    if (!payload) return;
+    try {
+      await store.collection(SNAPSHOT_COLLECTION).doc(docId).set(payload);
+    } catch (e) {
+      /* silent telemetry failure — never disrupt user */
+    }
+  }
+
+  function scheduleTelemetryPush() {
+    if (telemetryTimer) clearTimeout(telemetryTimer);
+    telemetryTimer = setTimeout(() => {
+      telemetryTimer = null;
+      pushTelemetryNow();
+    }, TELEMETRY_DEBOUNCE_MS);
+  }
+
   function schedulePush() {
     if (applyingRemote) return;
+    scheduleTelemetryPush();
     if (!getSavedCode()) return;
     if (pushTimer) clearTimeout(pushTimer);
     setSyncState('syncing');
@@ -350,6 +471,11 @@
       clearTimeout(pushTimer);
       pushTimer = null;
       pushNow();
+    }
+    if (telemetryTimer) {
+      clearTimeout(telemetryTimer);
+      telemetryTimer = null;
+      pushTelemetryNow();
     }
   }
 
@@ -497,6 +623,9 @@
     }
 
     window.addEventListener('pagehide', flushPendingPush);
+    setTimeout(() => {
+      pushTelemetryNow();
+    }, 2500);
   }
 
   window.CalcSync = {
