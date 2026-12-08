@@ -584,24 +584,60 @@
         }
       }
 
-      const practicedCombined = b.theorems.practiced + examPracticedTopic;
-      const masteredCombined = b.theorems.mastered + examMasteredTopic;
-      const practiceAcc = practicedCombined > 0 ? Math.round((masteredCombined / practicedCombined) * 100) : null;
+      const theoremAcc = b.theorems.practiced > 0
+        ? Math.round((b.theorems.mastered / b.theorems.practiced) * 100)
+        : null;
+      const examAcc = examPracticedTopic > 0
+        ? Math.round((examMasteredTopic / examPracticedTopic) * 100)
+        : null;
       const simAcc = simPossiblePoints > 0
         ? Math.round(((simPossiblePoints - simLostPoints) / simPossiblePoints) * 100)
         : null;
-      const combinedAcc = (practiceAcc !== null && simAcc !== null)
-        ? Math.round((practiceAcc * 0.65) + (simAcc * 0.35))
-        : (practiceAcc !== null ? practiceAcc : simAcc);
+
+      // Weighted readiness accuracy: exercises (0.50) + simulations (0.30) + theorems (0.20)
+      let weightSum = 0;
+      let weightedAccSum = 0;
+      if (examAcc !== null) {
+        weightedAccSum += examAcc * 0.50;
+        weightSum += 0.50;
+      }
+      if (simAcc !== null) {
+        weightedAccSum += simAcc * 0.30;
+        weightSum += 0.30;
+      }
+      if (theoremAcc !== null) {
+        weightedAccSum += theoremAcc * 0.20;
+        weightSum += 0.20;
+      }
+      const combinedAcc = weightSum > 0 ? Math.round(weightedAccSum / weightSum) : null;
+
+      const practicedCombined = b.theorems.practiced + examPracticedTopic;
+      const simAttempts = simLoss ? (Number(simLoss.attempts) || 0) : 0;
+      const documentedExercises = examPracticedTopic + simAttempts;
+      const minExercisesForGood = Math.min(4, Math.max(3, Math.ceil(examTotalTopic * 0.25)));
 
       let relativeStatus = { label: 'לא תורגל', cls: 'is-untouched', accuracyPct: null };
-      if (practicedCombined === 0 && simAcc === null) {
+      if (practicedCombined === 0 && simAttempts === 0) {
         relativeStatus = { label: 'לא תורגל', cls: 'is-untouched', accuracyPct: null };
-      } else if (practicedCombined < 3 && simAcc === null) {
-        relativeStatus = { label: 'התחלתי', cls: 'is-untouched', accuracyPct: combinedAcc };
-      } else if (combinedAcc >= 75 && (b.theorems.weak + examWeakTopic) <= 1) {
+      } else if (documentedExercises === 0) {
+        // Theorems alone never grant "שליטה טובה"
+        relativeStatus = {
+          label: (combinedAcc !== null && combinedAcc < 45 && b.theorems.practiced >= 2) ? 'דורש חיזוק' : 'התחלתי',
+          cls: (combinedAcc !== null && combinedAcc < 45 && b.theorems.practiced >= 2) ? 'is-high' : 'is-untouched',
+          accuracyPct: combinedAcc
+        };
+      } else if (combinedAcc < 45 && (documentedExercises >= 2 || practicedCombined >= 3)) {
+        relativeStatus = { label: 'דורש חיזוק', cls: 'is-high', accuracyPct: combinedAcc };
+      } else if (
+        documentedExercises >= minExercisesForGood &&
+        combinedAcc >= 75 &&
+        examWeakTopic <= 1 &&
+        (examAcc === null || examAcc >= 70)
+      ) {
         relativeStatus = { label: 'שליטה טובה', cls: 'is-low', accuracyPct: combinedAcc };
-      } else if (combinedAcc >= 45) {
+      } else if (documentedExercises < minExercisesForGood && combinedAcc >= 45 && examWeakTopic <= 1) {
+        relativeStatus = { label: 'בתהליך', cls: 'is-medium', accuracyPct: combinedAcc };
+      } else if (combinedAcc >= 45 && examWeakTopic <= 2) {
         relativeStatus = { label: 'בתהליך', cls: 'is-medium', accuracyPct: combinedAcc };
       } else {
         relativeStatus = { label: 'דורש חיזוק', cls: 'is-high', accuracyPct: combinedAcc };
