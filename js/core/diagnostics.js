@@ -626,7 +626,9 @@
           cls: (combinedAcc !== null && combinedAcc < 45 && b.theorems.practiced >= 2) ? 'is-high' : 'is-untouched',
           accuracyPct: combinedAcc
         };
-      } else if (combinedAcc < 45 && (documentedExercises >= 2 || practicedCombined >= 3)) {
+      } else if (documentedExercises < 2) {
+        relativeStatus = { label: 'התחלתי', cls: 'is-untouched', accuracyPct: combinedAcc };
+      } else if (combinedAcc < 45) {
         relativeStatus = { label: 'דורש חיזוק', cls: 'is-high', accuracyPct: combinedAcc };
       } else if (
         documentedExercises >= minExercisesForGood &&
