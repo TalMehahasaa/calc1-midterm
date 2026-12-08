@@ -1060,7 +1060,7 @@
       items: [
         {
           label: 'שקילות התכנסות במובן הרחב',
-          text: String.raw`$\lim_{n\to\infty} a_n = L$ (עבור $L \in \mathbb{R} \cup \{\pm\infty\}$) $\iff \limsup a_n = \liminf a_n = L$.`,
+          text: String.raw`עבור $L \in \mathbb{R} \cup \{\pm\infty\}$: $\lim_{n\to\infty} a_n = L \iff \limsup a_n = \liminf a_n = L$.`,
           keywords: ['שקילות', 'limsup=liminf', 'שווים']
         },
         {
