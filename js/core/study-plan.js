@@ -18,9 +18,9 @@
   const SRS_INTERVALS = [1, 2, 4, 7, 10];
 
   const SRS_BUCKETS = [
-    { key: 'theorems', mode: 'mode1', label: 'משפטים והגדרות', newQuota: 8, busyQuota: 5, busyThreshold: 8 },
-    { key: 'tools', mode: 'mode2', label: 'ארגז הכלים לפי מטרה', newQuota: 3, busyQuota: 2, busyThreshold: 4 },
-    { key: 'counterexamples', mode: 'mode3', label: 'דוגמאות נגד קטלניות', newQuota: 2, busyQuota: 1, busyThreshold: 3 }
+    { key: 'theorems', mode: 'mode1', label: 'משפטים והגדרות', newQuota: 8, busyQuota: 5, busyThreshold: 8, maxDaily: 12 },
+    { key: 'tools', mode: 'mode2', label: 'ארגז הכלים לפי מטרה', newQuota: 3, busyQuota: 2, busyThreshold: 4, maxDaily: 5 },
+    { key: 'counterexamples', mode: 'mode3', label: 'דוגמאות נגד קטלניות', newQuota: 2, busyQuota: 1, busyThreshold: 3, maxDaily: 3 }
   ];
 
   const SET_PRESETS = {
@@ -422,9 +422,15 @@
         return a.idx - b2.idx;
       });
 
-      const quota = due.length >= b.busyThreshold ? b.busyQuota : b.newQuota;
+      const maxDaily = b.maxDaily || b.newQuota;
+      const cappedDue = due.slice(0, maxDaily);
+      const remainingSlots = Math.max(0, maxDaily - cappedDue.length);
+      const quota = Math.min(
+        remainingSlots,
+        due.length >= b.busyThreshold ? b.busyQuota : b.newQuota
+      );
       batch[b.key] = [
-        ...due.map(x => x.id),
+        ...cappedDue.map(x => x.id),
         ...fresh.slice(0, quota).map(x => x.id)
       ];
     });
@@ -520,6 +526,28 @@
     }
   }
 
+  function trimOversizedSrsBatch(daily) {
+    if (!daily || !daily.srsBatch) return false;
+    const rememberedSet = new Set(daily.srsRememberedIds || []);
+    let trimmed = false;
+
+    SRS_BUCKETS.forEach(b => {
+      const ids = daily.srsBatch[b.key];
+      if (!Array.isArray(ids) || ids.length <= b.maxDaily) return;
+
+      const doneIds = ids.filter(id => rememberedSet.has(id));
+      const todoIds = ids.filter(id => !rememberedSet.has(id));
+      const keepTotal = Math.max(b.maxDaily, doneIds.length);
+      const keepTodo = Math.max(0, keepTotal - doneIds.length);
+      const keptSet = new Set([...doneIds, ...todoIds.slice(0, keepTodo)]);
+
+      daily.srsBatch[b.key] = ids.filter(id => keptSet.has(id));
+      trimmed = true;
+    });
+
+    return trimmed;
+  }
+
   function ensureDailyState() {
     const today = getTodayKey();
     const saved = StorageAdapter.getJSON(PLAN_KEYS.DAILY, null);
@@ -531,6 +559,9 @@
       }
       if (!saved.creditReconciled) {
         reconcileLegacyDailyCredits(saved, today);
+        changed = true;
+      }
+      if (trimOversizedSrsBatch(saved)) {
         changed = true;
       }
       if (changed) StorageAdapter.setJSON(PLAN_KEYS.DAILY, saved);
