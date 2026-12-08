@@ -415,37 +415,66 @@
     }];
   }
 
-  function getPreMasteredSet(card, st) {
-    if (!card || !st || st.extra.forceFullRecall || st.masteryMap[card.id] !== 'review' || st.mode === 'mode3') {
-      return new Set();
-    }
+  function ensureCardSnapshot(card, st) {
+    if (!card || !st || st.mode === 'mode3') return;
+    if (st.extra.snapshotCardId === card.id) return;
     const total = st.mode === 'mode1'
       ? getCheckableUnits(card).length
       : (card.tools || []).length;
-    if (total <= 1) return new Set();
-    const valid = (st.subMasteryMap[card.id] || []).filter(i => i >= 0 && i < total);
-    if (valid.length > 0 && valid.length < total) {
-      return new Set(valid);
+    st.extra.snapshotCardId = card.id;
+    if (total <= 1) {
+      st.extra.prevSubMastery = new Set();
+      st.extra.hadPartialPrev = false;
+      return;
     }
-    return new Set();
+    const valid = (st.subMasteryMap[card.id] || []).filter(i => i >= 0 && i < total);
+    st.extra.prevSubMastery = new Set(valid);
+    st.extra.hadPartialPrev = valid.length > 0 && valid.length < total;
   }
 
-  function getEffectiveUnlockedSet(card, st) {
+  function getSessionUnlockedSet(card, st) {
     if (st.mode === 'mode3') {
       return st.extra.unlockedCounterexample ? new Set([0]) : new Set();
     }
-    const pre = getPreMasteredSet(card, st);
-    const sessionSet = st.mode === 'mode1' ? st.extra.unlockedUnits : st.extra.recalledTools;
-    const combined = new Set(pre);
-    sessionSet.forEach(id => combined.add(id));
-    return combined;
+    return st.mode === 'mode1' ? st.extra.unlockedUnits : st.extra.recalledTools;
+  }
+
+  function getSubHistoryMeta(idx, checked, prevSet, hadPartialPrev) {
+    if (!hadPartialPrev) return { rowClass: '', badgeHTML: '' };
+    if (!prevSet.has(idx) && !checked) {
+      return {
+        rowClass: 'is-prev-missing',
+        badgeHTML: '<span class="sub-history-tag is-prev-missing">חסר בעבר</span>'
+      };
+    }
+    if (!prevSet.has(idx) && checked) {
+      return {
+        rowClass: 'is-gap-closed',
+        badgeHTML: '<span class="sub-history-tag is-gap-closed">נסגר הפער ✓</span>'
+      };
+    }
+    if (prevSet.has(idx) && !checked) {
+      return {
+        rowClass: 'is-prev-known',
+        badgeHTML: '<span class="sub-history-tag is-prev-known">ידעת בעבר</span>'
+      };
+    }
+    return { rowClass: '', badgeHTML: '' };
   }
 
   function getNextUnhintedLockedSlotId(card, st) {
-    const effective = getEffectiveUnlockedSet(card, st);
+    ensureCardSnapshot(card, st);
+    const sessionSet = getSessionUnlockedSet(card, st);
     const slots = getRecallSlotsForCard(card, st.mode);
+    if (st.extra.hadPartialPrev) {
+      for (const s of slots) {
+        if (!sessionSet.has(s.id) && !st.extra.hintedSlotIds.has(s.id) && !st.extra.prevSubMastery.has(s.id)) {
+          return s.id;
+        }
+      }
+    }
     for (const s of slots) {
-      if (!effective.has(s.id) && !st.extra.hintedSlotIds.has(s.id)) {
+      if (!sessionSet.has(s.id) && !st.extra.hintedSlotIds.has(s.id)) {
         return s.id;
       }
     }
@@ -475,11 +504,11 @@
       const disabled = st.extra.hintLevel > 0;
       return { disabled, label: disabled ? 'רמז הוצג' : 'רמז' };
     }
-    const effective = getEffectiveUnlockedSet(card, st);
+    const sessionSet = getSessionUnlockedSet(card, st);
     if (st.mode === 'mode2') {
       const tools = card.tools || [];
-      const remaining = tools.filter((_, idx) => !effective.has(idx) && !st.extra.hintedSlotIds.has(idx)).length;
-      const shown = Array.from(st.extra.hintedSlotIds).filter(idx => !effective.has(idx)).length;
+      const remaining = tools.filter((_, idx) => !sessionSet.has(idx) && !st.extra.hintedSlotIds.has(idx)).length;
+      const shown = Array.from(st.extra.hintedSlotIds).filter(idx => !sessionSet.has(idx)).length;
       const disabled = remaining === 0;
       const label = disabled
         ? (shown > 0 ? 'כל הרמזים הוצגו' : 'רמז')
@@ -489,7 +518,7 @@
     // mode1
     const units = getCheckableUnits(card);
     const remaining = units.length > 1
-      ? units.filter(u => !effective.has(u.unitIdx) && !st.extra.hintedSlotIds.has(u.unitIdx)).length
+      ? units.filter(u => !sessionSet.has(u.unitIdx) && !st.extra.hintedSlotIds.has(u.unitIdx)).length
       : 0;
     const hasTrigger = Boolean(card.trigger);
     const triggerShown = st.extra.hintLevel > 0 && hasTrigger;
@@ -506,17 +535,18 @@
   function renderRecallPanel(card, st) {
     if (st.extra.revealed || !window.CalcRecallMatcher) return '';
 
-    const slots = getRecallSlotsForCard(card, st.mode);
-    const preMastered = getPreMasteredSet(card, st);
-    const isFocusedReview = preMastered.size > 0;
-    const effectiveUnlocked = getEffectiveUnlockedSet(card, st);
+    ensureCardSnapshot(card, st);
+    const prevSet = st.extra.prevSubMastery;
+    const hadPartialPrev = st.extra.hadPartialPrev;
+    const sessionSet = getSessionUnlockedSet(card, st);
 
     let heading = '';
     let placeholder = '';
     let progressText = '';
     let unlockedHTML = '';
     let progressBarHTML = '';
-    let focusedBannerHTML = '';
+    let peekDrawerHTML = '';
+    let hasUnrecalledPrev = false;
 
     const activeTabObj = MATH_PAD_TABS.find(t => t.id === activeMathTab) || MATH_PAD_TABS[0];
 
@@ -544,24 +574,29 @@
     if (st.mode === 'mode1') {
       const units = getCheckableUnits(card);
       const total = units.length;
-      const sessionSet = st.extra.unlockedUnits;
-      const remaining = Math.max(0, total - effectiveUnlocked.size);
+      const missingCount = hadPartialPrev ? Math.max(0, total - prevSet.size) : 0;
 
-      heading = isFocusedReview
-        ? `חיזוק ממוקד · ${remaining === 1 ? 'נשאר סעיף 1' : `נשארו ${remaining} סעיפים`}`
+      heading = hadPartialPrev
+        ? `שליפה מלאה · פעם קודמת ${prevSet.size}/${total} (${missingCount === 1 ? 'סעיף 1 להשלמה' : `${missingCount} סעיפים להשלמה`})`
         : 'שליפה אקטיבית';
       placeholder = total > 1
         ? 'הקלד שם תנאי, תכונה או מילת מפתח (אפשר כמה בפסיקים)...'
         : 'הקלד רעיון מרכזי או נוסחה...';
-      progressText = `${effectiveUnlocked.size} / ${total}`;
+      progressText = `${sessionSet.size} / ${total}`;
 
       if (total > 1) {
         const segsHTML = units.map((u, idx) => {
-          if (preMastered.has(u.unitIdx)) {
-            return `<span class="recall-seg is-premastered" title="סעיף ${idx + 1} — כבר שולט"></span>`;
+          const isUnlocked = sessionSet.has(u.unitIdx);
+          const wasPrevKnown = prevSet.has(u.unitIdx);
+          if (isUnlocked) {
+            const gapClosed = hadPartialPrev && !wasPrevKnown;
+            return `<span class="recall-seg is-unlocked ${gapClosed ? 'is-gap-closed' : ''}" title="סעיף ${idx + 1} — ${gapClosed ? 'נשלף הפעם (נסגר הפער!) ✓' : 'נשלף ✓'}"></span>`;
           }
-          if (sessionSet.has(u.unitIdx)) {
-            return `<span class="recall-seg is-unlocked" title="סעיף ${idx + 1} — נשלף ✓"></span>`;
+          if (hadPartialPrev && !wasPrevKnown) {
+            return `<span class="recall-seg is-prev-missing" title="סעיף ${idx + 1} — חסר בפעם הקודמת"></span>`;
+          }
+          if (hadPartialPrev && wasPrevKnown) {
+            return `<span class="recall-seg is-locked is-prev-known" title="סעיף ${idx + 1} — ידעת בעבר, טרם נשלף הפעם"></span>`;
           }
           return `<span class="recall-seg is-locked" title="סעיף ${idx + 1} — טרם נשלף"></span>`;
         }).join('');
@@ -569,40 +604,67 @@
         progressBarHTML = `<div class="recall-segments" aria-label="התקדמות סעיפים">${segsHTML}</div>`;
       }
 
-      if (effectiveUnlocked.size > 0) {
+      if (sessionSet.size > 0) {
         unlockedHTML = `
           <div class="recall-unlocked-list">
-            ${units.filter(u => effectiveUnlocked.has(u.unitIdx)).map(u => {
-              const isPre = preMastered.has(u.unitIdx) && !sessionSet.has(u.unitIdx);
+            ${units.filter(u => sessionSet.has(u.unitIdx)).map(u => {
+              const gapClosed = hadPartialPrev && !prevSet.has(u.unitIdx);
               return `
-                <div class="stmt-row selectable checked recall-unlocked-item ${isPre ? 'is-premastered-item' : ''}">
+                <div class="stmt-row selectable checked recall-unlocked-item ${gapClosed ? 'is-gap-closed' : ''}">
                   <span class="stmt-check" aria-hidden="true">${window.CalcIcons.svg('check', { size: 13 })}</span>
-                  <div class="stmt-row-body">${renderUnitInner(u.data)}</div>
+                  <div class="stmt-row-body">
+                    ${gapClosed ? '<div class="sub-history-slot"><span class="sub-history-tag is-gap-closed">נסגר הפער ✓</span></div>' : ''}
+                    ${renderUnitInner(u.data)}
+                  </div>
                 </div>
               `;
             }).join('')}
           </div>
         `;
       }
+
+      const unrecalledPrev = hadPartialPrev
+        ? units.filter(u => prevSet.has(u.unitIdx) && !sessionSet.has(u.unitIdx))
+        : [];
+      hasUnrecalledPrev = unrecalledPrev.length > 0;
+      if (st.extra.peekPrevMastered && hasUnrecalledPrev) {
+        peekDrawerHTML = `
+          <div class="recall-peek-drawer">
+            <div class="recall-peek-head">הצצה — סעיפים ששלטת בפעם הקודמת (לא נספרים כשליפה הפעם)</div>
+            <div class="recall-unlocked-list">
+              ${unrecalledPrev.map(u => `
+                <div class="stmt-row recall-peek-item">
+                  <div class="stmt-row-body">${renderUnitInner(u.data)}</div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        `;
+      }
     } else if (st.mode === 'mode2') {
       const tools = card.tools || [];
       const total = tools.length;
-      const sessionSet = st.extra.recalledTools;
-      const remaining = Math.max(0, total - effectiveUnlocked.size);
+      const missingCount = hadPartialPrev ? Math.max(0, total - prevSet.size) : 0;
 
-      heading = isFocusedReview
-        ? `חיזוק ממוקד · ${remaining === 1 ? 'נשאר כלי 1' : `נשארו ${remaining} כלים`}`
+      heading = hadPartialPrev
+        ? `שליפה מלאה · פעם קודמת ${prevSet.size}/${total} (${missingCount === 1 ? 'כלי 1 להשלמה' : `${missingCount} כלים להשלמה`})`
         : 'שלוף כלים מהזיכרון';
       placeholder = 'הקלד שם כלי / משפט (למשל: קושי, סנדוויץ׳, מונוטונית)...';
-      progressText = `${effectiveUnlocked.size} / ${total}`;
+      progressText = `${sessionSet.size} / ${total}`;
 
       if (total > 1) {
         const segsHTML = tools.map((_, idx) => {
-          if (preMastered.has(idx)) {
-            return `<span class="recall-seg is-premastered" title="כלי ${idx + 1} — כבר שולט"></span>`;
+          const isUnlocked = sessionSet.has(idx);
+          const wasPrevKnown = prevSet.has(idx);
+          if (isUnlocked) {
+            const gapClosed = hadPartialPrev && !wasPrevKnown;
+            return `<span class="recall-seg is-unlocked ${gapClosed ? 'is-gap-closed' : ''}" title="כלי ${idx + 1} — ${gapClosed ? 'נשלף הפעם (נסגר הפער!) ✓' : 'נשלף ✓'}"></span>`;
           }
-          if (sessionSet.has(idx)) {
-            return `<span class="recall-seg is-unlocked" title="כלי ${idx + 1} — נשלף ✓"></span>`;
+          if (hadPartialPrev && !wasPrevKnown) {
+            return `<span class="recall-seg is-prev-missing" title="כלי ${idx + 1} — חסר בפעם הקודמת"></span>`;
+          }
+          if (hadPartialPrev && wasPrevKnown) {
+            return `<span class="recall-seg is-locked is-prev-known" title="כלי ${idx + 1} — ידעת בעבר, טרם נשלף הפעם"></span>`;
           }
           return `<span class="recall-seg is-locked" title="כלי ${idx + 1} — טרם נשלף"></span>`;
         }).join('');
@@ -610,23 +672,49 @@
         progressBarHTML = `<div class="recall-segments" aria-label="התקדמות כלים">${segsHTML}</div>`;
       }
 
-      if (effectiveUnlocked.size > 0) {
+      if (sessionSet.size > 0) {
         unlockedHTML = `
           <div class="recall-unlocked-list">
             ${tools.map((tool, idx) => {
-              if (!effectiveUnlocked.has(idx)) return '';
-              const isPre = preMastered.has(idx) && !sessionSet.has(idx);
+              if (!sessionSet.has(idx)) return '';
+              const gapClosed = hadPartialPrev && !prevSet.has(idx);
               return `
-                <div class="tool-row checked recall-unlocked-item ${isPre ? 'is-premastered-item' : ''}" aria-label="כלי שנשלף">
+                <div class="tool-row checked recall-unlocked-item ${gapClosed ? 'is-gap-closed' : ''}" aria-label="כלי שנשלף">
                   <span class="tool-checkbox" aria-hidden="true">${window.CalcIcons.svg('check', { size: 13 })}</span>
                   <div class="tool-content">
-                    <div class="tool-name">${tool.name}</div>
+                    <div class="tool-head-row">
+                      <div class="tool-name">${tool.name}</div>
+                      ${gapClosed ? '<span class="sub-history-tag is-gap-closed">נסגר הפער ✓</span>' : ''}
+                    </div>
                     <div class="tool-formula">${tool.formula}</div>
                     <div class="tool-when">${tool.when}</div>
                   </div>
                 </div>
               `;
             }).join('')}
+          </div>
+        `;
+      }
+
+      const unrecalledPrev = hadPartialPrev
+        ? tools.map((tool, idx) => ({ tool, idx })).filter(item => prevSet.has(item.idx) && !sessionSet.has(item.idx))
+        : [];
+      hasUnrecalledPrev = unrecalledPrev.length > 0;
+      if (st.extra.peekPrevMastered && hasUnrecalledPrev) {
+        peekDrawerHTML = `
+          <div class="recall-peek-drawer">
+            <div class="recall-peek-head">הצצה — כלים ששלטת בפעם הקודמת (לא נספרים כשליפה הפעם)</div>
+            <div class="recall-unlocked-list">
+              ${unrecalledPrev.map(({ tool }) => `
+                <div class="tool-row recall-peek-item" aria-label="כלי מהצצה">
+                  <div class="tool-content">
+                    <div class="tool-name">${tool.name}</div>
+                    <div class="tool-formula">${tool.formula}</div>
+                    <div class="tool-when">${tool.when}</div>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
           </div>
         `;
       }
@@ -659,10 +747,10 @@
       return '';
     })();
 
-    const headActionsHTML = isFocusedReview
+    const headActionsHTML = hasUnrecalledPrev
       ? `
         <div class="recall-box-head-actions">
-          <button type="button" class="recall-full-reset-btn" id="recallFullResetBtn">תרגל הכל מחדש</button>
+          <button type="button" class="recall-peek-btn" id="recallPeekPrevBtn">${st.extra.peekPrevMastered ? 'הסתר הצצה' : 'הצץ במה ששלטת'}</button>
           <span class="recall-box-progress">${progressText}</span>
         </div>
       `
@@ -707,6 +795,7 @@
         ${mathBarHTML}
         ${feedbackHTML}
         ${unlockedHTML}
+        ${peekDrawerHTML}
       </div>
     `;
   }
@@ -715,12 +804,13 @@
     const trimmed = stripBidi(rawInput || '').trim();
     if (!trimmed || !window.CalcRecallMatcher) return;
 
+    ensureCardSnapshot(card, st);
     const slots = getRecallSlotsForCard(card, st.mode);
-    const preMastered = getPreMasteredSet(card, st);
-    const isFocusedReview = preMastered.size > 0;
-    const alreadySet = getEffectiveUnlockedSet(card, st);
+    const prevSet = st.extra.prevSubMastery;
+    const hadPartialPrev = st.extra.hadPartialPrev;
+    const sessionSet = getSessionUnlockedSet(card, st);
 
-    const result = window.CalcRecallMatcher.matchRecallInput(trimmed, slots, alreadySet);
+    const result = window.CalcRecallMatcher.matchRecallInput(trimmed, slots, sessionSet);
 
     if (result.unmatchedSegments && result.unmatchedSegments.length > 0) {
       result.unmatchedSegments.forEach(seg => {
@@ -733,27 +823,34 @@
         st.extra.userRecallLog.push({ text: trimmed, matched: true });
       }
 
+      const closedGaps = result.matchedIds.filter(id => hadPartialPrev && !prevSet.has(id)).length;
+
       if (st.mode === 'mode1') {
-        const subSet = new Set(st.subMasteryMap[card.id] || []);
         result.matchedIds.forEach(id => {
           st.extra.unlockedUnits.add(id);
-          subSet.add(id);
         });
-        st.subMasteryMap[card.id] = Array.from(subSet).sort((a, b) => a - b);
-        StorageAdapter.setJSON(STORAGE_KEYS.modA.SUBMASTERY, st.subMasteryMap);
 
         const total = slots.length;
-        const effectiveCount = getEffectiveUnlockedSet(card, st).size;
-        if (effectiveCount >= total) {
+        const sessionCount = st.extra.unlockedUnits.size;
+        if (sessionCount >= total) {
+          st.subMasteryMap[card.id] = slots.map(s => s.id).sort((a, b) => a - b);
+          StorageAdapter.setJSON(STORAGE_KEYS.modA.SUBMASTERY, st.subMasteryMap);
           st.extra.revealed = true;
           st.extra.lastFeedback = null;
-          showToast(isFocusedReview ? 'מעולה! השלמת את כל הסעיפים לחיזוק ✓' : 'מעולה! שלפת את כל הסעיפים לבד ✓');
+          showToast(hadPartialPrev ? 'מעולה! שלפת הכל וסגרת את כל הפערים ✓' : 'מעולה! שלפת את כל הסעיפים לבד ✓');
         } else {
           const count = result.matchedIds.length;
           if (result.unmatchedSegments && result.unmatchedSegments.length > 0) {
             st.extra.lastFeedback = {
               type: 'partial',
               text: `${count === 1 ? 'נפתח סעיף חדש' : `נפתחו ${count} סעיפים חדשים`} ✓ · לא זוהה אוטומטית: «${result.unmatchedSegments.join(', ')}»`
+            };
+          } else if (closedGaps > 0) {
+            st.extra.lastFeedback = {
+              type: 'matched',
+              text: count === 1
+                ? 'בול! סגרת סעיף שחסר בפעם הקודמת ✓'
+                : `בול! נפתחו ${count} סעיפים (כולל סגירת פער!) ✓`
             };
           } else {
             st.extra.lastFeedback = {
@@ -763,26 +860,31 @@
           }
         }
       } else if (st.mode === 'mode2') {
-        const subSet = new Set(st.subMasteryMap[card.id] || []);
         result.matchedIds.forEach(id => {
           st.extra.recalledTools.add(id);
-          subSet.add(id);
         });
-        st.subMasteryMap[card.id] = Array.from(subSet).sort((a, b) => a - b);
-        StorageAdapter.setJSON(STORAGE_KEYS.modA.SUBMASTERY, st.subMasteryMap);
 
         const total = slots.length;
-        const effectiveCount = getEffectiveUnlockedSet(card, st).size;
-        if (effectiveCount >= total) {
+        const sessionCount = st.extra.recalledTools.size;
+        if (sessionCount >= total) {
+          st.subMasteryMap[card.id] = slots.map(s => s.id).sort((a, b) => a - b);
+          StorageAdapter.setJSON(STORAGE_KEYS.modA.SUBMASTERY, st.subMasteryMap);
           st.extra.revealed = true;
           st.extra.lastFeedback = null;
-          showToast(isFocusedReview ? 'אלוף! השלמת את כל הכלים לחיזוק ✓' : 'אלוף! שלפת את כל הכלים לבד ✓');
+          showToast(hadPartialPrev ? 'אלוף! שלפת הכל וסגרת את כל הפערים ✓' : 'אלוף! שלפת את כל הכלים לבד ✓');
         } else {
           const count = result.matchedIds.length;
           if (result.unmatchedSegments && result.unmatchedSegments.length > 0) {
             st.extra.lastFeedback = {
               type: 'partial',
               text: `${count === 1 ? 'נפתח כלי חדש' : `נפתחו ${count} כלים חדשים`} ✓ · לא זוהה אוטומטית: «${result.unmatchedSegments.join(', ')}»`
+            };
+          } else if (closedGaps > 0) {
+            st.extra.lastFeedback = {
+              type: 'matched',
+              text: count === 1
+                ? 'בול! סגרת כלי שחסר בפעם הקודמת ✓'
+                : `בול! נפתחו ${count} כלים (כולל סגירת פער!) ✓`
             };
           } else {
             st.extra.lastFeedback = {
@@ -798,12 +900,9 @@
         showToast('בול! זיהית את הדוגמה הנגדית לבד ✓');
       }
     } else if (result.alreadyMatchedIds.length > 0) {
-      const allPreMastered = isFocusedReview && result.alreadyMatchedIds.every(id => preMastered.has(id));
       st.extra.lastFeedback = {
         type: 'already',
-        text: allPreMastered
-          ? 'את זה כבר סימנת כשולט! נסה לשלוף רק את הסעיפים שנותרו לחיזוק.'
-          : 'כבר פתחת את זה! נסה לשלוף עוד פריט או לחץ "הצג תשובה".'
+        text: 'כבר פתחת את זה הפעם! נסה לשלוף עוד פריט או לחץ "הצג תשובה".'
       };
     } else {
       if (!result.unmatchedSegments || result.unmatchedSegments.length === 0) {
@@ -885,7 +984,10 @@
         revealed: false,
         hintLevel: 0,
         hintedSlotIds: new Set(),
-        forceFullRecall: false,
+        snapshotCardId: null,
+        prevSubMastery: new Set(),
+        hadPartialPrev: false,
+        peekPrevMastered: false,
         recalledTools: new Set(),
         unlockedUnits: new Set(),
         unlockedCounterexample: false,
@@ -899,7 +1001,10 @@
       st.extra.revealed = false;
       st.extra.hintLevel = 0;
       st.extra.hintedSlotIds = new Set();
-      st.extra.forceFullRecall = false;
+      st.extra.snapshotCardId = null;
+      st.extra.prevSubMastery = new Set();
+      st.extra.hadPartialPrev = false;
+      st.extra.peekPrevMastered = false;
       st.extra.recalledTools = new Set();
       st.extra.unlockedUnits = new Set();
       st.extra.unlockedCounterexample = false;
@@ -923,7 +1028,7 @@
     getRatingButtonClasses(card, st) {
       if (st.mode === 'mode2' && st.extra.revealed) {
         const total = card.tools.length;
-        const count = getEffectiveUnlockedSet(card, st).size;
+        const count = getSessionUnlockedSet(card, st).size;
         return {
           masteredExtra: count === total ? 'recommended' : '',
           reviewExtra: count > 0 && count < total ? 'recommended' : ''
@@ -932,8 +1037,7 @@
       if (st.mode === 'mode1' && st.extra.revealed) {
         const total = getCheckableUnits(card).length;
         if (total > 1) {
-          const validSet = new Set((st.subMasteryMap[card.id] || []).filter(i => i >= 0 && i < total));
-          const count = validSet.size;
+          const count = getSessionUnlockedSet(card, st).size;
           return {
             masteredExtra: count === total ? 'recommended' : '',
             reviewExtra: count > 0 && count < total ? 'recommended' : ''
@@ -947,16 +1051,20 @@
     },
 
     onAfterRate(card, status, st) {
-      if (status === 'mastered' && st.mode === 'mode1') {
+      if (st.mode === 'mode1') {
         const units = getCheckableUnits(card);
         if (units.length > 1) {
-          st.subMasteryMap[card.id] = units.map(u => u.unitIdx);
+          st.subMasteryMap[card.id] = status === 'mastered'
+            ? units.map(u => u.unitIdx)
+            : Array.from(st.extra.unlockedUnits).sort((a, b) => a - b);
           StorageAdapter.setJSON(STORAGE_KEYS.modA.SUBMASTERY, st.subMasteryMap);
         }
-      } else if (status === 'mastered' && st.mode === 'mode2') {
+      } else if (st.mode === 'mode2') {
         const tools = card.tools || [];
         if (tools.length > 1) {
-          st.subMasteryMap[card.id] = tools.map((_, i) => i);
+          st.subMasteryMap[card.id] = status === 'mastered'
+            ? tools.map((_, i) => i)
+            : Array.from(st.extra.recalledTools).sort((a, b) => a - b);
           StorageAdapter.setJSON(STORAGE_KEYS.modA.SUBMASTERY, st.subMasteryMap);
         }
       }
@@ -1024,11 +1132,11 @@
       const hintBtnLabel = hintInfo.label;
 
       if (!st.extra.revealed && (st.extra.hintLevel > 0 || st.extra.hintedSlotIds.size > 0)) {
-        const effective = getEffectiveUnlockedSet(card, st);
+        const sessionSet = getSessionUnlockedSet(card, st);
         if (st.mode === 'mode1') {
           const units = getCheckableUnits(card);
           const targetedHints = Array.from(st.extra.hintedSlotIds)
-            .filter(id => !effective.has(id))
+            .filter(id => !sessionSet.has(id))
             .map(id => {
               const u = units.find(item => item.unitIdx === id);
               if (!u) return '';
@@ -1053,7 +1161,7 @@
           }
         } else if (st.mode === 'mode2') {
           const hintedTools = Array.from(st.extra.hintedSlotIds)
-            .filter(idx => !effective.has(idx))
+            .filter(idx => !sessionSet.has(idx))
             .map(idx => {
               const t = card.tools[idx];
               if (!t) return '';
@@ -1086,20 +1194,25 @@
       const mode1Units = st.mode === 'mode1' ? getCheckableUnits(card) : [];
       const mode1Multi = st.mode === 'mode1' && mode1Units.length > 1;
       const totalSubs = mode1Units.length;
-      const cardSubSet = new Set((st.subMasteryMap[card.id] || []).filter(i => i >= 0 && i < totalSubs));
 
       if (st.extra.revealed) {
+        ensureCardSnapshot(card, st);
+        const prevSet = st.extra.prevSubMastery;
+        const hadPartialPrev = st.extra.hadPartialPrev;
         const selfCheckNotesHTML = renderUserNotesStrip(st);
 
         if (st.mode === 'mode1') {
+          const sessionSubs = st.extra.unlockedUnits;
           let runningUnitIdx = 0;
           const itemsHTML = (card.items || []).map((item, itemIdx) => {
             if (item.dual) {
               const rIdx = runningUnitIdx++;
               const lIdx = runningUnitIdx++;
-              const rChecked = cardSubSet.has(rIdx);
-              const lChecked = cardSubSet.has(lIdx);
-              const defaultSide = (cardSubSet.has(rIdx) && !cardSubSet.has(lIdx)) ? 'left' : 'right';
+              const rChecked = sessionSubs.has(rIdx);
+              const lChecked = sessionSubs.has(lIdx);
+              const rMeta = getSubHistoryMeta(rIdx, rChecked, prevSet, hadPartialPrev);
+              const lMeta = getSubHistoryMeta(lIdx, lChecked, prevSet, hadPartialPrev);
+              const defaultSide = (hadPartialPrev && prevSet.has(rIdx) && !prevSet.has(lIdx)) ? 'left' : 'right';
               const activeSide = (st.extra.dualSides && st.extra.dualSides[itemIdx]) || defaultSide;
               const activeData = activeSide === 'left' ? item.left : item.right;
               const bothChecked = rChecked && lChecked;
@@ -1108,17 +1221,19 @@
               return `
                 <div class="stmt-row stmt-dual-card ${bothChecked ? 'checked' : ''} ${activeChecked ? 'active-checked' : ''}" data-dual-item="${itemIdx}">
                   <div class="dual-tabs" role="tablist" aria-label="בחירת גרסה">
-                    <div class="dual-tab ${activeSide === 'right' ? 'active' : ''} ${rChecked ? 'checked-tab' : ''}" data-dual-side="right" role="tab" aria-selected="${activeSide === 'right'}" tabindex="0">
+                    <div class="dual-tab ${activeSide === 'right' ? 'active' : ''} ${rChecked ? 'checked-tab' : ''} ${rMeta.rowClass}" data-dual-side="right" role="tab" aria-selected="${activeSide === 'right'}" tabindex="0">
                       <button type="button" class="dual-tab-check ${rChecked ? 'checked' : ''}" data-sub-idx="${rIdx}" role="checkbox" aria-checked="${rChecked}" title="סמן שליטה בגרסה זו">
                         <span class="stmt-check" aria-hidden="true">${rChecked ? window.CalcIcons.svg('check', { size: 12 }) : ''}</span>
                       </button>
                       <span class="dual-tab-label">${item.right.label}</span>
+                      <span class="sub-history-slot" data-history-for="${rIdx}">${rMeta.badgeHTML}</span>
                     </div>
-                    <div class="dual-tab ${activeSide === 'left' ? 'active' : ''} ${lChecked ? 'checked-tab' : ''}" data-dual-side="left" role="tab" aria-selected="${activeSide === 'left'}" tabindex="0">
+                    <div class="dual-tab ${activeSide === 'left' ? 'active' : ''} ${lChecked ? 'checked-tab' : ''} ${lMeta.rowClass}" data-dual-side="left" role="tab" aria-selected="${activeSide === 'left'}" tabindex="0">
                       <button type="button" class="dual-tab-check ${lChecked ? 'checked' : ''}" data-sub-idx="${lIdx}" role="checkbox" aria-checked="${lChecked}" title="סמן שליטה בגרסה זו">
                         <span class="stmt-check" aria-hidden="true">${lChecked ? window.CalcIcons.svg('check', { size: 12 }) : ''}</span>
                       </button>
                       <span class="dual-tab-label">${item.left.label}</span>
+                      <span class="sub-history-slot" data-history-for="${lIdx}">${lMeta.badgeHTML}</span>
                     </div>
                   </div>
                   <div class="stmt-row-body dual-active-body">${renderUnitInner(activeData)}</div>
@@ -1129,31 +1244,35 @@
             const idx = runningUnitIdx++;
             const innerBody = renderUnitInner(item);
             if (mode1Multi) {
-              const checked = cardSubSet.has(idx);
+              const checked = sessionSubs.has(idx);
+              const meta = getSubHistoryMeta(idx, checked, prevSet, hadPartialPrev);
               return `
-                <div class="stmt-row selectable ${checked ? 'checked' : ''}" data-sub-idx="${idx}" role="checkbox" aria-checked="${checked}" tabindex="0">
+                <div class="stmt-row selectable ${checked ? 'checked' : ''} ${meta.rowClass}" data-sub-idx="${idx}" role="checkbox" aria-checked="${checked}" tabindex="0">
                   <span class="stmt-check" aria-hidden="true">${checked ? window.CalcIcons.svg('check', { size: 13 }) : ''}</span>
-                  <div class="stmt-row-body">${innerBody}</div>
+                  <div class="stmt-row-body">
+                    <div class="sub-history-slot" data-history-for="${idx}">${meta.badgeHTML}</div>
+                    ${innerBody}
+                  </div>
                 </div>
               `;
             }
             return `<div class="stmt-row">${innerBody}</div>`;
           }).join('');
 
-          const masteredSubs = cardSubSet.size;
+          const masteredSubs = sessionSubs.size;
           const allSubsMastered = mode1Multi && masteredSubs === totalSubs;
 
           const subMasteryHeaderHTML = mode1Multi
             ? `
               <div class="submastery-bar">
                 <div class="recall-header-left">
-                  <div class="answer-section-label">סמן סעיפים שאתה שולט בהם (כל גרסה בנפרד):</div>
+                  <div class="answer-section-label">סמן כל סעיף שזכרת הפעם:</div>
                   <span class="recall-counter ${allSubsMastered ? 'all-recalled' : ''}" id="subMasteryCounter">
-                    ${masteredSubs} מתוך ${totalSubs} סעיפים
+                    שלפת ${masteredSubs} מתוך ${totalSubs} סעיפים
                   </span>
                 </div>
                 <button type="button" class="check-all-btn" id="checkAllSubBtn">
-                  ${allSubsMastered ? 'נקה סימון' : 'שולט בהכל'}
+                  ${allSubsMastered ? 'נקה סימון' : 'זכרתי הכל'}
                 </button>
               </div>
             `
@@ -1185,17 +1304,21 @@
           `;
         } else if (st.mode === 'mode2') {
           const totalTools = card.tools.length;
-          const effectiveTools = getEffectiveUnlockedSet(card, st);
-          const recalledCount = effectiveTools.size;
+          const sessionTools = st.extra.recalledTools;
+          const recalledCount = sessionTools.size;
           const allRecalled = recalledCount === totalTools;
 
           const toolsHTML = card.tools.map((tool, idx) => {
-            const checked = effectiveTools.has(idx);
+            const checked = sessionTools.has(idx);
+            const meta = getSubHistoryMeta(idx, checked, prevSet, hadPartialPrev);
             return `
-              <button type="button" class="tool-row ${checked ? 'checked' : ''}" data-tool-idx="${idx}" aria-pressed="${checked}">
+              <button type="button" class="tool-row ${checked ? 'checked' : ''} ${meta.rowClass}" data-tool-idx="${idx}" aria-pressed="${checked}">
                 <span class="tool-checkbox" aria-hidden="true">${checked ? window.CalcIcons.svg('check', { size: 13 }) : ''}</span>
                 <div class="tool-content">
-                  <div class="tool-name">${tool.name}</div>
+                  <div class="tool-head-row">
+                    <div class="tool-name">${tool.name}</div>
+                    <span class="sub-history-slot" data-history-for="${idx}">${meta.badgeHTML}</span>
+                  </div>
                   <div class="tool-formula">${tool.formula}</div>
                   <div class="tool-when">${tool.when}</div>
                 </div>
@@ -1283,7 +1406,11 @@
             <button type="button" class="hint-btn" id="hintBtn" ${hintBtnDisabled ? 'disabled' : ''}>${hintBtnLabel}</button>
           </div>
         `
-        : '';
+        : `
+          <div class="reveal-wrap">
+            <button type="button" class="hint-btn" id="hideAnswerBtn">הסתר תשובה</button>
+          </div>
+        `;
 
       return `
         <div class="card-prompt">
@@ -1303,6 +1430,14 @@
       if (revealBtn) {
         revealBtn.addEventListener('click', () => {
           st.extra.revealed = true;
+          window.DeckEngine.renderCard();
+        });
+      }
+
+      const hideAnswerBtn = stage.querySelector('#hideAnswerBtn');
+      if (hideAnswerBtn) {
+        hideAnswerBtn.addEventListener('click', () => {
+          st.extra.revealed = false;
           window.DeckEngine.renderCard();
         });
       }
@@ -1428,12 +1563,10 @@
         });
       }
 
-      const fullResetBtn = stage.querySelector('#recallFullResetBtn');
-      if (fullResetBtn) {
-        fullResetBtn.addEventListener('click', () => {
-          st.extra.forceFullRecall = true;
-          st.extra.hintedSlotIds = new Set();
-          st.extra.lastFeedback = null;
+      const peekPrevBtn = stage.querySelector('#recallPeekPrevBtn');
+      if (peekPrevBtn) {
+        peekPrevBtn.addEventListener('click', () => {
+          st.extra.peekPrevMastered = !st.extra.peekPrevMastered;
           window.DeckEngine.renderCard();
           const inp = document.getElementById('recallInput');
           if (inp) inp.focus();
@@ -1452,17 +1585,27 @@
       const mode1Multi = st.mode === 'mode1' && mode1Units.length > 1;
       if (mode1Multi && st.extra.revealed) {
         const total = mode1Units.length;
+        const prevSet = st.extra.prevSubMastery;
+        const hadPartialPrev = st.extra.hadPartialPrev;
+        const syncRowHistory = (el, idx, checked) => {
+          const meta = getSubHistoryMeta(idx, checked, prevSet, hadPartialPrev);
+          const target = el.closest('.dual-tab') || el;
+          target.classList.remove('is-prev-missing', 'is-gap-closed', 'is-prev-known');
+          if (meta.rowClass) target.classList.add(meta.rowClass);
+          const slot = target.querySelector(`.sub-history-slot[data-history-for="${idx}"]`);
+          if (slot) slot.innerHTML = meta.badgeHTML;
+        };
+
         const updateSubUI = () => {
-          const valid = (st.subMasteryMap[card.id] || []).filter(i => i >= 0 && i < total);
-          const count = valid.length;
+          const count = st.extra.unlockedUnits.size;
           const allDone = count === total;
           const counter = document.getElementById('subMasteryCounter');
           if (counter) {
-            counter.textContent = `${count} מתוך ${total} סעיפים`;
+            counter.textContent = `שלפת ${count} מתוך ${total} סעיפים`;
             counter.classList.toggle('all-recalled', allDone);
           }
           const checkAllBtn = document.getElementById('checkAllSubBtn');
-          if (checkAllBtn) checkAllBtn.textContent = allDone ? 'נקה סימון' : 'שולט בהכל';
+          if (checkAllBtn) checkAllBtn.textContent = allDone ? 'נקה סימון' : 'זכרתי הכל';
           const rMas = document.getElementById('rateMasteredBtn');
           const rRev = document.getElementById('rateReviewBtn');
           if (rMas) rMas.classList.toggle('recommended', allDone);
@@ -1472,16 +1615,16 @@
 
         const toggleSub = (el) => {
           const idx = Number(el.getAttribute('data-sub-idx'));
-          const set = new Set((st.subMasteryMap[card.id] || []).filter(i => i >= 0 && i < total));
-          if (set.has(idx)) set.delete(idx);
-          else set.add(idx);
-          st.subMasteryMap[card.id] = Array.from(set).sort((a, b) => a - b);
+          if (st.extra.unlockedUnits.has(idx)) st.extra.unlockedUnits.delete(idx);
+          else st.extra.unlockedUnits.add(idx);
+          st.subMasteryMap[card.id] = Array.from(st.extra.unlockedUnits).sort((a, b) => a - b);
           StorageAdapter.setJSON(STORAGE_KEYS.modA.SUBMASTERY, st.subMasteryMap);
-          const checked = set.has(idx);
+          const checked = st.extra.unlockedUnits.has(idx);
           el.classList.toggle('checked', checked);
           el.setAttribute('aria-checked', String(checked));
           const chk = el.querySelector('.stmt-check');
           if (chk) chk.innerHTML = checked ? window.CalcIcons.svg('check', { size: 12 }) : '';
+          syncRowHistory(el, idx, checked);
 
           // If inside a dual card, update tab + outer .stmt-dual-card state
           const dualCard = el.closest('.stmt-dual-card');
@@ -1563,21 +1706,20 @@
         const checkAllSubBtn = stage.querySelector('#checkAllSubBtn');
         if (checkAllSubBtn) {
           checkAllSubBtn.addEventListener('click', () => {
-            const currentArr = (st.subMasteryMap[card.id] || []).filter(i => i >= 0 && i < total);
-            const allDone = currentArr.length === total;
-            const nextArr = allDone ? [] : mode1Units.map(u => u.unitIdx);
-            st.subMasteryMap[card.id] = nextArr;
+            const allDone = st.extra.unlockedUnits.size === total;
+            st.extra.unlockedUnits = allDone ? new Set() : new Set(mode1Units.map(u => u.unitIdx));
+            st.subMasteryMap[card.id] = Array.from(st.extra.unlockedUnits).sort((a, b) => a - b);
             StorageAdapter.setJSON(STORAGE_KEYS.modA.SUBMASTERY, st.subMasteryMap);
-            const set = new Set(nextArr);
             stage.querySelectorAll('.stmt-row.selectable[data-sub-idx], .dual-tab-check[data-sub-idx]').forEach(el => {
               const idx = Number(el.getAttribute('data-sub-idx'));
-              const checked = set.has(idx);
+              const checked = st.extra.unlockedUnits.has(idx);
               el.classList.toggle('checked', checked);
               el.setAttribute('aria-checked', String(checked));
               const chk = el.querySelector('.stmt-check');
               if (chk) chk.innerHTML = checked ? window.CalcIcons.svg('check', { size: 12 }) : '';
               const tab = el.closest('.dual-tab');
               if (tab) tab.classList.toggle('checked-tab', checked);
+              syncRowHistory(el, idx, checked);
             });
             stage.querySelectorAll('.stmt-dual-card').forEach(dc => {
               dc.classList.toggle('checked', !allDone);
@@ -1589,9 +1731,19 @@
       }
 
       if (st.mode === 'mode2' && st.extra.revealed) {
+        const prevSet = st.extra.prevSubMastery;
+        const hadPartialPrev = st.extra.hadPartialPrev;
+        const syncToolHistory = (btn, idx, checked) => {
+          const meta = getSubHistoryMeta(idx, checked, prevSet, hadPartialPrev);
+          btn.classList.remove('is-prev-missing', 'is-gap-closed', 'is-prev-known');
+          if (meta.rowClass) btn.classList.add(meta.rowClass);
+          const slot = btn.querySelector(`.sub-history-slot[data-history-for="${idx}"]`);
+          if (slot) slot.innerHTML = meta.badgeHTML;
+        };
+
         const updateMode2UI = () => {
           const total = card.tools.length;
-          const count = getEffectiveUnlockedSet(card, st).size;
+          const count = st.extra.recalledTools.size;
           const allDone = count === total;
           const counter = document.getElementById('recallCounter');
           if (counter) {
@@ -1612,22 +1764,20 @@
             const sel = window.getSelection ? window.getSelection().toString().trim() : '';
             if (sel.length >= 2) return;
             const idx = Number(btn.getAttribute('data-tool-idx'));
-            const effective = getEffectiveUnlockedSet(card, st);
-            const subSet = new Set((st.subMasteryMap[card.id] || []).filter(i => i >= 0 && i < card.tools.length));
-            if (effective.has(idx)) {
+            if (st.extra.recalledTools.has(idx)) {
               st.extra.recalledTools.delete(idx);
-              subSet.delete(idx);
               btn.classList.remove('checked');
               btn.setAttribute('aria-pressed', 'false');
               btn.querySelector('.tool-checkbox').innerHTML = '';
+              syncToolHistory(btn, idx, false);
             } else {
               st.extra.recalledTools.add(idx);
-              subSet.add(idx);
               btn.classList.add('checked');
               btn.setAttribute('aria-pressed', 'true');
               btn.querySelector('.tool-checkbox').innerHTML = window.CalcIcons.svg('check', { size: 13 });
+              syncToolHistory(btn, idx, true);
             }
-            st.subMasteryMap[card.id] = Array.from(subSet).sort((a, b) => a - b);
+            st.subMasteryMap[card.id] = Array.from(st.extra.recalledTools).sort((a, b) => a - b);
             StorageAdapter.setJSON(STORAGE_KEYS.modA.SUBMASTERY, st.subMasteryMap);
             updateMode2UI();
           });
@@ -1636,24 +1786,22 @@
         const checkAllBtn = stage.querySelector('#checkAllToolsBtn');
         if (checkAllBtn) {
           checkAllBtn.addEventListener('click', () => {
-            const effective = getEffectiveUnlockedSet(card, st);
-            const allDone = effective.size === card.tools.length;
+            const allDone = st.extra.recalledTools.size === card.tools.length;
             st.extra.recalledTools = new Set();
             if (!allDone) {
               card.tools.forEach((_, idx) => st.extra.recalledTools.add(idx));
               st.subMasteryMap[card.id] = card.tools.map((_, idx) => idx);
             } else {
-              st.extra.forceFullRecall = true;
               st.subMasteryMap[card.id] = [];
             }
             StorageAdapter.setJSON(STORAGE_KEYS.modA.SUBMASTERY, st.subMasteryMap);
-            const nextEffective = getEffectiveUnlockedSet(card, st);
             stage.querySelectorAll('.tool-row[data-tool-idx]').forEach(btn => {
               const idx = Number(btn.getAttribute('data-tool-idx'));
-              const checked = nextEffective.has(idx);
+              const checked = st.extra.recalledTools.has(idx);
               btn.classList.toggle('checked', checked);
               btn.setAttribute('aria-pressed', String(checked));
               btn.querySelector('.tool-checkbox').innerHTML = checked ? window.CalcIcons.svg('check', { size: 13 }) : '';
+              syncToolHistory(btn, idx, checked);
             });
             updateMode2UI();
           });

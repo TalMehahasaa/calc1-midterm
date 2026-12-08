@@ -583,6 +583,12 @@
               <button type="button" class="hint-step-btn" id="nextHintBtn" ${hintDisabled ? 'disabled' : ''}>${hintDisabled ? 'כל הרמזים הוצגו' : nextHintLabel}</button>
             </div>
           `;
+        } else {
+          controlsHTML = `
+            <div class="reveal-controls">
+              <button type="button" class="hint-step-btn" id="hideAnswerBtn">הסתר תשובה</button>
+            </div>
+          `;
         }
 
         let solutionHTML = '';
@@ -688,6 +694,9 @@
       let feedbackHTML = '';
       if (st.extra.bugAnswered) {
         feedbackHTML = `
+          <div class="reveal-controls">
+            <button type="button" class="hint-step-btn" id="hideBugAnswerBtn">הסתר תשובה</button>
+          </div>
           <div class="answer-sheet">
             <div class="verdict-banner ${st.extra.bugCorrect ? 'ok' : 'bad'}">
               ${st.extra.bugCorrect ? `תפסת את הבאג! השגיאה אכן בשורה ${card.flawIndex + 1}.` : `השגיאה הקטלנית היא דווקא בשורה ${card.flawIndex + 1}.`}
@@ -846,6 +855,26 @@
       if (revealFullBtn) {
         revealFullBtn.addEventListener('click', () => {
           st.extra.revealLevel = 3;
+          window.DeckEngine.renderCard();
+        });
+      }
+
+      const hideAnswerBtn = stage.querySelector('#hideAnswerBtn');
+      if (hideAnswerBtn) {
+        hideAnswerBtn.addEventListener('click', () => {
+          st.extra.revealLevel = 0;
+          st.extra.stuckDiagOpen = false;
+          window.DeckEngine.renderCard();
+        });
+      }
+
+      const hideBugAnswerBtn = stage.querySelector('#hideBugAnswerBtn');
+      if (hideBugAnswerBtn) {
+        hideBugAnswerBtn.addEventListener('click', () => {
+          st.extra.bugAnswered = false;
+          st.extra.bugSelectedLine = null;
+          st.extra.bugCorrect = null;
+          st.extra.stuckDiagOpen = false;
           window.DeckEngine.renderCard();
         });
       }

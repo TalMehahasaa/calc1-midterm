@@ -1175,7 +1175,16 @@
 
     if (e.key === 'ArrowLeft') {
       e.preventDefault();
-      navigate(1);
+      const card = activeState.deck[activeState.currentIndex];
+      const canRate = activeMod.canRate ? activeMod.canRate(card, activeState) : activeMod.isRevealed(card, activeState);
+      const rateState = canRate && activeMod.getRatingButtonClasses
+        ? activeMod.getRatingButtonClasses(card, activeState)
+        : {};
+      if (canRate && rateState.masteredExtra === 'recommended' && activeState.masteryMap[card.id] !== 'mastered') {
+        rateCurrent('mastered');
+      } else {
+        navigate(1);
+      }
       return;
     }
     if (e.key === 'ArrowRight') {

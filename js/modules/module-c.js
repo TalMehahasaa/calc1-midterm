@@ -275,6 +275,11 @@
               ` : ''}
             </div>
           ` : `
+            <div class="hint-strip">
+              <div class="hint-trigger-row">
+                <button type="button" class="hint-btn" id="hideAnswerBtn">הסתר תשובה</button>
+              </div>
+            </div>
             <div class="answer-sheet">
               <div class="verdict-banner ${isUserCorrect ? 'good' : 'bad'}">
                 <span class="verdict-main">${window.CalcIcons.svg(isUserCorrect ? 'check' : 'x', { size: 15 })}<span>${isUserCorrect ? 'בול! זיהית נכון' : 'נפלת במלכודת — בדוק את הדוגמה הנגדית'}</span></span>
@@ -345,6 +350,11 @@
             ` : ''}
           </div>
         ` : `
+          <div class="hint-strip">
+            <div class="hint-trigger-row">
+              <button type="button" class="hint-btn" id="hideAnswerBtn">הסתר תשובה</button>
+            </div>
+          </div>
           <div class="answer-sheet">
             <div class="verdict-banner ${isUserCorrect ? 'good' : 'bad'}">
               <span class="verdict-main">${window.CalcIcons.svg(isUserCorrect ? 'check' : 'x', { size: 15 })}<span>${isUserCorrect ? 'מדויק! תשובה נכונה' : `לא מדויק — התשובה הנכונה היא (${card.options[card.correctIndex].letter})`}</span></span>
@@ -373,6 +383,15 @@
     },
 
     bindBodyEvents(stage, card, st) {
+      const hideBtn = stage.querySelector('#hideAnswerBtn');
+      if (hideBtn) {
+        hideBtn.addEventListener('click', () => {
+          st.extra.answered = false;
+          st.extra.chosenValue = null;
+          window.DeckEngine.renderCard();
+        });
+      }
+
       if (st.extra.answered) return;
 
       const hb = stage.querySelector('#toggleHintBtn');
