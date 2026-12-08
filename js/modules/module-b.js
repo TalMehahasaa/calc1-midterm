@@ -898,9 +898,17 @@
         btn.addEventListener('click', () => {
           if (st.extra.bugAnswered) return;
           const idx = Number(btn.getAttribute('data-line-idx'));
+          const ok = (idx === card.flawIndex);
           st.extra.bugSelectedLine = idx;
           st.extra.bugAnswered = true;
-          st.extra.bugCorrect = (idx === card.flawIndex);
+          st.extra.bugCorrect = ok;
+          st.masteryMap[card.id] = ok ? 'mastered' : 'review';
+          if (ok) ModuleB.onAfterRate(card, 'mastered', st);
+          window.DeckEngine.saveState();
+          if (window.CalcStudyPlan && window.CalcStudyPlan.recordCardRating) {
+            window.CalcStudyPlan.recordCardRating('modB', st.mode, card.id, ok ? 'mastered' : 'review');
+          }
+          window.DeckEngine.updateCounters();
           window.DeckEngine.renderCard();
         });
       });
