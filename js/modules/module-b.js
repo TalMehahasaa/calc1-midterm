@@ -658,7 +658,7 @@
               ${card.eq ? `<div class="eq-block">$$${card.eq}$$</div>` : ''}
             </div>
           </div>
-          ${hintsHTML.length ? `<div class="hints-stack">${hintsHTML.join('')}</div>` : ''}
+          ${st.extra.revealLevel < 3 && hintsHTML.length ? `<div class="hints-stack">${hintsHTML.join('')}</div>` : ''}
           ${controlsHTML}
           ${solutionHTML}
         `;

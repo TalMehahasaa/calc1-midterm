@@ -682,25 +682,25 @@
       items: [
         {
           label: String.raw`בסיס שואף לאינסוף ($a = \infty$)`,
-          text: String.raw`אם $b > 0$ (כולל $\infty$) $\implies$ הגבול $\infty$; אם $b < 0$ (כולל $-\infty$) $\implies$ הגבול $0$.`,
+          text: String.raw`אם $b > 0$ (כולל $b = \infty$), אז הגבול הוא $\infty$.<br>אם $b < 0$ (כולל $b = -\infty$), אז הגבול הוא $0$.`,
           keywords: ['a=inf', 'בסיס אינסוף']
         },
         {
           dual: true,
           right: {
             label: String.raw`מעריך $b = +\infty$`,
-            text: String.raw`אם $0 < a < 1 \implies$ <span class="dual-diff">$0$</span>.<br>אם $a > 1$ (כולל $\infty$) $\implies$ <span class="dual-diff">$\infty$</span>.`,
+            text: String.raw`אם $0 < a < 1$, אז הגבול הוא <span class="dual-diff">$0$</span>.<br>אם $a > 1$ (כולל $a = \infty$), אז הגבול הוא <span class="dual-diff">$\infty$</span>.`,
             keywords: ['b=inf', 'מעריך אינסוף', '0<a<1', 'a>1']
           },
           left: {
             label: String.raw`מעריך $b = -\infty$`,
-            text: String.raw`אם $0 < a < 1 \implies$ <span class="dual-diff">$\infty$</span>.<br>אם $a > 1$ (כולל $\infty$) $\implies$ <span class="dual-diff">$0$</span>.`,
+            text: String.raw`אם $0 < a < 1$, אז הגבול הוא <span class="dual-diff">$\infty$</span>.<br>אם $a > 1$ (כולל $a = \infty$), אז הגבול הוא <span class="dual-diff">$0$</span>.`,
             keywords: ['b=-inf', 'מעריך מינוס אינסוף']
           }
         },
         {
           label: String.raw`בסיס שואף לאפס ($a = 0$)`,
-          text: String.raw`אם $a_n \ge 0$ בזנב ו-$b > 0$ (כולל $\infty$) $\implies 0$; אם $a_n > 0$ בזנב ו-$b < 0$ (כולל $-\infty$) $\implies \infty$.`,
+          text: String.raw`אם החל ממקום מסוים $a_n \ge 0$ ומתקיים $b > 0$ (כולל $b = \infty$), אז הגבול הוא $0$.<br>אם החל ממקום מסוים $a_n > 0$ ומתקיים $b < 0$ (כולל $b = -\infty$), אז הגבול הוא $\infty$.`,
           keywords: ['a=0', 'בסיס אפס']
         }
       ],
