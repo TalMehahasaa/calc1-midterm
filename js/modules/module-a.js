@@ -1399,6 +1399,11 @@
         }
       }
 
+      const allCompleted =
+        (st.mode === 'mode1' && mode1Units.length > 0 && st.extra.unlockedUnits.size >= mode1Units.length) ||
+        (st.mode === 'mode2' && card.tools.length > 0 && st.extra.recalledTools.size >= card.tools.length) ||
+        (st.mode === 'mode3' && st.extra.unlockedCounterexample);
+
       const revealBtnHTML = !st.extra.revealed
         ? `
           <div class="reveal-wrap">
@@ -1406,11 +1411,11 @@
             <button type="button" class="hint-btn" id="hintBtn" ${hintBtnDisabled ? 'disabled' : ''}>${hintBtnLabel}</button>
           </div>
         `
-        : `
+        : (!allCompleted ? `
           <div class="reveal-wrap">
             <button type="button" class="hint-btn" id="hideAnswerBtn">הסתר תשובה</button>
           </div>
-        `;
+        ` : '');
 
       return `
         <div class="card-prompt">
