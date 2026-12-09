@@ -408,7 +408,7 @@
       },
       {
         id: 'tf_26',
-        shortTitle: String.raw`$\limsup(b_n - a_n) \le 0 \implies b_n \le a_n$ בזנב`,
+        shortTitle: String.raw`$\limsup(b_n - a_n) \le 0 \implies b_n \le a_n$ החל ממקום מסוים`,
         exam: 'גיליון 5',
         examRef: 'שאלה 3ה',
         hwSubmission: true,
@@ -417,7 +417,7 @@
         statement: String.raw`יהיו $a_n, b_n$ סדרות חסומות. אם $\limsup_{n\to\infty}(b_n - a_n) \le 0$, אז קיים $N \in \mathbb{N}$ כך שלכל $n > N$ מתקיים $b_n \le a_n$.`,
         hint: String.raw`מה קורה כש-$\limsup(b_n - a_n) = 0$ אך $b_n - a_n$ שואפת ל-$0$ מלמעלה?`,
         explanation: String.raw`ניקח $a_n = 0$ ו-$b_n = \frac{1}{n}$. אז $\limsup_{n\to\infty}(b_n - a_n) = 0 \le 0$, אך לכל $n \in \mathbb{N}$ מתקיים $b_n = \frac{1}{n} > 0 = a_n$.`,
-        trap: String.raw`מעבר לגבול (או ל-$\limsup$) אינו שומר על אי-שוויון חלש בכיוון ההפוך: $\limsup(b_n - a_n) \le 0$ מאפשר ש-$b_n - a_n$ תהיה חיובית קטנה השואפת ל-$0$ (כדי להכריח $b_n \le a_n$ בזנב צריך $< 0$ חזק).`
+        trap: String.raw`מעבר לגבול (או ל-$\limsup$) אינו שומר על אי-שוויון חלש בכיוון ההפוך: $\limsup(b_n - a_n) \le 0$ מאפשר ש-$b_n - a_n$ תהיה חיובית קטנה השואפת ל-$0$ (כדי להכריח $b_n \le a_n$ החל ממקום מסוים צריך $< 0$ חזק).`
       },
       {
         id: 'tf_27',

@@ -251,7 +251,7 @@
           { label: 'הוצאת שורש $n$-י', eq: String.raw`\sqrt[n]{n!} \ge \left(\left(\frac{n}{2}\right)^{\frac{n}{2}}\right)^{\frac{1}{n}} = \sqrt{\frac{n}{2}}` },
           { label: 'כלל הפיצה', eq: String.raw`\sqrt{\frac{n}{2}} \to \infty \implies \lim_{n\to\infty} \sqrt[n]{n!} = \infty` }
         ],
-        graderNote: String.raw`אפשר גם להראות שלכל $M > 0$ מתקיים $\frac{M^n}{n!} \to 0$ (מבחן המנה), לכן בזנב $n! > M^n \implies \sqrt[n]{n!} > M$.`
+        graderNote: String.raw`אפשר גם להראות שלכל $M > 0$ מתקיים $\frac{M^n}{n!} \to 0$ (מבחן המנה), לכן החל ממקום מסוים $n! > M^n \implies \sqrt[n]{n!} > M$.`
       },
 
       // --- טכניון אביב 2023 ---
@@ -594,7 +594,7 @@
           { label: String.raw`מונוטוניות יורדת החל מ-$n = 2$`, eq: String.raw`\forall n \ge 2:\; a_{n+1} - a_n = \frac{2 - a_n^2}{2a_n} \le 0` },
           { label: 'משפט ההתכנסות המונוטונית + חישוב הגבול', eq: String.raw`\exists L \ge \sqrt{2}:\; L = \frac{1}{2}\left(L + \frac{2}{L}\right) \implies L^2 = 2 \implies L = \sqrt{2}` }
         ],
-        graderNote: String.raw`שים לב ש-$a_1 = 1 < \sqrt{2} \le a_2 = \frac{3}{2}$, ולכן המונוטוניות היורדת מתחילה רק מ-$n \ge 2$ — התכנסות נקבעת ע״י הזנב!`
+        graderNote: String.raw`שים לב ש-$a_1 = 1 < \sqrt{2} \le a_2 = \frac{3}{2}$, ולכן המונוטוניות היורדת מתחילה רק מ-$n \ge 2$ — התכנסות נקבעת רק לפי האיברים החל ממקום מסוים!`
       },
       {
         id: 'pe-hw4-2b',
