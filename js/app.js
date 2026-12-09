@@ -127,15 +127,6 @@
     homeEl.innerHTML = `
       <section class="home-hero home-hero-minimal">
         <h1 class="home-hero-title">חדו״א 1ת — הכנה לבוחן אמצע</h1>
-        <div class="home-mobile-study-actions">
-          <button type="button" class="daily-primary-btn ${srs.isAllDone ? 'is-teal' : ''}" data-start-daily="srs">
-            ${window.CalcIcons.svg(srs.isAllDone ? 'refreshCw' : 'play', { size: 14, filled: !srs.isAllDone })}
-            <span>${srsPrimaryLabel}</span>
-          </button>
-          <button type="button" class="ctrl-btn daily-secondary-btn" data-start-daily="practice">
-            ${setPrimaryLabel}
-          </button>
-        </div>
       </section>
 
       <section class="home-single-strip" aria-label="סיכום התקדמות">
@@ -189,6 +180,7 @@
               </div>
               <span class="daily-set-counter" dir="ltr">${srs.done}/${srs.total}</span>
             </div>
+            <p class="daily-card-desc">כרטיסיות שתורגלו היום: ${srs.reviewedToday}</p>
             <div class="daily-set-list">
               ${srsRowsHtml}
             </div>
@@ -215,12 +207,13 @@
           </div>
 
           <div class="daily-card-body">
-            <div class="home-track-progress" role="group" aria-label="התקדמות בתרגול היומי">
+            <div class="home-track-progress" role="group" aria-label="התקדמות בסט היומי">
               <div class="daily-set-bar" aria-hidden="true">
                 <div class="daily-set-fill" style="transform:scaleX(${(dailySet.pct || 0) / 100});"></div>
               </div>
               <span class="daily-set-counter" dir="ltr">${dailySet.done}/${dailySet.total}</span>
             </div>
+            <p class="daily-card-desc">שאלות שתורגלו היום: ${dailySet.practicedToday}</p>
             <div class="daily-set-list">
               ${setRowsHtml}
             </div>

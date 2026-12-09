@@ -151,6 +151,10 @@ canvas {
   gap: 16px;
 }
 
+body[data-module="home"] .app-shell {
+  max-width: 1080px;
+}
+
 .module-view-stack {
   display: flex;
   flex-direction: column;
@@ -5598,6 +5602,13 @@ html[data-theme="dark"] .grader-miss-personal {
   border-radius: var(--radius-control);
 }
 
+.daily-hub > .daily-card.is-done .home-track-icon,
+.daily-hub .daily-srs-card.is-done .daily-card-badge {
+  color: var(--teal-dark);
+  background: var(--teal-soft);
+  border-color: var(--teal-border);
+}
+
 .home-track-progress {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
@@ -5611,25 +5622,6 @@ html[data-theme="dark"] .grader-miss-personal {
 
 .daily-hub .daily-card-actions {
   margin-top: 0;
-}
-
-.home-mobile-study-actions {
-  display: none;
-}
-
-@media (max-width: 640px) {
-  .home-mobile-study-actions {
-    display: grid;
-    gap: 8px;
-  }
-
-  .home-mobile-study-actions button {
-    min-height: 44px;
-  }
-
-  #homeView .daily-hub .daily-card-actions {
-    display: none;
-  }
 }
 
 .home-single-strip {

@@ -670,6 +670,14 @@
         daily.practicedTodayIds.push(cardId);
         dirty = true;
       }
+      if (daily.setsCompletedToday > 0) {
+        const roundIds = daily.set.roundPracticeIds || [...daily.set.completedIds];
+        if (!roundIds.includes(cardId)) {
+          roundIds.push(cardId);
+          daily.set.roundPracticeIds = roundIds;
+          dirty = true;
+        }
+      }
       if (creditDailySetSlot(daily, modId, mode, cardId)) {
         dirty = true;
       }
@@ -842,11 +850,20 @@
   function getDailySetSnapshot() {
     const daily = ensureDailyState();
     const presetId = daily.setPreset || getSavedPreset();
+    const roundIds = daily.setsCompletedToday > 0 ? daily.set.roundPracticeIds : daily.practicedTodayIds;
     const completedSet = new Set(daily.set.completedIds || []);
+    const uncredited = new Set((roundIds || []).filter(id => !completedSet.has(id)));
+    let credited = false;
 
     const rows = SET_BUCKETS
       .map(b => {
         const validIds = new Set(getCardsForMode(b.mod, b.mode).map(c => c.id));
+        for (const id of uncredited) {
+          if (validIds.has(id) && creditDailySetSlot(daily, b.mod, b.mode, id)) {
+            completedSet.add(id);
+            credited = true;
+          }
+        }
         const ids = (daily.set[b.key] || []).filter(id => validIds.has(id));
         if (ids.length === 0) return null;
         const modSt = getModStorage(b.mod);
@@ -878,6 +895,7 @@
       })
       .filter(Boolean);
 
+    if (credited) saveDailyState(daily);
     const total = rows.reduce((acc, r) => acc + r.total, 0);
     const done = rows.reduce((acc, r) => acc + r.done, 0);
     const solved = rows.reduce((acc, r) => acc + r.solved, 0);
@@ -927,6 +945,7 @@
     };
 
     return {
+      ...prev,
       open: resizeBucket('open', 'modB', 'mode1', preset.counts.open),
       bugs: resizeBucket('bugs', 'modB', 'mode2', preset.counts.bugs),
       tf: resizeBucket('tf', 'modC', 'mode1', preset.counts.tf),
