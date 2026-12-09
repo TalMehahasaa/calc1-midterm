@@ -547,14 +547,16 @@ $$\frac{(n^2 + an + 2) - (n^2 + n + 1)}{\sqrt{n^2 + an + 2} + \sqrt{n^2 + n + 1}
           { letter: 'ה', text: String.raw`$2e^{-10}$` }
         ],
         correctIndex: 2,
-        hint: String.raw`שימו לב ש-$2^{2n}(2n-1)^{2n} = (4n-2)^{2n}$. כתבו את השבר כ-$1 - \frac{5}{4n+3}$.`,
-        solution: String.raw`נפרק $2^{2n+1} = 2 \cdot 2^{2n}$ ונאחד: $$2\left(\frac{4n - 2}{4n + 3}\right)^{2n} = 2\left(1 - \frac{5}{4n + 3}\right)^{2n} = 2\left[\left(1 + \frac{1}{-\frac{4n+3}{5}}\right)^{-\frac{4n+3}{5}}\right]^{\frac{-10n}{4n+3}} \to 2e^{-\frac{5}{2}} = 2\sqrt{e^{-5}}.$$`,
+        hint: String.raw`אחרי איחוד החזקות, מה מתקבל כשמחסירים $1$ מהבסיס החדש?`,
+        solution: String.raw`נוציא גורם $2$ ונאחד את החזקות כדי לקבל בסיס מהצורה $1+\frac1{c_n}$.
+$$
+\frac{2^{2n+1}(2n-1)^{2n}}{(4n+3)^{2n}}
+=2\left(\frac{4n-2}{4n+3}\right)^{2n}
+=2\left(1-\frac5{4n+3}\right)^{2n}.
+$$
+נבחר $c_n=-\frac{4n+3}{5}\to-\infty$. לפי הכללת $e$, מתקיים $\left(1+\frac1{c_n}\right)^{c_n}\to e$.<br>נכתוב את החזקה כ-$\left[\left(1+\frac1{c_n}\right)^{c_n}\right]^{2n/c_n}$. המעריך החיצוני $2n/c_n=-\frac{10n}{4n+3}$ שואף ל-$-\frac52$. לפי אריתמטיקת חזקות, הגבול הוא $2e^{-5/2}=2\sqrt{e^{-5}}$, תשובה ג׳.`,
         breakdown: [
-          { letter: 'א', ok: false, text: String.raw`טעות שכיחה: שכחה להכפיל את $-1$ ב-$2$ כשמכניסים $2^{2n}$ לסוגריים.` },
-          { letter: 'ב', ok: false, text: String.raw`הגבול קיים וסופי.` },
-          { letter: 'ג', ok: true, text: String.raw`נכון! $2e^{-5/2} = 2\sqrt{e^{-5}}$.` },
-          { letter: 'ד', ok: false, text: String.raw`המונה קטן מהמכנה ולכן לא שואף ל-$\infty$.` },
-          { letter: 'ה', ok: false, text: String.raw`שכחה לחלק ב-$4$ (המקדם של $n$ במכנה).` }
+          { letter: 'ה', ok: false, text: String.raw`המעריך החיצוני הוא $-\frac{10n}{4n+3}$. בחלוקה ב-$n$ מתקבל במכנה $4+\frac3n$, ולכן המעריך שואף ל-$-\frac52$.` }
         ]
       },
       {
@@ -602,7 +604,7 @@ $$\frac{(n^2 + an + 2) - (n^2 + n + 1)}{\sqrt{n^2 + an + 2} + \sqrt{n^2 + n + 1}
           { letter: 'א', ok: false, text: String.raw`דוגמה נגדית: $a_{2k} = \frac{1}{2}, a_{2k-1} = \frac{1}{3}$. אז $0 \le a_n^n \le (\frac{1}{2})^n \to 0$ אך $a_n$ לא מתכנסת.` },
           { letter: 'ב', ok: true, text: String.raw`נכון! נובע ישירות מהגדרת הגבול ומהגדרת $n_k \to \infty$.` },
           { letter: 'ג', ok: false, text: String.raw`דוגמה נגדית: $a_n = 1 - \frac{2}{n}$ ו-$b_n = 1 - \frac{1}{n}$. שתיהן עולות ממש, $a_n < b_n$, וגבולן המשותף $1$.` },
-          { letter: 'ד', ok: false, text: String.raw`דוגמה נגדית: $a_n = 1 - \frac{1}{n} \in (0, 1)$. אז $\sqrt[n]{a_n^2} < 1$ אך $a_n \to 1 \neq 0$.` }
+          { letter: 'ד', ok: false, text: String.raw`עבור $a_n=\frac12$ מתקיים $a_n>0$ וגם $\sqrt[n]{a_n^2}=\sqrt[n]{\frac14}<1$ לכל $n$. הסדרה קבועה וגבולה $\frac12$.` }
         ]
       },
       {
@@ -745,8 +747,8 @@ $$\frac{(n^2 + an + 2) - (n^2 + n + 1)}{\sqrt{n^2 + an + 2} + \sqrt{n^2 + n + 1}
         breakdown: [
           { letter: 'א', ok: false, text: String.raw`דוגמה נגדית: $a_n = (-1)^n$ ו-$b_n = (-1)^{n+1} + 1$. אז $a_n + b_n = 1$ לכל $n$ (אין ת״ס ל-$3$).` },
           { letter: 'ב', ok: true, text: String.raw`נכון! אם $a_n$ הייתה מתכנסת (בהכרח ל-$1$), היינו מקבלים $a_{n_k} + b_{n_k} \to 3$.` },
-          { letter: 'ג', ok: false, text: String.raw`דוגמה נגדית: $a_n = (-1)^n \le 1$, אך $a_n$ לא מתכנסת.` },
-          { letter: 'ד', ok: false, text: String.raw`דוגמה נגדית: $a_{2k} = 1, a_{2k-1} = 2k-3$ ו-$b_{2k} = 2k-1, b_{2k-1} = 2$, ואז $a_n + b_n = n \to \infty$.` }
+          { letter: 'ג', ok: false, text: String.raw`קח $a_n=(-1)^n$ ו-$b_n=2$. הנתונים מתקיימים כי $a_{2k}=1$ ו-$b_n=2$. אף שכל $a_n\le1$, שני הגבולות החלקיים $1$ ו-$-1$ שונים.` },
+          { letter: 'ד', ok: false, text: String.raw`קח $a_{2k}=1$, $b_{2k}=2k-1$, $a_{2k-1}=2k-3$ ו-$b_{2k-1}=2$. כך $a_{2k}=1$ ו-$b_{2k-1}=2$, ובכל אינדקס $a_n+b_n=n\to+\infty$.` }
         ]
       },
       {
@@ -768,8 +770,8 @@ $$\frac{(n^2 + an + 2) - (n^2 + n + 1)}{\sqrt{n^2 + an + 2} + \sqrt{n^2 + n + 1}
         solution: String.raw`כל סדרה מונוטונית מתכנסת במובן הרחב (לגבול סופי או ל-$\pm\infty$).<br>לכן $\lvert a_n \rvert$ ו-$\lvert b_n \rvert$ מתכנסות במובן הרחב לגבולות אי-שליליים ב-$[0, \infty]$.<br>בחיבור של שני גבולות אי-שליליים אין צורה לא מוגדרת: אם שניהם סופיים הסכום סופי, ואם לפחות אחד מהם $\infty$ אז $\lvert a_n \rvert + \lvert b_n \rvert \to \infty$.`,
         breakdown: [
           { letter: 'א', ok: false, text: String.raw`דוגמה נגדית ($\infty - \infty$): $a_n = 2n + (-1)^n$ (עולה) ו-$b_n = -2n$ (יורדת), ואז $a_n + b_n = (-1)^n$.` },
-          { letter: 'ב', ok: false, text: String.raw`דוגמה נגדית ($0 \cdot \infty$): $a_n = \frac{1}{n}$ (יורדת) ו-$b_n = 2^{k+1}$ בקטעים $2^k \le n < 2^{k+1}$ (עולה), ואז $a_n b_n$ נעה בין $1$ ל-$2$.` },
-          { letter: 'ג', ok: false, text: String.raw`דוגמה נגדית ($0 / 0$): $a_n = \frac{1}{n}$ ו-$b_n$ ההופכית של הסדרה מסעיף ב׳ (חיובית ויורדת).` },
+          { letter: 'ב', ok: false, text: String.raw`קח $a_n=\frac1n$ ו-$b_n=2^{k+1}$ לכל $2^k\le n<2^{k+1}$. הראשונה יורדת והשנייה עולה. המכפלה שווה ל-$2$ ב-$n=2^k$ ושואפת ל-$1$ לאורך $n=2^{k+1}-1$.` },
+          { letter: 'ג', ok: false, text: String.raw`קח את $a_n=\frac1n$ ואת ההופכית של $b_n$ מהדוגמה בסעיף ב׳. ההופכית חיובית ויורדת. המנה שווה למכפלה שחושבה בסעיף ב׳ ויש לה שני גבולות חלקיים שונים.` },
           { letter: 'ד', ok: true, text: String.raw`נכון! סכום של שתי סדרות אי-שליליות שמתכנסות במובן הרחב תמיד מתכנס במובן הרחב.` }
         ]
       },
@@ -902,7 +904,7 @@ $$\left(\frac{n+c}{n-c}\right)^n = \left(1 + \frac{2c}{n - c}\right)^n = \left[\
         hint: String.raw`חסמו בעזרת כלל הסנדוויץ׳ בין $\sqrt[n]{(1+\frac{1}{n})^{n^2}}$ לבין $\sqrt[n]{2 \cdot (1+\frac{1}{n})^{n^2}}$.`,
         solution: String.raw`לכל $n \in \mathbb{N}$ מתקיים $\left(1+\frac{1}{n}\right)^{n^2} \ge 2^n \ge 2$, ולכן: $$\left(1+\frac{1}{n}\right)^n = \sqrt[n]{\left(1+\frac{1}{n}\right)^{n^2}} \le \sqrt[n]{\left(1+\frac{1}{n}\right)^{n^2} + 2} \le \sqrt[n]{2\left(1+\frac{1}{n}\right)^{n^2}} = \sqrt[n]{2}\left(1+\frac{1}{n}\right)^n$$ שני הקצוות שואפים ל-$e$ (כי $\sqrt[n]{2} \to 1$), ולכן לפי כלל הסנדוויץ׳ הגבול הוא $e$.`,
         breakdown: [
-          { letter: 'א', ok: false, text: String.raw`$(1+\frac{1}{n})^{n^2}$ גדל בקצב מעריכי $\sim e^n$, לא פולינומי.` },
+          { letter: 'א', ok: false, text: String.raw`מהחסם התחתון בפתרון, השורש ה-$n$-י גדול או שווה ל-$\left(1+\frac1n\right)^n$, ששואפת ל-$e>1$.` },
           { letter: 'ב', ok: false, text: String.raw`מתקבל אילו החלפת $1+\frac{1}{n}$ בחסם גס מדי.` },
           { letter: 'ג', ok: false, text: String.raw`אסור לפרק שורש לסכום ($\sqrt[n]{A+B} \neq \sqrt[n]{A} + \sqrt[n]{B}$).` },
           { letter: 'ד', ok: false, text: String.raw`החזקה $n^2$ חלקי שורש $n$-י משאירה מעריך $n$.` },
@@ -911,7 +913,7 @@ $$\left(\frac{n+c}{n-c}\right)^n = \left(1 + \frac{2c}{n - c}\right)^n = \left[\
       },
       {
         id: 'mcq_19',
-        shortTitle: String.raw`סדרה רקורסיבית מחזורית $a_{n+1} = 2 - a_n^2 - a_{n-1}^2$`,
+        shortTitle: String.raw`סדרה הנתונה בכלל נסיגה עם שני איברים קודמים`,
         exam: 'דוגמאות אמריקאיות',
         examRef: 'תרגיל 13',
         points: 'חישוב בזק',
@@ -1052,13 +1054,12 @@ $$\left(\frac{n+c}{n-c}\right)^n = \left(1 + \frac{2c}{n - c}\right)^n = \left[\
           { letter: 'ד', text: String.raw`אם $(a_n)$ חסומה, אז היא מקיימת את תנאי קושי.` }
         ],
         correctIndex: 1,
-        hint: String.raw`עברו לערך מוחלט בסעיף ב׳ ($\bigl\lvert \frac{a_{n+1}}{a_n} \bigr\rvert \to \frac{1}{2} < 1$) והפעילו את מבחן המנה.`,
-        solution: String.raw`בסעיף (ב), מאחר ש-$a_n \neq 0$ מתקיים $\lvert a_n \rvert > 0$.<br>מגבול של ערך מוחלט: $\lim_{n\to\infty} \frac{\lvert a_{n+1} \rvert}{\lvert a_n \rvert} = \bigl\lvert -\frac{1}{2} \bigr\rvert = \frac{1}{2} < 1$.<br>ממבחן המנה נובע $\lvert a_n \rvert \to 0$, ומשקילות ערך מוחלט באפס נובע $\lim_{n\to\infty} a_n = 0$.`,
+        hint: String.raw`על איזו סדרה חיובית אפשר להפעיל את מבחן המנה כאשר האיברים עשויים להחליף סימן?`,
+        solution: String.raw`נפעיל את מבחן המנה על הסדרה $\lvert a_n\rvert$. לפי הנתון $a_n\ne0$, ולכן איבריה חיוביים.<br>מתקיים $\frac{\lvert a_{n+1}\rvert}{\lvert a_n\rvert}=\left\lvert\frac{a_{n+1}}{a_n}\right\rvert\to\frac12<1$. לפי מבחן המנה, $\lvert a_n\rvert\to0$, ולכן גם $a_n\to0$. תשובה ב׳ נכונה.`,
         breakdown: [
-          { letter: 'א', ok: false, text: String.raw`דוגמה נגדית: $a_n = \sqrt{n}$ (או הסדרה ההרמונית $\sum_{k=1}^n \frac{1}{k}$).` },
-          { letter: 'ב', ok: true, text: String.raw`נכון! מבחן המנה על $\lvert a_n \rvert > 0$ נותן $\lvert a_n \rvert \to 0 \iff a_n \to 0$.` },
+          { letter: 'א', ok: false, text: String.raw`עבור $a_n=\sqrt n$ מתקיים $a_{n+1}-a_n=\frac1{\sqrt{n+1}+\sqrt n}\to0$. הסדרה שואפת ל-$+\infty$, ולכן לפי משפט קושי אינה מקיימת את תנאי קושי.` },
           { letter: 'ג', ok: false, text: String.raw`דוגמה נגדית: $a_n = n$ (המנה $\frac{n+1}{n} \to 1$ אך $a_n \to \infty$).` },
-          { letter: 'ד', ok: false, text: String.raw`דוגמה נגדית: $a_n = (-1)^n$ חסומה אך אינה מתכנסת ולכן אינה קושי.` }
+          { letter: 'ד', ok: false, text: String.raw`דוגמה נגדית: $a_n = (-1)^n$ חסומה אך אינה מתכנסת ולכן אינה מקיימת את תנאי קושי.` }
         ]
       }
     ];

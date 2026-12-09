@@ -367,7 +367,7 @@
             </div>
 
             <div class="explain-block">
-              <div class="explain-title">פירוט כל האפשרויות (פסילת מסיחים):</div>
+              <div class="explain-title">פסילת מסיחים</div>
               <div class="distractors-list">
                 ${card.breakdown.map(b => `
                   <div class="distractor-item ${b.ok ? 'is-correct' : ''}">
