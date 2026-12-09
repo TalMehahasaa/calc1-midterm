@@ -1,6 +1,6 @@
 // =========================================================================
 // Personal Diagnostic Brain (Pure, Reusable Analysis Engine)
-// Analyzes Mod A (Theorems/Tools/Counterexamples + SRS), Mod B (Open/Bugs +
+// Analyzes Mod A (Theorems/Tools + SRS), Mod B (Open/Bugs +
 // DiagLog/GraderMisses), Mod C (TF/MCQ), and Exam Simulator History to
 // surface concrete, evidence-backed weaknesses, theory-vs-practice gaps,
 // recurring mistakes, leech cards, and exam-sim patterns.
@@ -244,8 +244,7 @@
     // Index all cards across all modules
     const modACards = [
       ...(dataA.MODE1_CARDS || []).map(c => ({ card: c, mode: 'mode1', kindLabel: 'משפט/הגדרה' })),
-      ...(dataA.MODE2_CARDS || []).map(c => ({ card: c, mode: 'mode2', kindLabel: 'ארגז כלים' })),
-      ...(dataA.MODE3_CARDS || []).map(c => ({ card: c, mode: 'mode3', kindLabel: 'דוגמת נגד' }))
+      ...(dataA.MODE2_CARDS || []).map(c => ({ card: c, mode: 'mode2', kindLabel: 'ארגז כלים' }))
     ];
     const modBCards = [
       ...(dataB.MODE1_CARDS || []).map(c => ({ card: c, mode: 'mode1', kindLabel: 'שאלה פתוחה' })),

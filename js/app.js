@@ -59,7 +59,7 @@
     const dataB = window.CalcData.modB;
     const dataC = window.CalcData.modC;
 
-    const statsA = getModuleStats('modA', dataA.MODE1_CARDS, dataA.MODE2_CARDS, dataA.MODE3_CARDS);
+    const statsA = getModuleStats('modA', dataA.MODE1_CARDS, dataA.MODE2_CARDS);
     const statsB = getModuleStats('modB', dataB.MODE1_CARDS, dataB.MODE2_CARDS);
     const statsC = getModuleStats('modC', dataC.TF_CARDS, dataC.MCQ_CARDS);
 
@@ -157,7 +157,7 @@
 
       <!-- Daily Study Hub: 2 Focused Tracks -->
       <section class="daily-hub" aria-label="תוכנית היום">
-        <!-- Track 1: Daily Theorem, Tool & Counterexample Recall (SRS) -->
+        <!-- Track 1: Daily Theorem & Tool Recall (SRS) -->
         <article class="daily-card daily-srs-card ${srs.isAllDone ? 'is-done' : ''}">
           <div class="daily-card-head">
             <div class="daily-card-kicker">
@@ -168,7 +168,7 @@
 
           <div class="daily-card-body">
             <div class="daily-set-title-row">
-              <h2 class="daily-card-title">משפטים, כלים ודוגמאות נגד</h2>
+              <h2 class="daily-card-title">משפטים וכלים</h2>
               <span class="daily-set-counter">${srs.done}/${srs.total}</span>
             </div>
             <div class="daily-set-bar">
@@ -493,6 +493,12 @@
 
     if (head === 'diagnostics') {
       openDiagnostics(false);
+      return;
+    }
+
+    if (head === 'modA' && seg1 === 'mode3') {
+      openModule('modA', { mode: 'mode1' }, false);
+      window.history.replaceState(window.history.state, '', '#modA/mode1');
       return;
     }
 

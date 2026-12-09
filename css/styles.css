@@ -1527,10 +1527,6 @@ html[data-theme="dark"] .primary-action-btn.is-danger {
   background: var(--surface-subtle);
 }
 
-.reading-refutations {
-  margin-top: 0.7rem;
-}
-
 .reading-empty {
   padding: 2rem 1rem;
   text-align: center;

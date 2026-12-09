@@ -19,7 +19,6 @@
   const SHORT_BUCKET_LABELS = {
     theorems: 'משפטים והגדרות',
     tools: 'ארגז הכלים',
-    counterexamples: 'דוגמאות נגד',
     open: 'פתוחות',
     bugs: 'ציד באגים',
     tf: 'נכון / מלכודת',
@@ -114,7 +113,7 @@
     const rows = getRows(sessionKind);
     const title = sessionKind === 'srs' ? 'שינון יומי' : 'תרגול יומי';
     const sub = sessionKind === 'srs'
-      ? 'משפטים, כלים ודוגמאות נגד לפי תזמון חזרה'
+      ? 'משפטים וכלים לפי תזמון חזרה'
       : 'שאלות פתוחות, באגים, נכון/מלכודת ואמריקאיות';
 
     const done = snap ? snap.done : 0;

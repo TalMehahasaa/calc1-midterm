@@ -19,8 +19,7 @@
 
   const SRS_BUCKETS = [
     { key: 'theorems', mode: 'mode1', label: 'משפטים והגדרות', newQuota: 8, busyQuota: 5, busyThreshold: 8, maxDaily: 12 },
-    { key: 'tools', mode: 'mode2', label: 'ארגז הכלים לפי מטרה', newQuota: 3, busyQuota: 2, busyThreshold: 4, maxDaily: 5 },
-    { key: 'counterexamples', mode: 'mode3', label: 'דוגמאות נגד קטלניות', newQuota: 2, busyQuota: 1, busyThreshold: 3, maxDaily: 3 }
+    { key: 'tools', mode: 'mode2', label: 'ארגז הכלים לפי מטרה', newQuota: 3, busyQuota: 2, busyThreshold: 4, maxDaily: 5 }
   ];
 
   const SET_PRESETS = {
@@ -105,7 +104,7 @@
     }
     if (mode === 'mode1') return data.MODE1_CARDS || [];
     if (mode === 'mode2') return data.MODE2_CARDS || [];
-    return data.MODE3_CARDS || [];
+    return [];
   }
 
   function getModStorage(mod) {
@@ -684,11 +683,11 @@
 
     const m1Cards = getCardsForMode('modA', 'mode1');
     const m2Cards = getCardsForMode('modA', 'mode2');
-    const m3Cards = getCardsForMode('modA', 'mode3');
-    const allModA = [...m1Cards, ...m2Cards, ...m3Cards];
+    const allModA = [...m1Cards, ...m2Cards];
+    const activeIds = new Set(allModA.map(card => card.id));
 
-    const rememberedTodaySet = new Set(daily.srsRememberedIds || []);
-    const reviewedTodaySet = new Set(daily.srsReviewedIds || []);
+    const rememberedTodaySet = new Set((daily.srsRememberedIds || []).filter(id => activeIds.has(id)));
+    const reviewedTodaySet = new Set((daily.srsReviewedIds || []).filter(id => activeIds.has(id)));
 
     const rows = SRS_BUCKETS.map(b => {
       const validIds = new Set(getCardsForMode('modA', b.mode).map(c => c.id));

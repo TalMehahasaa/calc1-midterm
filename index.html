@@ -18,7 +18,7 @@
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" integrity="sha384-43gviWU0YVjaDtb/GhzOouOXtZMP/7XUzwPTstBeZFe/+rCMvRwr4yROQP43s0Xk" crossorigin="anonymous"></script>
 
   <!-- Unified Stylesheet -->
-  <link rel="stylesheet" href="css/styles.css?v=98" />
+  <link rel="stylesheet" href="css/styles.css?v=99" />
 </head>
 <body data-module="home" data-mode="mode1">
   <div class="app-shell">
@@ -93,6 +93,7 @@
           </div>
           <div class="header-actions">
             <button type="button" class="icon-btn hidden" id="openReadingBtn" title="קריאה מלאה לפי נושא">קריאה מלאה</button>
+            <button type="button" class="icon-btn hidden" id="openBankBtn">בנק דוגמאות נגד</button>
             <button type="button" class="icon-btn" id="openIndexBtn" title="רשימת פריטים וחיפוש">כל השאלות</button>
           </div>
         </div>
@@ -156,7 +157,6 @@
                 </div>
               </div>
 
-              <button type="button" class="ctrl-btn hidden" id="openBankBtn" title="בנק 8 הדוגמאות הנגדיות הקטלניות">בנק דוגמאות נגדיות</button>
               <button type="button" class="ctrl-btn" id="shuffleBtn" title="ערבב סדר">ערבב</button>
             </div>
           </div>
@@ -234,7 +234,6 @@
       <div class="reading-tabs" id="readingTabs" role="tablist" aria-label="בחירת תוכן לקריאה">
         <button type="button" class="reading-tab active" role="tab" aria-selected="true" aria-controls="readingContent" data-reading-category="theorems">משפטים והגדרות</button>
         <button type="button" class="reading-tab" role="tab" aria-selected="false" aria-controls="readingContent" data-reading-category="tools">ארגז הכלים</button>
-        <button type="button" class="reading-tab" role="tab" aria-selected="false" aria-controls="readingContent" data-reading-category="counterexamples">דוגמאות נגד</button>
       </div>
       <div class="modal-search-wrap">
         <input type="search" id="readingSearchInput" class="modal-search-input" placeholder="חפש בתוכן..." aria-label="חיפוש בתוכן הקריאה" />
@@ -367,16 +366,16 @@
   <script defer src="js/data/data-a.js?v=9"></script>
   <script defer src="js/data/data-b.js?v=7"></script>
   <script defer src="js/data/data-c.js?v=8"></script>
-  <script defer src="js/core/study-plan.js?v=6"></script>
-  <script defer src="js/core/diagnostics.js?v=6"></script>
+  <script defer src="js/core/study-plan.js?v=7"></script>
+  <script defer src="js/core/diagnostics.js?v=7"></script>
   <script defer src="js/core/deck-engine.js?v=32"></script>
-  <script defer src="js/core/daily-session.js?v=9"></script>
+  <script defer src="js/core/daily-session.js?v=10"></script>
   <script defer src="js/core/exam-sim.js?v=14"></script>
-  <script defer src="js/modules/module-a.js?v=36"></script>
+  <script defer src="js/modules/module-a.js?v=37"></script>
   <script defer src="js/modules/module-b.js?v=21"></script>
   <script defer src="js/modules/module-c.js?v=14"></script>
   <script defer src="js/modules/module-exam.js?v=5"></script>
   <script defer src="js/modules/module-diagnostics.js?v=13"></script>
-  <script defer src="js/app.js?v=31"></script>
+  <script defer src="js/app.js?v=32"></script>
 </body>
 </html>

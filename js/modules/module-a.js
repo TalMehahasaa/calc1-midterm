@@ -410,7 +410,7 @@
   }
 
   function ensureCardSnapshot(card, st) {
-    if (!card || !st || st.mode === 'mode3') return;
+    if (!card || !st) return;
     if (st.extra.snapshotCardId === card.id) return;
     const total = st.mode === 'mode1'
       ? getCheckableUnits(card).length
@@ -427,9 +427,6 @@
   }
 
   function getSessionUnlockedSet(card, st) {
-    if (st.mode === 'mode3') {
-      return new Set();
-    }
     return st.mode === 'mode1' ? st.extra.unlockedUnits : st.extra.recalledTools;
   }
 
@@ -790,7 +787,7 @@
 
   function handleRecallSubmit(rawInput, card, st) {
     const trimmed = stripBidi(rawInput || '').trim();
-    if (!trimmed || !window.CalcRecallMatcher || st.mode === 'mode3') return;
+    if (!trimmed || !window.CalcRecallMatcher) return;
 
     ensureCardSnapshot(card, st);
     const slots = getRecallSlotsForCard(card, st.mode);
@@ -907,7 +904,6 @@
   function getReadingCards(category) {
     const d = getData();
     if (category === 'tools') return d.MODE2_CARDS || [];
-    if (category === 'counterexamples') return d.MODE3_CARDS || [];
     return d.MODE1_CARDS || [];
   }
 
@@ -915,11 +911,6 @@
     if (category === 'tools') {
       return [card.topic, card.goalTitle, card.goalHint, card.pitfall,
         ...(card.tools || []).flatMap(tool => [tool.name, tool.formula, tool.when])].join(' ').toLowerCase();
-    }
-    if (category === 'counterexamples') {
-      return [card.topic, card.title,
-        ...(card.formulas || []).map(formula => typeof formula === 'string' ? formula : `${formula.label || ''} ${formula.expr || ''}`),
-        ...(card.refutations || []).flatMap(item => [item.claim, item.example, item.why])].join(' ').toLowerCase();
     }
     return [card.topic, card.title, card.lead, card.openReq, card.trap, card.trigger,
       ...(card.items || []).flatMap(item => item.dual
@@ -943,28 +934,6 @@
             `).join('')}
           </div>
           ${card.pitfall ? `<div class="reading-note"><strong>שים לב:</strong> ${card.pitfall}</div>` : ''}
-        </article>
-      `;
-    }
-
-    if (category === 'counterexamples') {
-      const formulas = (card.formulas || []).map(formula => typeof formula === 'string'
-        ? `<div class="bank-formula-box">${formula}</div>`
-        : `<div class="bank-formula-box has-label">${formula.label ? `<span class="bank-formula-label">${formula.label}</span>` : ''}<span class="bank-formula-expr">${formula.expr}</span></div>`
-      ).join('');
-      return `
-        <article class="reading-entry">
-          <h3 class="reading-entry-title">${card.title}</h3>
-          <div class="bank-formulas">${formulas}</div>
-          <div class="reading-refutations">
-            ${(card.refutations || []).map((item, index) => `
-              <section class="ce-refutation-item">
-                <div class="ce-ref-claim"><span class="ce-ref-num">${index + 1}</span><span>${item.claim}</span></div>
-                <div class="ce-ref-example"><span class="ce-ref-tag">דוגמה אפשרית</span><span>${item.example}</span></div>
-                <div class="ce-ref-why"><span class="ce-ref-tag is-why">למה היא מפריכה</span><span>${item.why}</span></div>
-              </section>
-            `).join('')}
-          </div>
         </article>
       `;
     }
@@ -1025,8 +994,7 @@
 
     modes: {
       mode1: { label: 'שליפת משפטים והגדרות' },
-      mode2: { label: 'ארגז הכלים לפי מטרה' },
-      mode3: { label: 'דוגמאות נגד קטלניות' }
+      mode2: { label: 'ארגז הכלים לפי מטרה' }
     },
 
     statusLabels: {
@@ -1053,16 +1021,11 @@
       const d = getData();
       if (mode === 'mode1') return d.MODE1_CARDS;
       if (mode === 'mode2') return d.MODE2_CARDS;
-      return d.MODE3_CARDS || [];
+      return [];
     },
 
-    getTopics(mode) {
-      const d = getData();
-      if (mode === 'mode3') {
-        const present = new Set((d.MODE3_CARDS || []).map(c => c.topic));
-        return d.TOPICS.filter(t => present.has(t));
-      }
-      return d.TOPICS;
+    getTopics() {
+      return getData().TOPICS;
     },
 
     createExtraState() {
@@ -1194,25 +1157,6 @@
         promptKicker = 'שליפה הפוכה — שלוף מהזיכרון את כל הכלים והמשפטים שמשיגים מטרה זו:';
         promptTitle = card.goalTitle;
         promptSub = `<div class="prompt-sub">${card.goalHint}</div>`;
-      } else {
-        promptKicker = 'דוגמה נגדית כללית';
-        promptTitle = card.title;
-        const formulasHTML = (card.formulas || []).map(formula => typeof formula === 'string'
-          ? `<div class="bank-formula-box">${formula}</div>`
-          : `
-            <div class="bank-formula-box has-label">
-              ${formula.label ? `<span class="bank-formula-label">${formula.label}</span>` : ''}
-              <span class="bank-formula-expr">${formula.expr}</span>
-            </div>
-          `
-        ).join('');
-        promptSub = `
-          <div class="ce-front-examples">
-            <div class="answer-section-label">התבנית והסדרות</div>
-            <div class="bank-formulas">${formulasHTML}</div>
-            <p>פתח את הכרטיס כדי לראות אילו טענות הדוגמה מפריכה.</p>
-          </div>
-        `;
       }
 
       let hintHTML = '';
@@ -1277,7 +1221,7 @@
         }
       }
 
-      const recallPanelHTML = st.mode === 'mode3' ? '' : renderRecallPanel(card, st);
+      const recallPanelHTML = renderRecallPanel(card, st);
 
       let answerHTML = '';
       const mode1Units = st.mode === 'mode1' ? getCheckableUnits(card) : [];
@@ -1438,34 +1382,6 @@
               </div>
             </div>
           `;
-        } else {
-          const refutationsHTML = card.refutations
-            ? `
-              <div class="ce-refutations-list">
-                ${card.refutations.map((r, i) => `
-                  <div class="ce-refutation-item">
-                    <div class="ce-ref-claim"><span class="ce-ref-num">${i + 1}</span><span>${r.claim}</span></div>
-                    <div class="ce-ref-example"><span class="ce-ref-tag">דוגמה אפשרית</span><span>${r.example}</span></div>
-                    <div class="ce-ref-why"><span class="ce-ref-tag is-why">למה היא מפריכה</span><span>${r.why}</span></div>
-                  </div>
-                `).join('')}
-              </div>
-            `
-            : `
-              <ul class="bank-kills-list">
-                ${(card.kills || []).map(k => `<li>${k}</li>`).join('')}
-              </ul>
-            `;
-
-          answerHTML = `
-            <div class="answer-sheet">
-              ${selfCheckNotesHTML}
-              <div class="notes-card">
-                <div class="bank-kills-label">טענות שהדוגמה מפריכה — דוגמה אפשרית לכל טענה:</div>
-                ${refutationsHTML}
-              </div>
-            </div>
-          `;
         }
       }
 
@@ -1476,13 +1392,13 @@
       const revealBtnHTML = !st.extra.revealed
         ? `
           <div class="reveal-wrap">
-            <button type="button" class="reveal-btn" id="revealBtn">${st.mode === 'mode3' ? 'הצג הפרכות' : 'הצג תשובה'}</button>
-            ${st.mode !== 'mode3' ? `<button type="button" class="hint-btn" id="hintBtn" ${hintBtnDisabled ? 'disabled' : ''}>${hintBtnLabel}</button>` : ''}
+            <button type="button" class="reveal-btn" id="revealBtn">הצג תשובה</button>
+            <button type="button" class="hint-btn" id="hintBtn" ${hintBtnDisabled ? 'disabled' : ''}>${hintBtnLabel}</button>
           </div>
         `
         : (!allCompleted ? `
           <div class="reveal-wrap">
-            <button type="button" class="hint-btn" id="hideAnswerBtn">${st.mode === 'mode3' ? 'הסתר הפרכות' : 'הסתר תשובה'}</button>
+            <button type="button" class="hint-btn" id="hideAnswerBtn">הסתר תשובה</button>
           </div>
         ` : '');
 
@@ -1938,13 +1854,7 @@
         .map(u => `${u.data.label || ''} ${u.data.text || ''} ${u.data.note || ''}`)
         .join(' ');
       const toolsText = (card.tools || []).map(t => `${t.name || ''} ${t.when || ''}`).join(' ');
-      const ceText = [
-        ...(card.claims || []),
-        ...(card.formulas || []).map(f => typeof f === 'string' ? f : `${f.expr} ${f.label || ''}`),
-        ...(card.refutations || []).map(r => `${r.claim} ${r.example} ${r.why}`),
-        ...(card.kills || [])
-      ].join(' ');
-      return `${card.title || ''} ${card.goalTitle || ''} ${card.topic || ''} ${card.trigger || ''} ${card.trap || ''} ${itemsText} ${toolsText} ${ceText}`;
+      return `${card.title || ''} ${card.goalTitle || ''} ${card.topic || ''} ${card.trigger || ''} ${card.trap || ''} ${itemsText} ${toolsText}`;
     },
 
     renderReadingContent
