@@ -676,6 +676,10 @@ body[data-mode="mode2"] .card-prompt {
   min-height: 10.5em;
 }
 
+body[data-module="modA"] .index-card:has(.answer-sheet) .card-prompt {
+  min-height: 0;
+}
+
 .prompt-kicker {
   font-size: 0.82em;
   font-weight: 500;
@@ -2338,6 +2342,27 @@ html[data-theme="dark"] .reveal-main-btn { color: #0b0d14; }
 
 .hint-step-btn:disabled { opacity: 0.45; cursor: default; }
 
+@media (max-width: 640px) {
+  .open-question-mobile-controls {
+    display: grid;
+  }
+
+  .open-question-review-copy {
+    margin: 0 0 12px;
+    color: var(--ink-secondary);
+    font-size: 0.9rem;
+  }
+
+  #openSolutionHeading {
+    scroll-margin-block-start: 16px;
+  }
+
+  #openSolutionHeading:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+}
+
 .hints-stack {
   padding: 0 1.3rem 1rem;
   display: flex;
@@ -3978,9 +4003,41 @@ a:focus-visible {
 @media (min-width: 720px) {
   .daily-hub {
     display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 12px;
-    align-items: stretch;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px 16px;
+  }
+
+  @supports (grid-template-rows: subgrid) {
+    .daily-hub > .daily-card {
+      display: grid;
+      grid-row: span 3;
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: subgrid;
+    }
+  }
+
+  .daily-hub .daily-set-list {
+    display: grid;
+    grid-auto-rows: 1fr;
+    flex: 1;
+    gap: 8px;
+  }
+
+  .daily-set-card .daily-set-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .daily-set-card .daily-set-row {
+    gap: 8px;
+    padding: 10px;
+  }
+
+  .daily-set-card .daily-set-row:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+
+  .daily-set-card .daily-set-row-arrow {
+    display: none;
   }
 }
 
@@ -3994,13 +4051,6 @@ a:focus-visible {
   flex-direction: column;
   gap: 10px;
   flex: 1;
-}
-
-.daily-set-title-row {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 8px;
 }
 
 .daily-set-counter {
@@ -5521,6 +5571,67 @@ html[data-theme="dark"] .grader-miss-personal {
   box-shadow: none;
 }
 
+.daily-hub > .daily-card {
+  padding: 16px;
+  border-color: var(--accent-border);
+}
+
+.daily-hub > .daily-card.is-done {
+  border-color: var(--teal-border);
+}
+
+.home-track-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 1.12rem;
+}
+
+.home-track-icon {
+  display: grid;
+  place-items: center;
+  inline-size: 34px;
+  block-size: 34px;
+  flex: none;
+  color: var(--accent);
+  background: var(--accent-soft);
+  border-radius: var(--radius-control);
+}
+
+.home-track-progress {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+}
+
+.daily-hub .daily-set-row {
+  min-height: 44px;
+}
+
+.daily-hub .daily-card-actions {
+  margin-top: 0;
+}
+
+.home-mobile-study-actions {
+  display: none;
+}
+
+@media (max-width: 640px) {
+  .home-mobile-study-actions {
+    display: grid;
+    gap: 8px;
+  }
+
+  .home-mobile-study-actions button {
+    min-height: 44px;
+  }
+
+  #homeView .daily-hub .daily-card-actions {
+    display: none;
+  }
+}
+
 .home-single-strip {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 1px minmax(0, 1fr) minmax(0, 1fr);
@@ -5530,7 +5641,6 @@ html[data-theme="dark"] .grader-miss-personal {
   border: 1px solid var(--border-ink);
   border-radius: var(--radius);
   padding: 0.75rem 1rem;
-  box-shadow: var(--shadow-sm);
 }
 
 .home-strip-col {
@@ -5597,13 +5707,6 @@ html[data-theme="dark"] .grader-miss-personal {
     font-size: 1.3rem;
   }
 }
-
-@media (min-width: 721px) {
-  .daily-set-list {
-    min-height: 172px;
-  }
-}
-
 
 /* Dedicated Daily Session Focus View */
 .daily-view-stack {

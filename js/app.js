@@ -101,13 +101,18 @@
       <button type="button" class="preset-pill ${p.id === dailySet.presetId ? 'active' : ''}" data-set-preset="${p.id}" aria-pressed="${p.id === dailySet.presetId ? 'true' : 'false'}">${p.label}</button>
     `).join('');
 
+    const practiceLabels = {
+      open: 'שאלות פתוחות',
+      bugs: 'ציד באגים',
+      mcq: 'אמריקאיות'
+    };
     const setRowsHtml = dailySet.rows.map(r => {
       const metaHtml = r.isDone
         ? `${window.CalcIcons.svg('check', { size: 13 })} <span>${r.done}/${r.total}</span>`
         : `<span>${r.done}/${r.total}</span>`;
       return `
         <button type="button" class="daily-set-row ${r.isDone ? 'is-done' : ''}" data-set-bucket="${r.key}">
-          <span class="daily-set-row-label">${r.label}</span>
+          <span class="daily-set-row-label">${practiceLabels[r.key] || r.label}</span>
           <span class="daily-set-row-meta ${r.isDone ? 'is-done' : ''}">${metaHtml}</span>
           <span class="daily-set-row-arrow" aria-hidden="true">${window.CalcIcons.svg('arrowLeft', { size: 14 })}</span>
         </button>
@@ -122,36 +127,46 @@
     homeEl.innerHTML = `
       <section class="home-hero home-hero-minimal">
         <h1 class="home-hero-title">חדו״א 1ת — הכנה לבוחן אמצע</h1>
-        <div class="home-single-strip" aria-label="סיכום התקדמות">
-          <div class="home-strip-col">
-            <div class="home-strip-head">
-              <span>משפטים היום</span>
-            </div>
-            <div class="home-strip-big">${srs.reviewedToday}</div>
-          </div>
+        <div class="home-mobile-study-actions">
+          <button type="button" class="daily-primary-btn ${srs.isAllDone ? 'is-teal' : ''}" data-start-daily="srs">
+            ${window.CalcIcons.svg(srs.isAllDone ? 'refreshCw' : 'play', { size: 14, filled: !srs.isAllDone })}
+            <span>${srsPrimaryLabel}</span>
+          </button>
+          <button type="button" class="ctrl-btn daily-secondary-btn" data-start-daily="practice">
+            ${setPrimaryLabel}
+          </button>
+        </div>
+      </section>
 
-          <div class="home-strip-col">
-            <div class="home-strip-head">
-              <span>שאלות היום</span>
-            </div>
-            <div class="home-strip-big">${dailySet.practicedToday || 0}</div>
+      <section class="home-single-strip" aria-label="סיכום התקדמות">
+        <div class="home-strip-col">
+          <div class="home-strip-head">
+            <span>משפטים היום</span>
           </div>
+          <div class="home-strip-big">${srs.reviewedToday}</div>
+        </div>
 
-          <span class="home-strip-sep" aria-hidden="true"></span>
-
-          <div class="home-strip-col">
-            <div class="home-strip-head">
-              <span>לטווח ארוך</span>
-            </div>
-            <div class="home-strip-big" dir="ltr">${srs.strongCount}<span class="home-metric-den">/${srs.totalModA}</span></div>
+        <div class="home-strip-col">
+          <div class="home-strip-head">
+            <span>שאלות היום</span>
           </div>
+          <div class="home-strip-big">${dailySet.practicedToday || 0}</div>
+        </div>
 
-          <div class="home-strip-col">
-            <div class="home-strip-head">
-              <span>סה״כ שאלות בוחן</span>
-            </div>
-            <div class="home-strip-big">${totalExamPracticed}</div>
+        <span class="home-strip-sep" aria-hidden="true"></span>
+
+        <div class="home-strip-col">
+          <div class="home-strip-head">
+            <span>לטווח ארוך</span>
           </div>
+          <div class="home-strip-big" dir="ltr">${srs.strongCount}<span class="home-metric-den">/${srs.totalModA}</span></div>
+        </div>
+
+        <div class="home-strip-col">
+          <div class="home-strip-head">
+            <span>סה״כ שאלות בוחן</span>
+          </div>
+          <div class="home-strip-big">${totalExamPracticed}</div>
         </div>
       </section>
 
@@ -160,19 +175,19 @@
         <!-- Track 1: Daily Theorem & Tool Recall (SRS) -->
         <article class="daily-card daily-srs-card ${srs.isAllDone ? 'is-done' : ''}">
           <div class="daily-card-head">
-            <div class="daily-card-kicker">
-              <span>1 · שינון יומי</span>
-            </div>
+            <h2 class="daily-card-title home-track-title">
+              <span class="home-track-icon">${window.CalcIcons.svg('bookOpen', { size: 19 })}</span>
+              שינון יומי
+            </h2>
             ${srsBadge}
           </div>
 
           <div class="daily-card-body">
-            <div class="daily-set-title-row">
-              <h2 class="daily-card-title">משפטים וכלים</h2>
-              <span class="daily-set-counter">${srs.done}/${srs.total}</span>
-            </div>
-            <div class="daily-set-bar">
-              <div class="daily-set-fill" style="transform:scaleX(${(srs.pct || 0) / 100});"></div>
+            <div class="home-track-progress" role="group" aria-label="התקדמות בשינון היומי">
+              <div class="daily-set-bar" aria-hidden="true">
+                <div class="daily-set-fill" style="transform:scaleX(${(srs.pct || 0) / 100});"></div>
+              </div>
+              <span class="daily-set-counter" dir="ltr">${srs.done}/${srs.total}</span>
             </div>
             <div class="daily-set-list">
               ${srsRowsHtml}
@@ -180,7 +195,7 @@
           </div>
 
           <div class="daily-card-actions">
-            <button type="button" class="daily-primary-btn ${srs.isAllDone ? 'is-teal' : ''}" id="startDailySrsBtn">
+            <button type="button" class="daily-primary-btn ${srs.isAllDone ? 'is-teal' : ''}" data-start-daily="srs">
               ${window.CalcIcons.svg(srs.isAllDone ? 'refreshCw' : 'play', { size: 14, filled: !srs.isAllDone })}
               <span>${srsPrimaryLabel}</span>
             </button>
@@ -190,21 +205,21 @@
         <!-- Track 2: Daily Practice Set -->
         <article class="daily-card daily-set-card ${dailySet.isAllDone ? 'is-done' : ''}">
           <div class="daily-card-head">
-            <div class="daily-card-kicker">
-              <span>2 · תרגול יומי</span>
-            </div>
+            <h2 class="daily-card-title home-track-title">
+              <span class="home-track-icon">${window.CalcIcons.svg('listChecks', { size: 19 })}</span>
+              תרגול יומי
+            </h2>
             <div class="preset-switcher" role="group" aria-label="גודל הסט היומי">
               ${presetButtonsHtml}
             </div>
           </div>
 
           <div class="daily-card-body">
-            <div class="daily-set-title-row">
-              <h2 class="daily-card-title">שאלות פתוחות, באגים ואמריקאיות</h2>
-              <span class="daily-set-counter">${dailySet.done}/${dailySet.total}</span>
-            </div>
-            <div class="daily-set-bar">
-              <div class="daily-set-fill" style="transform:scaleX(${(dailySet.pct || 0) / 100});"></div>
+            <div class="home-track-progress" role="group" aria-label="התקדמות בתרגול היומי">
+              <div class="daily-set-bar" aria-hidden="true">
+                <div class="daily-set-fill" style="transform:scaleX(${(dailySet.pct || 0) / 100});"></div>
+              </div>
+              <span class="daily-set-counter" dir="ltr">${dailySet.done}/${dailySet.total}</span>
             </div>
             <div class="daily-set-list">
               ${setRowsHtml}
@@ -212,7 +227,7 @@
           </div>
 
           <div class="daily-card-actions">
-            <button type="button" class="daily-primary-btn ${dailySet.isAllDone ? 'is-teal' : ''}" id="startDailySetBtn">
+            <button type="button" class="daily-primary-btn ${dailySet.isAllDone ? 'is-teal' : ''}" data-start-daily="practice">
               ${window.CalcIcons.svg(dailySet.isAllDone ? 'refreshCw' : 'play', { size: 14, filled: !dailySet.isAllDone })}
               <span>${setPrimaryLabel}</span>
             </button>
@@ -240,9 +255,8 @@
       });
     });
 
-    const srsBtn = document.getElementById('startDailySrsBtn');
-    if (srsBtn) {
-      srsBtn.addEventListener('click', () => {
+    homeEl.querySelectorAll('[data-start-daily="srs"]').forEach(btn => {
+      btn.addEventListener('click', () => {
         if (srs.isAllDone) {
           window.CalcStudyPlan.addExtraSrsBatch();
           renderHomeDashboard();
@@ -251,7 +265,7 @@
           openDaily('srs', srs.nextRow ? srs.nextRow.key : null, {}, true);
         }
       });
-    }
+    });
 
     // Bind Daily Set preset switcher
     homeEl.querySelectorAll('[data-set-preset]').forEach(btn => {
@@ -271,9 +285,8 @@
     });
 
     // Bind Daily Set primary CTA
-    const setBtn = document.getElementById('startDailySetBtn');
-    if (setBtn) {
-      setBtn.addEventListener('click', () => {
+    homeEl.querySelectorAll('[data-start-daily="practice"]').forEach(btn => {
+      btn.addEventListener('click', () => {
         if (dailySet.isAllDone) {
           window.CalcStudyPlan.regenerateDailySet(true);
           renderHomeDashboard();
@@ -282,7 +295,7 @@
           openDaily('practice', dailySet.nextRow ? dailySet.nextRow.key : null, {}, true);
         }
       });
-    }
+    });
 
     // Bind Free-Access module cards
     homeEl.querySelectorAll('[data-open-mod]').forEach(btn => {

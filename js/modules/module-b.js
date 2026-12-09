@@ -6,6 +6,19 @@
 
   const { STORAGE_KEYS, StorageAdapter } = window.CalcStorage;
   const { showToast, scrollCardIntoViewIfNeeded, renderKaTeX, truncateSafeMath, escapeAttr, openModal, closeModal } = window.CalcUtils;
+  const mobileLayout = window.matchMedia('(max-width: 640px)');
+
+  function revealOpenSolution(st) {
+    st.extra.revealLevel = 3;
+    window.DeckEngine.renderCard();
+    if (mobileLayout.matches) {
+      const heading = document.getElementById('openSolutionHeading');
+      if (heading) {
+        heading.focus({ preventScroll: true });
+        heading.scrollIntoView({ block: 'start' });
+      }
+    }
+  }
 
   function loadGraderMisses() {
     return StorageAdapter.getJSON(STORAGE_KEYS.modB.GRADER_MISSES, []);
@@ -447,7 +460,7 @@
     },
 
     canRate(card, st) {
-      return st.mode === 'mode1' ? true : st.extra.bugAnswered;
+      return st.mode === 'mode1' ? !mobileLayout.matches || st.extra.revealLevel >= 3 : st.extra.bugAnswered;
     },
 
     matchesReviewFilter(card, st) {
@@ -555,6 +568,7 @@
 
     renderBody(card, st) {
       if (st.mode === 'mode1') {
+        const solutionRevealed = st.extra.revealLevel >= 3;
         const hintsHTML = [];
         if (st.extra.revealLevel >= 1) {
           hintsHTML.push(`
@@ -574,13 +588,14 @@
         }
 
         let controlsHTML = '';
-        if (st.extra.revealLevel < 3) {
+        if (!solutionRevealed) {
           const nextHintLabel = st.extra.revealLevel === 0 ? 'רמז 1 — כיוון' : 'רמז 2 — שלד';
           const hintDisabled = st.extra.revealLevel >= 2;
+          const revealButton = '<button type="button" class="reveal-main-btn" id="revealFullBtn">הצג פתרון מלא</button>';
+          const hintButton = `<button type="button" class="hint-step-btn" id="nextHintBtn" ${hintDisabled ? 'disabled' : ''}>${hintDisabled ? 'כל הרמזים הוצגו' : nextHintLabel}</button>`;
           controlsHTML = `
-            <div class="reveal-controls">
-              <button type="button" class="reveal-main-btn" id="revealFullBtn">הצג פתרון מלא</button>
-              <button type="button" class="hint-step-btn" id="nextHintBtn" ${hintDisabled ? 'disabled' : ''}>${hintDisabled ? 'כל הרמזים הוצגו' : nextHintLabel}</button>
+            <div class="reveal-controls${mobileLayout.matches ? ' open-question-mobile-controls' : ''}">
+              ${mobileLayout.matches ? hintButton + revealButton : revealButton + hintButton}
             </div>
           `;
         } else {
@@ -592,7 +607,7 @@
         }
 
         let solutionHTML = '';
-        if (st.extra.revealLevel >= 3) {
+        if (solutionRevealed) {
           const prevDiag = loadDiagLog()[card.id] || null;
           const prevStepSet = new Set((prevDiag && prevDiag.stepIndices) || []);
           const prevGraderFlag = Boolean(prevDiag && prevDiag.missedGrader);
@@ -634,9 +649,10 @@
               ${prevNoteBannerHTML}
               <div class="solution-box">
                 <div class="solution-header">
-                  <span class="section-label">פתרון פורמלי מלא (${card.exam}${card.examRef ? ` · ${card.examRef}` : ''})</span>
+                  <span class="section-label" id="openSolutionHeading" tabindex="-1">פתרון פורמלי מלא (${card.exam}${card.examRef ? ` · ${card.examRef}` : ''})</span>
                   <span class="final-answer-pill">תשובה: ${card.finalAnswer}</span>
                 </div>
+                ${mobileLayout.matches ? '<p class="open-question-review-copy">השווה את מה שכתבת לפתרון וסמן איך הלך.</p>' : ''}
                 ${stepsHTML}
                 ${pdfBarHTML}
               </div>
@@ -652,7 +668,9 @@
 
         return `
           <div class="card-prompt">
-            <div class="prompt-kicker">פתור על דף לבד (בלי רמזים) — ורק אחר כך בדוק מול הפתרון:</div>
+            ${mobileLayout.matches
+              ? (solutionRevealed ? '' : '<div class="prompt-kicker">פתור על דף. אם נתקעת, פתח רמז.</div>')
+              : '<div class="prompt-kicker">פתור על דף לבד (בלי רמזים) — ורק אחר כך בדוק מול הפתרון:</div>'}
             <div class="question-box">
               <div class="question-text">${card.question}</div>
               ${card.eq ? `<div class="eq-block">$$${card.eq}$$</div>` : ''}
@@ -730,6 +748,7 @@
 
     renderExtraFooter(card, st) {
       if (!st.extra.stuckDiagOpen) return '';
+      if (st.mode === 'mode1' && !this.canRate(card, st)) return '';
       const cardSkills = getCardSkills(card);
       const safePrimarySkill = escapeAttr(cardSkills[0]);
 
@@ -853,10 +872,7 @@
 
       const revealFullBtn = stage.querySelector('#revealFullBtn');
       if (revealFullBtn) {
-        revealFullBtn.addEventListener('click', () => {
-          st.extra.revealLevel = 3;
-          window.DeckEngine.renderCard();
-        });
+        revealFullBtn.addEventListener('click', () => revealOpenSolution(st));
       }
 
       const hideAnswerBtn = stage.querySelector('#hideAnswerBtn');
@@ -865,6 +881,7 @@
           st.extra.revealLevel = 0;
           st.extra.stuckDiagOpen = false;
           window.DeckEngine.renderCard();
+          if (mobileLayout.matches) document.getElementById('revealFullBtn')?.focus();
         });
       }
 
@@ -1020,6 +1037,7 @@
     },
 
     renderMobilePrimaryAction(card, st) {
+      if (st.mode === 'mode1') return '<span class="sticky-hint-text">פתרון עצמאי</span>';
       if (st.mode !== 'mode2') return '';
       return `
         <button type="button" class="hint-btn" id="mobBugHintBtn" ${st.extra.bugHintShown ? 'disabled' : ''}>${st.extra.bugHintShown ? 'רמז הוצג' : 'הצג רמז'}</button>
@@ -1041,8 +1059,7 @@
       if (st.mode === 'mode1') {
         if (e.code === 'Space' && st.extra.revealLevel < 3) {
           e.preventDefault();
-          st.extra.revealLevel = 3;
-          window.DeckEngine.renderCard();
+          revealOpenSolution(st);
           return true;
         }
         if ((e.key === 'h' || e.key === 'H' || e.key === 'י') && st.extra.revealLevel < 2) {
@@ -1250,4 +1267,9 @@
 
   window.CalcModules = window.CalcModules || {};
   window.CalcModules.modB = ModuleB;
+
+  mobileLayout.addEventListener('change', () => {
+    const { module, mode } = document.body.dataset;
+    if (module === 'modB' && mode === 'mode1') window.DeckEngine.renderCard();
+  });
 })();
