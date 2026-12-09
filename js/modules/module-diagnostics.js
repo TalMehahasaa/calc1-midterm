@@ -138,7 +138,7 @@
           <div class="diag-card diag-empty-card">
             <div class="diag-empty-copy">
               <div class="diag-empty-title">כרגע אין נקודות חולשה בולטות</div>
-              <div class="diag-empty-text">השליטה שלך עקבית במה שתורגל עד עכשיו. המשך לשאלות חדשות או לסימולציית בוחן.</div>
+              <div class="diag-empty-text">השליטה שלך עקבית במה שתורגל עד עכשיו. המשך לשאלות חדשות<span class="exam-sim-entry"> או לסימולציית בוחן</span>.</div>
             </div>
           </div>
         </section>
@@ -155,7 +155,7 @@
           <div class="diag-row-sub">${ins.evidence}</div>
         </div>
         ${ins.action ? `
-          <button type="button" class="diag-btn is-primary" data-diag-insight="${idx}">
+          <button type="button" class="diag-btn is-primary${ins.action.targetMod === 'examSim' ? ' exam-sim-entry' : ''}" data-diag-insight="${idx}">
             <span>${escHtml(ins.action.label)}</span>
             ${window.CalcIcons.svg('arrowLeft', { size: 14 })}
           </button>

@@ -122,7 +122,7 @@
 
   const ModuleExam = {
     id: 'modExam',
-    title: 'שאלות בוחן — חדו״א 1ת',
+    title: 'שאלות בוחן',
     subtitle: 'פתוחות (52 נק׳), ציד באגים, נכון/מלכודת ואמריקאיות (48 נק׳)',
     indexBtnLabel: 'כל השאלות',
     indexModalTitle: 'כל השאלות ומעקב שליטה',

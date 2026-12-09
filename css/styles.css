@@ -151,10 +151,6 @@ canvas {
   gap: 16px;
 }
 
-body[data-module="home"] .app-shell {
-  max-width: 1080px;
-}
-
 .module-view-stack {
   display: flex;
   flex-direction: column;
@@ -171,6 +167,13 @@ body[data-module="home"] .app-shell {
   display: flex;
   flex-direction: column;
   gap: 0.55rem;
+}
+
+.module-view-stack > .top-header {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  padding: 0;
 }
 
 .header-row {
@@ -3086,7 +3089,7 @@ html[data-theme="dark"] .tf-btn.tf-false:hover:not(:disabled) { color: #0B1220; 
     padding-bottom: calc(1.5rem + env(safe-area-inset-bottom, 0px));
   }
 
-  /* 2-row Mobile Navbar: Compact Brand + Utils on top, 4-col Tab Grid below */
+  /* Mobile navigation: utilities above four tabs */
   .global-nav {
     flex-direction: column-reverse;
     align-items: stretch;
@@ -3130,7 +3133,7 @@ html[data-theme="dark"] .tf-btn.tf-false:hover:not(:disabled) { color: #0B1220; 
 
   .global-nav-tabs {
     display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 0.16rem;
     width: 100%;
     overflow: visible;
@@ -3144,12 +3147,17 @@ html[data-theme="dark"] .tf-btn.tf-false:hover:not(:disabled) { color: #0B1220; 
     flex-direction: column;
     justify-content: center;
     gap: 0.12rem;
-    min-height: 42px;
+    min-height: 44px;
     padding: 0.24rem 0.1rem;
     font-size: 0.68rem;
     line-height: 1.1;
     border-radius: 8px;
     text-align: center;
+  }
+
+  .exam-sim-entry,
+  .diag-btn.exam-sim-entry {
+    display: none;
   }
 
   /* Compact Module Header & Collapsible Filters on Mobile so Card sits HIGH */
@@ -3170,11 +3178,25 @@ html[data-theme="dark"] .tf-btn.tf-false:hover:not(:disabled) { color: #0B1220; 
     display: none;
   }
 
-  #openIndexBtn {
-    min-height: 36px;
-    min-width: auto;
-    padding: 0.25rem 0.7rem;
+  .module-view-stack .header-row {
+    gap: 0.4rem;
+  }
+
+  .module-view-stack .header-actions {
+    flex-wrap: wrap;
+  }
+
+  .module-view-stack .header-actions .icon-btn {
+    min-height: 40px;
+    padding-inline: 0.6rem;
     font-size: 0.8rem;
+  }
+
+  #controlsPanel:not(.mobile-expanded) {
+    padding: 0;
+    background: transparent;
+    border-color: transparent;
+    box-shadow: none;
   }
 
   .controls-panel {
@@ -3209,7 +3231,7 @@ html[data-theme="dark"] .tf-btn.tf-false:hover:not(:disabled) { color: #0B1220; 
     display: inline-flex;
     align-items: center;
     gap: 0.3rem;
-    min-height: 34px;
+    min-height: 40px;
     padding: 0.2rem 0.65rem;
     border-radius: 8px;
     border: 1px solid var(--border-ink);

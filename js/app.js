@@ -234,7 +234,7 @@
         <div class="home-quick-links">
           <button type="button" class="ctrl-btn" data-open-mod="modA" data-open-mode="mode1">משפטים וכלים</button>
           <button type="button" class="ctrl-btn" data-open-mod="modExam" data-open-mode="mode1">שאלות בוחן</button>
-          <button type="button" class="ctrl-btn" id="homeOpenExamSimBtn">סימולציית בוחן</button>
+          <button type="button" class="ctrl-btn exam-sim-entry" id="homeOpenExamSimBtn">סימולציית בוחן</button>
           <button type="button" class="ctrl-btn" id="homeOpenBankBtn">דוגמאות נגדיות</button>
         </div>
       </section>
@@ -372,6 +372,11 @@
   }
 
   function openExamSim(updateHash = true) {
+    if (window.matchMedia('(max-width: 640px)').matches) {
+      if (!updateHash) window.history.replaceState(window.history.state, '', '#home');
+      openHome(updateHash);
+      return;
+    }
     if (!window.CalcExamSim) {
       openHome(updateHash);
       return;
