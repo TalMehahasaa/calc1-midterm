@@ -49,7 +49,7 @@
       const st = {
         mode: 'mode1',
         blindMix: true,
-        statusFilter: 'all',
+        statusFilter: mod.id === 'modExam' ? 'unmastered' : 'all',
         selectedTopics: new Set(mod.getTopics('mode1')),
         selectedExams: new Set(mod.getExams ? mod.getExams('mode1') : []),
         cardIdsFilter: null,
@@ -953,7 +953,7 @@
     activeState.selectedTopics = new Set(activeMod.getTopics(newMode));
     activeState.cardIdsFilter = null;
     if (activeMod.getExams) activeState.selectedExams = new Set(activeMod.getExams(newMode));
-    activeState.statusFilter = 'all';
+    activeState.statusFilter = activeMod.id === 'modExam' ? 'unmastered' : 'all';
     syncHeaderAndChrome(false);
     renderFilterMenus();
     rebuildDeck(activeState.blindMix);
@@ -1108,7 +1108,7 @@
       activeState.selectedTopics = new Set(mod.getTopics(opts.mode));
       if (mod.getExams) activeState.selectedExams = new Set(mod.getExams(opts.mode));
       activeState.cardIdsFilter = null;
-      activeState.statusFilter = 'all';
+      activeState.statusFilter = mod.id === 'modExam' ? 'unmastered' : 'all';
       activeState.deck = [];
       needsRebuild = true;
     }

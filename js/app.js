@@ -297,7 +297,7 @@
           mode: btn.getAttribute('data-open-mode'),
           resetTopics: true,
           resetExams: true,
-          statusFilter: 'all'
+          statusFilter: btn.getAttribute('data-open-mod') === 'modExam' ? 'unmastered' : 'all'
         });
       });
     });
