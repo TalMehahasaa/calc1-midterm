@@ -1,0 +1,520 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-09T16:28:35.629Z",
+  "title": "Design System: חדו״א 1ת — הכנה לבוחן אמצע",
+  "extensions": {
+    "colorMeta": {
+      "primary": {
+        "role": "primary",
+        "displayName": "כחול קובלט",
+        "tonalRamp": [
+          "oklch(15% 0.2172 264.4)",
+          "oklch(25% 0.2172 264.4)",
+          "oklch(36% 0.2172 264.4)",
+          "oklch(48% 0.2172 264.4)",
+          "oklch(60% 0.2172 264.4)",
+          "oklch(72% 0.2172 264.4)",
+          "oklch(84% 0.2172 264.4)",
+          "oklch(95% 0.2172 264.4)"
+        ]
+      },
+      "primary-hover": {
+        "role": "primary",
+        "tonalRamp": [
+          "oklch(15% 0.1809 265.6)",
+          "oklch(25% 0.1809 265.6)",
+          "oklch(36% 0.1809 265.6)",
+          "oklch(48% 0.1809 265.6)",
+          "oklch(60% 0.1809 265.6)",
+          "oklch(72% 0.1809 265.6)",
+          "oklch(84% 0.1809 265.6)",
+          "oklch(95% 0.1809 265.6)"
+        ]
+      },
+      "primary-tint": {
+        "role": "primary",
+        "tonalRamp": [
+          "oklch(15% 0.2172 264.4)",
+          "oklch(25% 0.2172 264.4)",
+          "oklch(36% 0.2172 264.4)",
+          "oklch(48% 0.2172 264.4)",
+          "oklch(60% 0.2172 264.4)",
+          "oklch(72% 0.2172 264.4)",
+          "oklch(84% 0.2172 264.4)",
+          "oklch(95% 0.2172 264.4)"
+        ]
+      },
+      "primary-border": {
+        "role": "primary",
+        "tonalRamp": [
+          "oklch(15% 0.2172 264.4)",
+          "oklch(25% 0.2172 264.4)",
+          "oklch(36% 0.2172 264.4)",
+          "oklch(48% 0.2172 264.4)",
+          "oklch(60% 0.2172 264.4)",
+          "oklch(72% 0.2172 264.4)",
+          "oklch(84% 0.2172 264.4)",
+          "oklch(95% 0.2172 264.4)"
+        ]
+      },
+      "success": {
+        "role": "secondary",
+        "tonalRamp": [
+          "oklch(15% 0.1699 149.2)",
+          "oklch(25% 0.1699 149.2)",
+          "oklch(36% 0.1699 149.2)",
+          "oklch(48% 0.1699 149.2)",
+          "oklch(60% 0.1699 149.2)",
+          "oklch(72% 0.1699 149.2)",
+          "oklch(84% 0.1699 149.2)",
+          "oklch(95% 0.1699 149.2)"
+        ]
+      },
+      "warning": {
+        "role": "secondary",
+        "tonalRamp": [
+          "oklch(15% 0.1455 49.0)",
+          "oklch(25% 0.1455 49.0)",
+          "oklch(36% 0.1455 49.0)",
+          "oklch(48% 0.1455 49.0)",
+          "oklch(60% 0.1455 49.0)",
+          "oklch(72% 0.1455 49.0)",
+          "oklch(84% 0.1455 49.0)",
+          "oklch(95% 0.1455 49.0)"
+        ]
+      },
+      "error": {
+        "role": "secondary",
+        "tonalRamp": [
+          "oklch(15% 0.2152 27.3)",
+          "oklch(25% 0.2152 27.3)",
+          "oklch(36% 0.2152 27.3)",
+          "oklch(48% 0.2152 27.3)",
+          "oklch(60% 0.2152 27.3)",
+          "oklch(72% 0.2152 27.3)",
+          "oklch(84% 0.2152 27.3)",
+          "oklch(95% 0.2152 27.3)"
+        ]
+      },
+      "desk": {
+        "role": "neutral",
+        "displayName": "אפור קר",
+        "tonalRamp": [
+          "oklch(15% 0.0045 258.3)",
+          "oklch(25% 0.0045 258.3)",
+          "oklch(36% 0.0045 258.3)",
+          "oklch(48% 0.0045 258.3)",
+          "oklch(60% 0.0045 258.3)",
+          "oklch(72% 0.0045 258.3)",
+          "oklch(84% 0.0045 258.3)",
+          "oklch(95% 0.0045 258.3)"
+        ]
+      },
+      "surface": {
+        "role": "neutral",
+        "tonalRamp": [
+          "oklch(15% 0.0000 0.0)",
+          "oklch(25% 0.0000 0.0)",
+          "oklch(36% 0.0000 0.0)",
+          "oklch(48% 0.0000 0.0)",
+          "oklch(60% 0.0000 0.0)",
+          "oklch(72% 0.0000 0.0)",
+          "oklch(84% 0.0000 0.0)",
+          "oklch(95% 0.0000 0.0)"
+        ]
+      },
+      "surface-subtle": {
+        "role": "neutral",
+        "tonalRamp": [
+          "oklch(15% 0.0074 260.7)",
+          "oklch(25% 0.0074 260.7)",
+          "oklch(36% 0.0074 260.7)",
+          "oklch(48% 0.0074 260.7)",
+          "oklch(60% 0.0074 260.7)",
+          "oklch(72% 0.0074 260.7)",
+          "oklch(84% 0.0074 260.7)",
+          "oklch(95% 0.0074 260.7)"
+        ]
+      },
+      "surface-answer": {
+        "role": "neutral",
+        "tonalRamp": [
+          "oklch(15% 0.0029 264.5)",
+          "oklch(25% 0.0029 264.5)",
+          "oklch(36% 0.0029 264.5)",
+          "oklch(48% 0.0029 264.5)",
+          "oklch(60% 0.0029 264.5)",
+          "oklch(72% 0.0029 264.5)",
+          "oklch(84% 0.0029 264.5)",
+          "oklch(95% 0.0029 264.5)"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "דיו כהה",
+        "tonalRamp": [
+          "oklch(15% 0.0318 264.7)",
+          "oklch(25% 0.0318 264.7)",
+          "oklch(36% 0.0318 264.7)",
+          "oklch(48% 0.0318 264.7)",
+          "oklch(60% 0.0318 264.7)",
+          "oklch(72% 0.0318 264.7)",
+          "oklch(84% 0.0318 264.7)",
+          "oklch(95% 0.0318 264.7)"
+        ]
+      },
+      "ink-secondary": {
+        "role": "neutral",
+        "tonalRamp": [
+          "oklch(15% 0.0292 259.8)",
+          "oklch(25% 0.0292 259.8)",
+          "oklch(36% 0.0292 259.8)",
+          "oklch(48% 0.0292 259.8)",
+          "oklch(60% 0.0292 259.8)",
+          "oklch(72% 0.0292 259.8)",
+          "oklch(84% 0.0292 259.8)",
+          "oklch(95% 0.0292 259.8)"
+        ]
+      },
+      "ink-muted": {
+        "role": "neutral",
+        "tonalRamp": [
+          "oklch(15% 0.0314 265.3)",
+          "oklch(25% 0.0314 265.3)",
+          "oklch(36% 0.0314 265.3)",
+          "oklch(48% 0.0314 265.3)",
+          "oklch(60% 0.0314 265.3)",
+          "oklch(72% 0.0314 265.3)",
+          "oklch(84% 0.0314 265.3)",
+          "oklch(95% 0.0314 265.3)"
+        ]
+      },
+      "border-ink": {
+        "role": "neutral",
+        "tonalRamp": [
+          "oklch(15% 0.0318 264.7)",
+          "oklch(25% 0.0318 264.7)",
+          "oklch(36% 0.0318 264.7)",
+          "oklch(48% 0.0318 264.7)",
+          "oklch(60% 0.0318 264.7)",
+          "oklch(72% 0.0318 264.7)",
+          "oklch(84% 0.0318 264.7)",
+          "oklch(95% 0.0318 264.7)"
+        ]
+      },
+      "border-soft": {
+        "role": "neutral",
+        "tonalRamp": [
+          "oklch(15% 0.0318 264.7)",
+          "oklch(25% 0.0318 264.7)",
+          "oklch(36% 0.0318 264.7)",
+          "oklch(48% 0.0318 264.7)",
+          "oklch(60% 0.0318 264.7)",
+          "oklch(72% 0.0318 264.7)",
+          "oklch(84% 0.0318 264.7)",
+          "oklch(95% 0.0318 264.7)"
+        ]
+      },
+      "dark-primary": {
+        "role": "primary",
+        "displayName": "כחול קובלט בערכה הכהה",
+        "tonalRamp": [
+          "oklch(15% 0.1434 254.6)",
+          "oklch(25% 0.1434 254.6)",
+          "oklch(36% 0.1434 254.6)",
+          "oklch(48% 0.1434 254.6)",
+          "oklch(60% 0.1434 254.6)",
+          "oklch(72% 0.1434 254.6)",
+          "oklch(84% 0.1434 254.6)",
+          "oklch(95% 0.1434 254.6)"
+        ]
+      },
+      "dark-primary-hover": {
+        "role": "primary",
+        "tonalRamp": [
+          "oklch(15% 0.1880 259.8)",
+          "oklch(25% 0.1880 259.8)",
+          "oklch(36% 0.1880 259.8)",
+          "oklch(48% 0.1880 259.8)",
+          "oklch(60% 0.1880 259.8)",
+          "oklch(72% 0.1880 259.8)",
+          "oklch(84% 0.1880 259.8)",
+          "oklch(95% 0.1880 259.8)"
+        ]
+      },
+      "dark-success": {
+        "role": "secondary",
+        "tonalRamp": [
+          "oklch(15% 0.1362 159.3)",
+          "oklch(25% 0.1362 159.3)",
+          "oklch(36% 0.1362 159.3)",
+          "oklch(48% 0.1362 159.3)",
+          "oklch(60% 0.1362 159.3)",
+          "oklch(72% 0.1362 159.3)",
+          "oklch(84% 0.1362 159.3)",
+          "oklch(95% 0.1362 159.3)"
+        ]
+      },
+      "dark-warning": {
+        "role": "secondary",
+        "tonalRamp": [
+          "oklch(15% 0.1617 86.0)",
+          "oklch(25% 0.1617 86.0)",
+          "oklch(36% 0.1617 86.0)",
+          "oklch(48% 0.1617 86.0)",
+          "oklch(60% 0.1617 86.0)",
+          "oklch(72% 0.1617 86.0)",
+          "oklch(84% 0.1617 86.0)",
+          "oklch(95% 0.1617 86.0)"
+        ]
+      },
+      "dark-error": {
+        "role": "secondary",
+        "tonalRamp": [
+          "oklch(15% 0.1933 23.0)",
+          "oklch(25% 0.1933 23.0)",
+          "oklch(36% 0.1933 23.0)",
+          "oklch(48% 0.1933 23.0)",
+          "oklch(60% 0.1933 23.0)",
+          "oklch(72% 0.1933 23.0)",
+          "oklch(84% 0.1933 23.0)",
+          "oklch(95% 0.1933 23.0)"
+        ]
+      },
+      "dark-desk": {
+        "role": "neutral",
+        "displayName": "אפור קר בערכה הכהה",
+        "tonalRamp": [
+          "oklch(15% 0.0152 272.2)",
+          "oklch(25% 0.0152 272.2)",
+          "oklch(36% 0.0152 272.2)",
+          "oklch(48% 0.0152 272.2)",
+          "oklch(60% 0.0152 272.2)",
+          "oklch(72% 0.0152 272.2)",
+          "oklch(84% 0.0152 272.2)",
+          "oklch(95% 0.0152 272.2)"
+        ]
+      },
+      "dark-surface": {
+        "role": "neutral",
+        "tonalRamp": [
+          "oklch(15% 0.0169 268.7)",
+          "oklch(25% 0.0169 268.7)",
+          "oklch(36% 0.0169 268.7)",
+          "oklch(48% 0.0169 268.7)",
+          "oklch(60% 0.0169 268.7)",
+          "oklch(72% 0.0169 268.7)",
+          "oklch(84% 0.0169 268.7)",
+          "oklch(95% 0.0169 268.7)"
+        ]
+      },
+      "dark-surface-subtle": {
+        "role": "neutral",
+        "tonalRamp": [
+          "oklch(15% 0.0202 267.8)",
+          "oklch(25% 0.0202 267.8)",
+          "oklch(36% 0.0202 267.8)",
+          "oklch(48% 0.0202 267.8)",
+          "oklch(60% 0.0202 267.8)",
+          "oklch(72% 0.0202 267.8)",
+          "oklch(84% 0.0202 267.8)",
+          "oklch(95% 0.0202 267.8)"
+        ]
+      },
+      "dark-surface-answer": {
+        "role": "neutral",
+        "tonalRamp": [
+          "oklch(15% 0.0153 266.7)",
+          "oklch(25% 0.0153 266.7)",
+          "oklch(36% 0.0153 266.7)",
+          "oklch(48% 0.0153 266.7)",
+          "oklch(60% 0.0153 266.7)",
+          "oklch(72% 0.0153 266.7)",
+          "oklch(84% 0.0153 266.7)",
+          "oklch(95% 0.0153 266.7)"
+        ]
+      },
+      "dark-ink": {
+        "role": "neutral",
+        "displayName": "דיו כהה בערכה הכהה",
+        "tonalRamp": [
+          "oklch(15% 0.0070 268.5)",
+          "oklch(25% 0.0070 268.5)",
+          "oklch(36% 0.0070 268.5)",
+          "oklch(48% 0.0070 268.5)",
+          "oklch(60% 0.0070 268.5)",
+          "oklch(72% 0.0070 268.5)",
+          "oklch(84% 0.0070 268.5)",
+          "oklch(95% 0.0070 268.5)"
+        ]
+      },
+      "dark-ink-secondary": {
+        "role": "neutral",
+        "tonalRamp": [
+          "oklch(15% 0.0227 268.4)",
+          "oklch(25% 0.0227 268.4)",
+          "oklch(36% 0.0227 268.4)",
+          "oklch(48% 0.0227 268.4)",
+          "oklch(60% 0.0227 268.4)",
+          "oklch(72% 0.0227 268.4)",
+          "oklch(84% 0.0227 268.4)",
+          "oklch(95% 0.0227 268.4)"
+        ]
+      },
+      "dark-ink-muted": {
+        "role": "neutral",
+        "tonalRamp": [
+          "oklch(15% 0.0318 268.2)",
+          "oklch(25% 0.0318 268.2)",
+          "oklch(36% 0.0318 268.2)",
+          "oklch(48% 0.0318 268.2)",
+          "oklch(60% 0.0318 268.2)",
+          "oklch(72% 0.0318 268.2)",
+          "oklch(84% 0.0318 268.2)",
+          "oklch(95% 0.0318 268.2)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "headline": {
+        "displayName": "כותרת מסך",
+        "purpose": "כותרת ראשית במסך הבית."
+      },
+      "mono-code": {
+        "displayName": "גופן ברוחב קבוע",
+        "purpose": "קוד סנכרון."
+      }
+    },
+    "shadows": [
+      {
+        "name": "card",
+        "value": "0 1px 2px rgba(17, 24, 39, 0.03)",
+        "purpose": "צל דק בכרטיס יומי."
+      },
+      {
+        "name": "deck",
+        "value": "0 1px 2px rgba(17, 24, 39, 0.04)",
+        "purpose": "צל בכרטיס תרגול."
+      },
+      {
+        "name": "card-dark",
+        "value": "inset 0 1px 0 rgba(255, 255, 255, 0.04)",
+        "purpose": "הארה בשפה העליונה של כרטיס במצב כהה."
+      },
+      {
+        "name": "selected-tab",
+        "value": "0 1px 3px rgba(15, 30, 54, 0.07)",
+        "purpose": "צל למחוון הניווט הפעיל במצב בהיר."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease-out",
+        "value": "cubic-bezier(0.22, 1, 0.36, 1)",
+        "purpose": "עקומת המעבר של בקרי הממשק."
+      },
+      {
+        "name": "tab-slide",
+        "value": "220ms",
+        "purpose": "תנועת מחוון הלשונית."
+      },
+      {
+        "name": "press",
+        "value": "90ms",
+        "purpose": "משוב לחיצה בבקרי ניווט ותרגול."
+      },
+      {
+        "name": "progress",
+        "value": "240ms",
+        "purpose": "עדכון מד התקדמות יומי."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "compact-controls",
+        "value": "540px"
+      },
+      {
+        "name": "mobile",
+        "value": "640px"
+      },
+      {
+        "name": "daily-columns",
+        "value": "720px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "פעולה ראשית",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "התחלה או המשך של תרגול.",
+      "html": "<button class=\"ds-primary\" lang=\"he\" dir=\"rtl\" type=\"button\">התחל תרגול יומי</button>",
+      "css": ".ds-primary{min-height:38px;padding:0 18px;border:1px solid transparent;border-radius:var(--radius-control,8px);background:var(--accent,#1d4ed8);color:#fff;font-family:var(--font-sans,'Noto Sans Hebrew',sans-serif);cursor:pointer;font-size:.9rem;font-weight:600;transition:background-color 150ms var(--ease-out,ease),transform 120ms var(--ease-out,ease)}.ds-primary:hover{background:var(--accent-dark,#1e40af)}.ds-primary:active{transform:scale(.98)}:host-context(html[data-theme=\"dark\"]) .ds-primary{color:#0b0d14}.ds-primary:focus-visible{outline:2px solid var(--accent,#1d4ed8);outline-offset:2px}"
+    },
+    {
+      "name": "פעולת גישה חופשית",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "כניסה ישירה למאגר מתוך מסך הבית.",
+      "html": "<button class=\"ds-secondary\" lang=\"he\" dir=\"rtl\" type=\"button\">שאלות בוחן</button>",
+      "css": ".ds-secondary{min-height:30px;padding:.2rem .6rem;border:1px solid var(--border-soft,rgba(17,24,39,.075));border-radius:7px;background:var(--surface,#fff);color:var(--ink,#111827);font-family:var(--font-sans,'Noto Sans Hebrew',sans-serif);cursor:pointer;font-size:.8rem;font-weight:600}.ds-secondary:is(:hover,:active){background:var(--accent-soft,rgba(29,78,216,.07));border-color:var(--accent-border,rgba(29,78,216,.22));color:var(--accent,#1d4ed8)}.ds-secondary:focus-visible{outline:2px solid var(--accent,#1d4ed8);outline-offset:2px}"
+    },
+    {
+      "name": "חיפוש במאגר",
+      "kind": "input",
+      "refersTo": "search-field",
+      "description": "שדה החיפוש בראש חלון האינדקס.",
+      "html": "<input class=\"ds-search\" lang=\"he\" dir=\"rtl\" type=\"search\" placeholder=\"חיפוש\" aria-label=\"חיפוש במאגר\">",
+      "css": ".ds-search{box-sizing:border-box;width:100%;min-height:40px;padding:.4rem .8rem;border:1px solid var(--border-ink,rgba(17,24,39,.11));border-radius:9px;background:var(--bg-desk,#f5f7fa);color:var(--ink,#111827);font-family:var(--font-sans,'Noto Sans Hebrew',sans-serif);font-size:.95rem}.ds-search:focus{border-color:var(--accent,#1d4ed8);background:var(--surface,#fff)}.ds-search:focus-visible{outline:2px solid var(--accent,#1d4ed8);outline-offset:2px}"
+    },
+    {
+      "name": "בחירת גודל סט",
+      "kind": "chip",
+      "refersTo": "preset-selected",
+      "description": "המצב הנבחר בתוך בורר גודל התרגול.",
+      "html": "<button lang=\"he\" dir=\"rtl\" class=\"ds-preset\" type=\"button\" aria-pressed=\"true\">רגיל</button>",
+      "css": ".ds-preset{padding:.16rem .55rem;border:1px solid var(--accent-border,rgba(29,78,216,.22));border-radius:6px;background:var(--surface,#fff);color:var(--accent,#1d4ed8);box-shadow:0 1px 2px rgba(15,30,54,.06);font-family:var(--font-sans,'Noto Sans Hebrew',sans-serif);cursor:pointer;font-size:.76rem;font-weight:500}.ds-preset:hover{color:var(--ink,#111827)}.ds-preset:active{transform:scale(.98)}.ds-preset:focus-visible{outline:2px solid var(--accent,#1d4ed8);outline-offset:2px}"
+    },
+    {
+      "name": "לשונית ניווט",
+      "kind": "nav",
+      "refersTo": "navigation-active",
+      "description": "מצב נוכחי בניווט הראשי. בממשק המחוון נע מתחת ללשוניות.",
+      "html": "<nav lang=\"he\" dir=\"rtl\" aria-label=\"ניווט ראשי\"><button class=\"ds-nav\" type=\"button\" aria-current=\"page\">ראשי</button></nav>",
+      "css": ".ds-nav{min-height:34px;padding:.32rem .62rem;border:1px solid var(--border-ink,rgba(17,24,39,.11));border-radius:8px;background:var(--surface,#fff);color:var(--accent,#1d4ed8);box-shadow:0 1px 3px rgba(15,30,54,.07);font-family:var(--font-sans,'Noto Sans Hebrew',sans-serif);cursor:pointer;font-size:.84rem;font-weight:600}.ds-nav:hover{background:var(--accent-soft,rgba(29,78,216,.07))}.ds-nav:active{transform:scale(.98)}.ds-nav:focus-visible{outline:2px solid var(--accent,#1d4ed8);outline-offset:2px}"
+    },
+    {
+      "name": "כרטיס לימוד יומי",
+      "kind": "card",
+      "refersTo": "daily-card",
+      "description": "משטח לכותרת ולמד התקדמות של מסלול תרגול.",
+      "html": "<article class=\"ds-card\" lang=\"he\" dir=\"rtl\"><h2 class=\"ds-title\">משפטים, כלים ודוגמאות נגד</h2><div class=\"ds-progress\" role=\"progressbar\" aria-label=\"התקדמות\" aria-valuenow=\"5\" aria-valuemax=\"13\"><div class=\"ds-fill\"></div></div></article>",
+      "css": ".ds-card{display:flex;flex-direction:column;gap:14px;padding:16px 20px;border:1px solid var(--border-ink,rgba(17,24,39,.11));border-radius:var(--radius,12px);background:var(--surface,#fff);color:var(--ink,#111827);box-shadow:var(--shadow-sm,0 1px 2px rgba(17,24,39,.03));font-family:var(--font-sans,'Noto Sans Hebrew',sans-serif)}.ds-title{margin:0;font-size:1.05rem;font-weight:600;line-height:1.3}.ds-progress{height:7px;overflow:hidden;border-radius:999px;background:var(--border-soft,rgba(17,24,39,.075))}.ds-fill{height:100%;inline-size:38.46%;margin-inline-end:auto;border-radius:inherit;background:var(--accent,#1d4ed8)}@media(max-width:640px){.ds-card{padding:.85rem .95rem}}"
+    }
+  ],
+  "narrative": {
+    "northStar": "אפליקציה ממוקדת ללמידה לקראת בוחן",
+    "overview": "הממשק ענייני, שקט ומסודר. הרקע המשובץ הדק מגדיר את סביבת העבודה, והכרטיסים מרכזים את השאלה, ההתקדמות או הפעולה הבאה. רכיבי הבקרה קומפקטיים והכחול מדגיש את הפעולות ואת הבחירה הנוכחית.",
+    "keyCharacteristics": [
+      "רקע משובץ דק, משטחי תוכן מובחנים וניגוד בין כותרות למטא־דאטה.",
+      "כחול לפעולות ולבחירה. ירוק, ענבר ואדום למשוב ולמצבים.",
+      "פריסת RTL, נוסחאות מבודדות ומספרי התקדמות מיושרים."
+    ],
+    "rules": [],
+    "dos": [
+      "השתמש במשתני הערכה הקיימים כדי שמשטחים, טקסט ומצבי פעולה יעבדו בשתי ערכות התצוגה.",
+      "שמור על טבעת מיקוד במקלדת ועל העדפת תנועה מופחתת.",
+      "בודד את רכיבי הנוסחה של KaTeX עם `direction: ltr; unicode-bidi: isolate;` דרך `.katex`, `.katex-display`, `.eq-block` או `.stmt-eq`. הגדר `direction: ltr` גם ל־`input[type=\"range\"]` ול־`canvas`.",
+      "כתוב ערך מוחלט עם `\\lvert` ו־`\\rvert`. השתמש ב־`` String.raw`...` `` בכל מחרוזת JavaScript שמכילה פקודת LaTeX. עטוף שדה נוסחה טהור, כגון `eq`, רק בזמן התצוגה. בשדה טקסט מעורב, כגון `text` או `hint1`, הקף רק את קטעי המתמטיקה בסימני דולר.",
+      "השתמש באייקוני Lucide דרך `@js/core/icons.js` באמצעות `window.CalcIcons.svg(...)` או `data-icon`, עם `currentColor` ו־`aria-label` ברור לכפתור אייקון ללא כיתוב.",
+      "שמור על מינוח הקורס לפי `@docs/משפטים.md` וסיכומי המקור. לדיווח התקדמות השתמש בניסוחים כגון „שולט” או „זכרת X מתוך Y”. השמט מספרי הרצאות מכיתוב, מכרטיסיות, מרמזים ומתשובות."
+    ],
+    "donts": [
+      "אל תחיל `dir=\"ltr\"` או `direction: ltr` על רכיב שמכיל עברית, גם אם מופיעה בו נוסחה. השאר עברית מחוץ למפרידי המתמטיקה ול־`\\text{...}` והימנע מעטיפות מתמטיקה כפולות.",
+      "אל תשתמש באימוג׳י כאייקון ממשק או כקישוט של רכיב.",
+      "אל תסתמך על צבע בלבד לציון בחירה, מצב התקדמות או משוב. שמור על הכיתוב, הסמל או מסגרת המצב לפי הרכיב."
+    ]
+  }
+}

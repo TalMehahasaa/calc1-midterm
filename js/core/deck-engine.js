@@ -26,6 +26,7 @@
   let returnToContext = null;
   let modePill = null;
   let delegate = null;
+  let readingCategory = 'theorems';
 
   function setDelegate(nextDelegate) {
     delegate = nextDelegate || null;
@@ -155,6 +156,7 @@
 
     document.getElementById('modTitle').textContent = mod.title;
     document.getElementById('modSub').textContent = mod.subtitle;
+    document.getElementById('openReadingBtn').classList.toggle('hidden', mod.id !== 'modA');
     document.getElementById('openIndexBtn').textContent = mod.indexBtnLabel || 'כל השאלות';
     document.getElementById('indexModalTitle').textContent = mod.indexModalTitle || 'כל השאלות ומעקב שליטה';
     document.getElementById('indexSearchInput').placeholder = mod.searchPlaceholder || 'חפש לפי נושא, מבחן או מילות מפתח...';
@@ -1032,6 +1034,32 @@
     renderKaTeX(listEl);
   }
 
+  function renderReadingContent(query) {
+    const content = document.getElementById('readingContent');
+    if (!activeMod || !activeMod.renderReadingContent || !content) return;
+    content.innerHTML = activeMod.renderReadingContent(readingCategory, query || '');
+    document.querySelectorAll('#readingTabs [data-reading-category]').forEach(tab => {
+      const selected = tab.getAttribute('data-reading-category') === readingCategory;
+      tab.classList.toggle('active', selected);
+      tab.setAttribute('aria-selected', String(selected));
+    });
+    renderKaTeX(content);
+  }
+
+  function openReadingModal() {
+    if (!activeMod || !activeMod.renderReadingContent || activeMod.id !== 'modA') return;
+    const modal = document.getElementById('readingModal');
+    const input = document.getElementById('readingSearchInput');
+    input.value = '';
+    readingCategory = 'theorems';
+    renderReadingContent('');
+    openModal(modal, { initialFocusEl: input });
+  }
+
+  function closeReadingModal() {
+    closeModal(document.getElementById('readingModal'));
+  }
+
   function jumpToCardInCurrentModule(cardId, shouldReveal, preserveExtra) {
     const mod = activeMod;
     const st = activeState;
@@ -1225,6 +1253,19 @@
     if (tab3) tab3.addEventListener('click', () => switchMode('mode3'));
     const tab4 = document.getElementById('tabMode4');
     if (tab4) tab4.addEventListener('click', () => switchMode('mode4'));
+
+    document.getElementById('openReadingBtn').addEventListener('click', openReadingModal);
+    document.getElementById('closeReadingBtn').addEventListener('click', closeReadingModal);
+    document.getElementById('readingModal').addEventListener('click', e => {
+      if (e.target.id === 'readingModal') closeReadingModal();
+    });
+    document.getElementById('readingSearchInput').addEventListener('input', e => renderReadingContent(e.target.value));
+    document.querySelectorAll('#readingTabs [data-reading-category]').forEach(tab => {
+      tab.addEventListener('click', () => {
+        readingCategory = tab.getAttribute('data-reading-category');
+        renderReadingContent(document.getElementById('readingSearchInput').value);
+      });
+    });
 
     document.getElementById('blindMixToggle').addEventListener('change', e => {
       if (!activeState) return;
