@@ -125,8 +125,9 @@
 
     const homeEl = document.getElementById('homeView');
     homeEl.innerHTML = `
-      <section class="home-hero home-hero-minimal">
-        <h1 class="home-hero-title">חדו״א 1ת — הכנה לבוחן אמצע</h1>
+      <section class="home-hero">
+        <p class="home-hero-context">חדו״א 1ת · סמסטר חורף</p>
+        <h1 class="home-hero-title">הכנה לבוחן אמצע</h1>
       </section>
 
       <section class="home-single-strip" aria-label="סיכום התקדמות">
@@ -143,8 +144,6 @@
           </div>
           <div class="home-strip-big">${dailySet.practicedToday || 0}</div>
         </div>
-
-        <span class="home-strip-sep" aria-hidden="true"></span>
 
         <div class="home-strip-col">
           <div class="home-strip-head">
@@ -227,17 +226,6 @@
           </div>
         </article>
       </section>
-
-      <!-- Quiet Free-Access Bar -->
-      <section class="home-quick-bar" aria-label="גישה חופשית">
-        <span class="home-quick-label">גישה חופשית</span>
-        <div class="home-quick-links">
-          <button type="button" class="ctrl-btn" data-open-mod="modA" data-open-mode="mode1">משפטים וכלים</button>
-          <button type="button" class="ctrl-btn" data-open-mod="modExam" data-open-mode="mode1">שאלות בוחן</button>
-          <button type="button" class="ctrl-btn exam-sim-entry" id="homeOpenExamSimBtn">סימולציית בוחן</button>
-          <button type="button" class="ctrl-btn" id="homeOpenBankBtn">דוגמאות נגדיות</button>
-        </div>
-      </section>
     `;
 
     // Bind Daily SRS rows & primary CTA -> dedicated Daily Session View
@@ -289,28 +277,6 @@
         }
       });
     });
-
-    // Bind Free-Access module cards
-    homeEl.querySelectorAll('[data-open-mod]').forEach(btn => {
-      btn.addEventListener('click', () => {
-        openModule(btn.getAttribute('data-open-mod'), {
-          mode: btn.getAttribute('data-open-mode'),
-          resetTopics: true,
-          resetExams: true,
-          statusFilter: btn.getAttribute('data-open-mod') === 'modExam' ? 'unmastered' : 'all'
-        });
-      });
-    });
-
-    const examSimBtn = document.getElementById('homeOpenExamSimBtn');
-    if (examSimBtn) {
-      examSimBtn.addEventListener('click', () => openExamSim(true));
-    }
-
-    const bankBtn = document.getElementById('homeOpenBankBtn');
-    if (bankBtn) {
-      bankBtn.addEventListener('click', () => window.CalcModules.modC.openBankModal());
-    }
 
     renderKaTeX(homeEl);
   }

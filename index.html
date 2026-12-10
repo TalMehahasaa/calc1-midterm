@@ -18,12 +18,16 @@
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" integrity="sha384-43gviWU0YVjaDtb/GhzOouOXtZMP/7XUzwPTstBeZFe/+rCMvRwr4yROQP43s0Xk" crossorigin="anonymous"></script>
 
   <!-- Unified Stylesheet -->
-  <link rel="stylesheet" href="css/styles.css?v=113" />
+  <link rel="stylesheet" href="css/styles.css?v=123" />
 </head>
 <body data-module="home" data-mode="mode1">
   <div class="app-shell">
     <!-- Persistent Top App Bar -->
     <nav class="global-nav" aria-label="ניווט ראשי">
+      <a class="global-nav-brand" href="#home" aria-label="תרגול חדו״א, חזרה לדף הבית">
+        <img class="product-mark" src="favicon.svg" width="24" height="24" alt="" />
+        <span>תרגול חדו״א</span>
+      </a>
       <div class="global-nav-tabs">
         <button type="button" class="global-nav-btn active" data-nav="home" aria-current="page" aria-label="ראשי">
           <span class="icon-slot" data-icon="home" data-icon-size="16"></span>
@@ -52,7 +56,6 @@
         </button>
       </div>
       <div class="global-nav-utils">
-        <span class="global-nav-brand-mobile" aria-hidden="true">חדו״א 1ת</span>
         <div class="util-pill-group" role="group" aria-label="תצוגה וגופן">
           <button type="button" class="util-icon-btn" id="fontDecBtn" title="הקטן גופן" aria-label="הקטן גופן">א-</button>
           <span class="util-divider" aria-hidden="true"></span>
@@ -376,6 +379,6 @@
   <script defer src="js/modules/module-c.js?v=15"></script>
   <script defer src="js/modules/module-exam.js?v=6"></script>
   <script defer src="js/modules/module-diagnostics.js?v=16"></script>
-  <script defer src="js/app.js?v=43"></script>
+  <script defer src="js/app.js?v=50"></script>
 </body>
 </html>
