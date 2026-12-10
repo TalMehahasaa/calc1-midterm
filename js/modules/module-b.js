@@ -205,12 +205,6 @@
     return score;
   }
 
-  function getWeaknessReinforcementCards(sourceCards, st) {
-    return sourceCards
-      .filter(c => st.masteryMap[c.id] !== 'mastered' && !isStuckStatus(st.masteryMap[c.id]) && getCardWeaknessScore(c, st) > 0)
-      .sort((a, b) => getCardWeaknessScore(b, st) - getCardWeaknessScore(a, st));
-  }
-
   function findReinforcingCard(currentCard, targetSkill, st) {
     const source = ModuleB.getSourceCards(st.mode);
     const notSame = c => c.id !== currentCard.id;
@@ -463,17 +457,11 @@
       return st.mode === 'mode1' ? !mobileLayout.matches || st.extra.revealLevel >= 3 : st.extra.bugAnswered;
     },
 
-    matchesReviewFilter(card, st) {
-      return st.masteryMap[card.id] !== 'mastered' && !isStuckStatus(st.masteryMap[card.id]) && getCardWeaknessScore(card, st) > 0;
+    isRecommendedForReview(card, st) {
+      return getCardWeaknessScore(card, st) > 0;
     },
 
-    getReviewCount(filteredBase, st) {
-      return getWeaknessReinforcementCards(filteredBase, st).length;
-    },
-
-    buildReviewDeck(filteredBase, st) {
-      return getWeaknessReinforcementCards(filteredBase, st);
-    },
+    getReviewPriority: getCardWeaknessScore,
 
     onReviewClick(card, st) {
       st.extra.stuckDiagOpen = !st.extra.stuckDiagOpen;
@@ -516,12 +504,12 @@
         const weakSkills = getActiveWeakSkills(st);
         if (weakSkills.length === 0) {
           return {
-            title: 'אין כרגע נקודות תורפה פתוחות!',
-            desc: 'כל פעם שתסמן "נתקעתי" בשאלה, המערכת תזהה את הטכניקה שהקשתה עליך ותאסוף כאן שאלות אחרות לחיזוק אותו נושא.'
+            title: 'אין שאלות לחיזוק בסינון הנוכחי',
+            desc: 'כאן יופיעו שאלות שסומנו לחיזוק ושאלות נוספות בנושאים שזוהו לחיזוק.'
           };
         }
         return {
-          title: 'סיימת את כל השאלות החדשות בנקודות התורפה שלך!',
+          title: 'אין שאלות לחיזוק בסינון הנוכחי',
           desc: `נושאים שזוהו לחיזוק: ${weakSkills.slice(0, 3).map(([s]) => s).join(' · ')}. מומלץ לרענן את המשפטים הרלוונטיים ב״משפטים וכלים״ או לתרגל "ציד באגים בהוכחות".`,
           extraActionHtml: `<button type="button" class="secondary-action-btn" id="emptyJumpModABtn">רענן ב״משפטים וכלים״</button>`,
           onMount(stage) {

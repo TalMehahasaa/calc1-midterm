@@ -17,6 +17,7 @@
   const ANON_ID_KEY = 'calc1t_anon_id';
   const SYNC_COLLECTION = 'sync_profiles';
   const SNAPSHOT_COLLECTION = 'readiness_snapshots';
+  const TELEMETRY_ORIGIN = 'https://talmehahasaa.github.io';
   const PUSH_DEBOUNCE_MS = 650;
   const TELEMETRY_DEBOUNCE_MS = 3500;
   const MIN_CODE_LEN = 12;
@@ -436,6 +437,7 @@
   }
 
   async function pushTelemetryNow() {
+    if (window.location.origin !== TELEMETRY_ORIGIN) return;
     const store = ensureFirestore();
     if (!store) return;
     const docId = await resolveSnapshotDocId();

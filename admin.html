@@ -9,17 +9,17 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Hebrew:wght@400;500;600&family=Noto+Sans+Mono:wght@400;500&family=Noto+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/styles.css?v=134" />
+  <link rel="stylesheet" href="css/styles.css?v=139" />
 </head>
 <body>
-  <div class="app-shell">
+  <div class="app-shell admin-shell">
     <nav class="global-nav" aria-label="ניווט מנהל">
       <div class="admin-nav-brand">
         <a href="index.html" class="diag-btn">
           <span class="icon-slot" data-icon="arrowRight" data-icon-size="14"></span>
           <span>חזרה לאפליקציה</span>
         </a>
-        <span class="admin-nav-title">תמונת מצב קבוצתית</span>
+        <span class="admin-nav-title">חדו״א 1ת</span>
       </div>
       <div class="global-nav-utils">
         <div class="util-pill-group">
@@ -30,7 +30,12 @@
       </div>
     </nav>
 
-    <main id="adminApp" class="diagnostics-view-stack"></main>
+    <main id="adminApp">
+      <section class="admin-access">
+        <h1>תמונת מצב קבוצתית</h1>
+        <p role="status">בודק את מצב החיבור…</p>
+      </section>
+    </main>
   </div>
 
   <script defer src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js" crossorigin="anonymous"></script>
@@ -40,6 +45,6 @@
   <script defer src="js/core/icons.js?v=16"></script>
   <script defer src="js/core/storage.js?v=10"></script>
   <script defer src="js/core/utils.js?v=11"></script>
-  <script defer src="js/admin.js?v=1"></script>
+  <script defer src="js/admin.js?v=4"></script>
 </body>
 </html>

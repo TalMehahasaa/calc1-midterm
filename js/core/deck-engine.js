@@ -43,6 +43,12 @@
     return val === 'review' || val === 'stuck';
   }
 
+  function matchesReviewFilter(card, mod, st) {
+    const status = st.masteryMap[card.id];
+    return isReviewStatus(status) ||
+      (status !== 'mastered' && mod.isRecommendedForReview?.(card, st));
+  }
+
   function ensureModuleState(mod) {
     if (!moduleStates[mod.id]) {
       const keys = mod.storageKeys;
@@ -129,17 +135,15 @@
     }
     if (ignoreStatus) return true;
 
-    const sf = activeState.statusFilter;
-    const m = activeState.masteryMap[card.id];
-    if (sf === 'unmastered') return m !== 'mastered';
-    if (sf === 'review') {
-      if (activeMod.matchesReviewFilter) {
-        return activeMod.matchesReviewFilter(card, activeState);
-      }
-      return isReviewStatus(m);
-    }
-    if (sf === 'mastered') return m === 'mastered';
-    if (sf === 'focus') return activeState.focusSet.has(card.id);
+    return matchesStatus(card, activeState.statusFilter, activeMod, activeState);
+  }
+
+  function matchesStatus(card, statusFilter, mod, st) {
+    const mastery = st.masteryMap[card.id];
+    if (statusFilter === 'unmastered') return mastery !== 'mastered';
+    if (statusFilter === 'review') return matchesReviewFilter(card, mod, st);
+    if (statusFilter === 'mastered') return mastery === 'mastered';
+    if (statusFilter === 'focus') return st.focusSet.has(card.id);
     return true;
   }
 
@@ -383,12 +387,10 @@
     const filteredBase = source.filter(c => matchesFilters(c, true));
 
     const allCount = filteredBase.length;
-    const unmasteredCount = filteredBase.filter(c => st.masteryMap[c.id] !== 'mastered').length;
-    const reviewCount = mod.getReviewCount
-      ? mod.getReviewCount(filteredBase, st)
-      : filteredBase.filter(c => isReviewStatus(st.masteryMap[c.id])).length;
-    const masteredCount = filteredBase.filter(c => st.masteryMap[c.id] === 'mastered').length;
-    const focusCount = filteredBase.filter(c => st.focusSet.has(c.id)).length;
+    const unmasteredCount = filteredBase.filter(card => matchesStatus(card, 'unmastered', mod, st)).length;
+    const reviewCount = filteredBase.filter(card => matchesStatus(card, 'review', mod, st)).length;
+    const masteredCount = filteredBase.filter(card => matchesStatus(card, 'mastered', mod, st)).length;
+    const focusCount = filteredBase.filter(card => matchesStatus(card, 'focus', mod, st)).length;
 
     document.getElementById('countAll').textContent = allCount;
     document.getElementById('countUnmastered').textContent = unmasteredCount;
@@ -420,13 +422,9 @@
     const st = activeState;
     const source = getSourceCards();
 
-    let list;
-    if (customFilterFn) {
-      list = source.filter(customFilterFn);
-    } else if (st.statusFilter === 'review' && mod.buildReviewDeck) {
-      list = mod.buildReviewDeck(source.filter(c => matchesFilters(c, true)), st);
-    } else {
-      list = source.filter(c => matchesFilters(c, false));
+    let list = source.filter(customFilterFn || (card => matchesFilters(card, false)));
+    if (!customFilterFn && st.statusFilter === 'review' && mod.getReviewPriority) {
+      list.sort((a, b) => mod.getReviewPriority(b, st) - mod.getReviewPriority(a, st));
     }
 
     if (shouldShuffle) {
@@ -453,11 +451,9 @@
     const st = activeState;
     const cfg = getModeCfg(mod, st.mode);
     const source = getSourceCards();
-    const masteredCount = source.filter(c => st.masteryMap[c.id] === 'mastered').length;
-    const reviewCount = mod.getReviewCount
-      ? mod.getReviewCount(source, st)
-      : source.filter(c => isReviewStatus(st.masteryMap[c.id])).length;
-    const focusCount = source.filter(c => st.focusSet.has(c.id)).length;
+    const masteredCount = source.filter(card => matchesStatus(card, 'mastered', mod, st)).length;
+    const reviewCount = source.filter(card => matchesStatus(card, 'review', mod, st)).length;
+    const focusCount = source.filter(card => matchesStatus(card, 'focus', mod, st)).length;
     const labels = cfg.statusLabels || {};
     const modeKeys = Object.keys(mod.modes);
     const curModeIdx = modeKeys.indexOf(st.mode);

@@ -231,22 +231,12 @@
       return getSubMod(st.mode).canRate(card, createSubStateProxy(st));
     },
 
-    matchesReviewFilter(card, st) {
-      const sub = getSubMod(st.mode);
-      if (sub.matchesReviewFilter) return sub.matchesReviewFilter(card, createSubStateProxy(st));
-      return window.DeckEngine.isReviewStatus(st.masteryMap[card.id]);
+    isRecommendedForReview(card, st) {
+      return getSubMod(st.mode).isRecommendedForReview?.(card, createSubStateProxy(st));
     },
 
-    getReviewCount(filteredBase, st) {
-      const sub = getSubMod(st.mode);
-      if (sub.getReviewCount) return sub.getReviewCount(filteredBase, createSubStateProxy(st));
-      return filteredBase.filter(c => window.DeckEngine.isReviewStatus(st.masteryMap[c.id])).length;
-    },
-
-    buildReviewDeck(filteredBase, st) {
-      const sub = getSubMod(st.mode);
-      if (sub.buildReviewDeck) return sub.buildReviewDeck(filteredBase, createSubStateProxy(st));
-      return filteredBase.filter(c => window.DeckEngine.isReviewStatus(st.masteryMap[c.id]));
+    getReviewPriority(card, st) {
+      return getSubMod(st.mode).getReviewPriority?.(card, createSubStateProxy(st)) ?? 0;
     },
 
     onReviewClick(card, st) {
