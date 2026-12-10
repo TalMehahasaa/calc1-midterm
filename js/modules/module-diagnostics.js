@@ -397,9 +397,12 @@
     lastReport = report;
 
     container.innerHTML = `
-      <header class="diag-header">
-        <h1 class="diag-title">אבחון</h1>
-        <p class="diag-subtitle">איפה אתה נופל ועל מה הכי כדאי לעבוד עכשיו</p>
+      <header class="top-header module-header">
+        <div class="header-row">
+          <div class="brand">
+            <h1 class="brand-title">אבחון</h1>
+          </div>
+        </div>
       </header>
 
       <div class="diag-body">

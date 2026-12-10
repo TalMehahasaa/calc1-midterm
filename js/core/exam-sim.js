@@ -7,23 +7,19 @@
   'use strict';
 
   const { STORAGE_KEYS, StorageAdapter } = window.CalcStorage;
-  const { showToast, renderKaTeX, confirmDialog, escapeAttr, truncateSafeMath } = window.CalcUtils;
+  const { showToast, renderKaTeX, confirmDialog, closeModal, escapeAttr, truncateSafeMath } = window.CalcUtils;
 
   const PRESETS = {
     full: {
       id: 'full',
-      kicker: '1 · מתכונת מלאה',
       label: 'בוחן אמצע מלא',
-      sub: 'סימולציה במתכונת המלאה של הבוחן: 3 שאלות פתוחות (52 נק׳) + 4 אמריקאיות (48 נק׳).',
       durationSec: 120 * 60,
       openPoints: [20, 16, 16],
       mcqPoints: [12, 12, 12, 12]
     },
     mini: {
       id: 'mini',
-      kicker: '2 · אימון מרוכז',
       label: 'מיני-בוחן בזק',
-      sub: 'אימון קצר וממוקד על זמן: שאלה פתוחה אחת (52 נק׳) + 4 אמריקאיות (48 נק׳).',
       durationSec: 45 * 60,
       openPoints: [52],
       mcqPoints: [12, 12, 12, 12]
@@ -31,6 +27,8 @@
   };
 
   const HISTORY_KEY = 'calc1t_examsim_history_v1';
+  const ATTEMPTED_OPEN_KEY = 'calc1t_examsim_attempted_open_v1';
+  const DRAFT_KEY = 'calc1t_examsim_draft_v1';
   const HISTORY_MAX = 30;
 
   let runExtra25 = false;
@@ -44,8 +42,10 @@
   let items = []; // [{ index, type: 'open'|'mcq', points, card }]
   let currentIndex = 0;
   let remainingSec = 0;
+  let deadline = null;
   let isPaused = false;
   let timerId = null;
+  let submitPending = false;
 
   // Exam response state
   let mcqAnswers = {}; // { [idx]: optIdx }
@@ -83,48 +83,52 @@
     return extraTime25 ? `${mins} דקות (+25%)` : `${mins} דקות`;
   }
 
-  function pickDiverseCards(sourceCards, masteryMap, count) {
-    if (!Array.isArray(sourceCards) || sourceCards.length === 0 || count <= 0) return [];
-    const primaryUnmastered = shuffleCopy(sourceCards.filter(c => !c.hwSubmission && masteryMap[c.id] !== 'mastered'));
-    const hwUnmastered = shuffleCopy(sourceCards.filter(c => c.hwSubmission && masteryMap[c.id] !== 'mastered'));
-    const primaryMastered = shuffleCopy(sourceCards.filter(c => !c.hwSubmission && masteryMap[c.id] === 'mastered'));
-    const hwMastered = shuffleCopy(sourceCards.filter(c => c.hwSubmission && masteryMap[c.id] === 'mastered'));
-    const ordered = [...primaryUnmastered, ...hwUnmastered, ...primaryMastered, ...hwMastered];
-
-    const picked = [];
-    const usedIds = new Set();
+  function pickDiverseCards(sourceCards, excludedIds, count) {
+    const available = shuffleCopy((sourceCards || []).filter(card => !excludedIds.has(card.id)));
+    const pastExams = card => !card.hwSubmission && /(?:אביב|חורף) [0-9]{4}$/.test(card.exam || '');
+    const picked = new Map();
     const usedTopics = new Set();
 
-    for (const c of ordered) {
-      if (picked.length >= count) break;
-      const t = c.topic || '';
-      if (!usedIds.has(c.id) && (!t || !usedTopics.has(t))) {
-        picked.push(c);
-        usedIds.add(c.id);
-        if (t) usedTopics.add(t);
+    for (const pool of [available.filter(pastExams), available.filter(card => !pastExams(card))]) {
+      for (const diversify of [true, false]) {
+        for (const card of pool) {
+          if (picked.size === count) return [...picked.values()];
+          if (picked.has(card.id) || (diversify && card.topic && usedTopics.has(card.topic))) continue;
+          picked.set(card.id, card);
+          if (card.topic) usedTopics.add(card.topic);
+        }
       }
     }
-
-    for (const c of ordered) {
-      if (picked.length >= count) break;
-      if (!usedIds.has(c.id)) {
-        picked.push(c);
-        usedIds.add(c.id);
-      }
-    }
-
-    return picked;
+    return [...picked.values()];
   }
 
-  function buildExam(presetId) {
-    preset = PRESETS[presetId] || PRESETS.full;
-    const dataB = window.CalcData && window.CalcData.modB;
-    const dataC = window.CalcData && window.CalcData.modC;
-    const masteryB = StorageAdapter.getJSON(STORAGE_KEYS.modB.MASTERY, {});
-    const masteryC = StorageAdapter.getJSON(STORAGE_KEYS.modC.MASTERY, {});
+  function getAttemptedIds() {
+    const attempted = new Set([
+      ...Object.keys(StorageAdapter.getJSON(STORAGE_KEYS.modB.MASTERY, {})),
+      ...Object.keys(StorageAdapter.getJSON(STORAGE_KEYS.modC.MASTERY, {})),
+      ...Object.keys(StorageAdapter.getJSON(STORAGE_KEYS.modB.DIAG_LOG, {})),
+      ...StorageAdapter.getJSON(STORAGE_KEYS.modB.GRADER_MISSES, []),
+      ...(window.CalcStudyPlan?.getPracticedCardIds() || []),
+      ...StorageAdapter.getJSON(ATTEMPTED_OPEN_KEY, [])
+    ]);
+    loadHistory().forEach(entry => {
+      (entry.items || []).forEach((item, index) => {
+        if (entry.openDone?.[index] || Number.isInteger(entry.mcqAnswers?.[index]) ||
+            Number.isInteger(entry.selfScores?.[index])) attempted.add(item.cardId);
+      });
+    });
+    return attempted;
+  }
 
-    const openCards = pickDiverseCards(dataB ? dataB.MODE1_CARDS : [], masteryB, preset.openPoints.length);
-    const mcqCards = pickDiverseCards(dataC ? dataC.MCQ_CARDS : [], masteryC, preset.mcqPoints.length);
+  function getExamCards(preset, attempted) {
+    return {
+      open: pickDiverseCards(window.CalcData?.modB?.MODE1_CARDS, attempted, preset.openPoints.length),
+      mcq: pickDiverseCards(window.CalcData?.modC?.MCQ_CARDS, attempted, preset.mcqPoints.length)
+    };
+  }
+
+  function buildExam(presetId, { open: openCards, mcq: mcqCards }) {
+    preset = PRESETS[presetId];
 
     items = [];
     openCards.forEach((card, i) => {
@@ -147,8 +151,9 @@
     currentIndex = 0;
     activeDurationSec = getEffectiveDurationSec(preset);
     runExtra25 = extraTime25;
-    currentHistoryId = null;
+    currentHistoryId = 'sim_' + Date.now();
     remainingSec = activeDurationSec;
+    deadline = Date.now() + remainingSec * 1000;
     isPaused = false;
     mcqAnswers = {};
     mcqEliminated = {};
@@ -180,91 +185,56 @@
     stopTimer();
     timerId = setInterval(() => {
       if (!active || phase !== 'running' || isPaused) return;
-      if (remainingSec > 0) {
-        remainingSec -= 1;
-        updateTimerDisplay();
-      }
-      if (remainingSec <= 0) {
-        stopTimer();
-        finishExam(true);
-      }
+      readClock();
+      updateTimerDisplay();
+      if (remainingSec === 0) finishExam(true);
     }, 1000);
   }
 
-  function syncMcqMasteryOnSubmit() {
-    const masteryC = StorageAdapter.getJSON(STORAGE_KEYS.modC.MASTERY, {});
-    const weaknessC = StorageAdapter.getJSON(STORAGE_KEYS.modC.WEAKNESS, {});
-    let changed = false;
-
-    items.forEach(it => {
-      if (it.type !== 'mcq' || !it.card) return;
-      const chosen = mcqAnswers[it.index];
-      if (typeof chosen !== 'number') return;
-
-      const ok = chosen === it.card.correctIndex;
-      const status = ok ? 'mastered' : 'review';
-      masteryC[it.card.id] = status;
-      changed = true;
-
-      if (it.card.topic) {
-        if (ok) {
-          if (weaknessC[it.card.topic] > 0) {
-            weaknessC[it.card.topic] = Math.max(0, weaknessC[it.card.topic] - 1);
-            if (weaknessC[it.card.topic] === 0) delete weaknessC[it.card.topic];
-          }
-        } else {
-          weaknessC[it.card.topic] = (weaknessC[it.card.topic] || 0) + 1;
-        }
-      }
-
-      if (window.CalcStudyPlan && window.CalcStudyPlan.recordCardRating) {
-        window.CalcStudyPlan.recordCardRating('modC', 'mode2', it.card.id, status);
-      }
-    });
-
-    if (changed) {
-      StorageAdapter.setJSON(STORAGE_KEYS.modC.MASTERY, masteryC);
-      StorageAdapter.setJSON(STORAGE_KEYS.modC.WEAKNESS, weaknessC);
-      if (window.DeckEngine && typeof window.DeckEngine.clearCachedStates === 'function') {
-        window.DeckEngine.clearCachedStates();
-      }
+  function readClock() {
+    if (deadline !== null) {
+      remainingSec = Math.min(activeDurationSec, Math.max(0, Math.ceil((deadline - Date.now()) / 1000)));
     }
   }
 
-  function setOpenMastered(card) {
-    if (!card || !card.id) return;
-    const masteryB = StorageAdapter.getJSON(STORAGE_KEYS.modB.MASTERY, {});
-    const weaknessB = StorageAdapter.getJSON(STORAGE_KEYS.modB.WEAKNESS, {});
-    const skills = (card.skills && card.skills.length) ? card.skills : (card.topic ? [card.topic] : []);
+  function recordExamRatings(modKey, mode, ratings) {
+    const keys = STORAGE_KEYS[modKey];
+    const mastery = StorageAdapter.getJSON(keys.MASTERY, {});
+    const weakness = StorageAdapter.getJSON(keys.WEAKNESS, {});
+    const changed = ratings.filter(({ card, status }) => mastery[card.id] !== status);
+    if (!changed.length) return;
 
-    masteryB[card.id] = 'mastered';
-    skills.forEach(sk => {
-      if (weaknessB[sk] > 0) {
-        weaknessB[sk] = Math.max(0, weaknessB[sk] - 1);
-        if (weaknessB[sk] === 0) delete weaknessB[sk];
-      }
+    changed.forEach(({ card, status, weight = 1 }) => {
+      mastery[card.id] = status;
+      const skills = card.skills?.length ? card.skills : (card.topic ? [card.topic] : []);
+      skills.forEach(skill => {
+        const next = (weakness[skill] || 0) + (status === 'mastered' ? -1 : weight);
+        if (next > 0) weakness[skill] = next;
+        else delete weakness[skill];
+      });
     });
+    StorageAdapter.setJSON(keys.MASTERY, mastery);
+    StorageAdapter.setJSON(keys.WEAKNESS, weakness);
+    changed.forEach(({ card, status }) => {
+      window.CalcStudyPlan?.recordCardRating(modKey, mode, card.id, status === 'mastered' ? status : 'review');
+    });
+    window.DeckEngine?.clearCachedStates();
+  }
 
-    StorageAdapter.setJSON(STORAGE_KEYS.modB.MASTERY, masteryB);
-    StorageAdapter.setJSON(STORAGE_KEYS.modB.WEAKNESS, weaknessB);
-    if (window.CalcStudyPlan && window.CalcStudyPlan.recordCardRating) {
-      window.CalcStudyPlan.recordCardRating('modB', 'mode1', card.id, 'mastered');
-    }
-    if (window.DeckEngine && typeof window.DeckEngine.clearCachedStates === 'function') {
-      window.DeckEngine.clearCachedStates();
-    }
+  function syncMcqMasteryOnSubmit() {
+    const ratings = items
+      .filter(it => it.type === 'mcq' && Number.isInteger(mcqAnswers[it.index]))
+      .map(({ index, card }) => ({
+        card,
+        status: mcqAnswers[index] === card.correctIndex ? 'mastered' : 'review'
+      }));
+    recordExamRatings('modC', 'mode2', ratings);
   }
 
   function saveOpenStuckDiagnosis(card, diagObj, skipAuto) {
     if (!card || !card.id) return;
-    const masteryB = StorageAdapter.getJSON(STORAGE_KEYS.modB.MASTERY, {});
-    const weaknessB = StorageAdapter.getJSON(STORAGE_KEYS.modB.WEAKNESS, {});
     const diagLog = StorageAdapter.getJSON(STORAGE_KEYS.modB.DIAG_LOG, {});
     const graderMisses = StorageAdapter.getJSON(STORAGE_KEYS.modB.GRADER_MISSES, []);
-    const skills = (card.skills && card.skills.length) ? card.skills : (card.topic ? [card.topic] : []);
-
-    masteryB[card.id] = 'stuck';
-
     const sel = (!skipAuto && diagObj && diagObj.selected) ? diagObj.selected : new Set();
     const note = (!skipAuto && diagObj && diagObj.note) ? String(diagObj.note).trim() : '';
 
@@ -306,19 +276,7 @@
     }
 
     const onlyGraderOrAlgebra = (sel.has('grader') || sel.has('algebra')) && stepIndices.length === 0 && !sel.has('trigger') && !sel.has('theorem');
-    const bumpWeight = onlyGraderOrAlgebra ? 1 : 2;
-    skills.forEach(sk => {
-      weaknessB[sk] = (weaknessB[sk] || 0) + bumpWeight;
-    });
-
-    StorageAdapter.setJSON(STORAGE_KEYS.modB.MASTERY, masteryB);
-    StorageAdapter.setJSON(STORAGE_KEYS.modB.WEAKNESS, weaknessB);
-    if (window.CalcStudyPlan && window.CalcStudyPlan.recordCardRating) {
-      window.CalcStudyPlan.recordCardRating('modB', 'mode1', card.id, 'review');
-    }
-    if (window.DeckEngine && typeof window.DeckEngine.clearCachedStates === 'function') {
-      window.DeckEngine.clearCachedStates();
-    }
+    recordExamRatings('modB', 'mode1', [{ card, status: 'stuck', weight: onlyGraderOrAlgebra ? 1 : 2 }]);
   }
 
   function loadHistory() {
@@ -326,22 +284,86 @@
     return Array.isArray(list) ? list : [];
   }
 
+  function itemRefs() {
+    return items.map(it => ({ type: it.type, points: it.points, cardId: it.card.id }));
+  }
+
+  function rebuildItems(refs) {
+    const data = window.CalcData || {};
+    const pools = { open: data.modB?.MODE1_CARDS, mcq: data.modC?.MCQ_CARDS };
+    if (!Array.isArray(refs)) return [];
+    return refs.flatMap((ref, index) => {
+      const card = pools[ref.type]?.find(c => c.id === ref.cardId);
+      return card ? [{ index, type: ref.type, points: ref.points, card }] : [];
+    });
+  }
+
+  function saveDraft(isNew = false) {
+    if (!isNew) {
+      const saved = StorageAdapter.getJSON(DRAFT_KEY, null);
+      if (saved ? saved.id !== currentHistoryId : loadHistory().some(entry => entry.id === currentHistoryId)) return;
+    }
+    StorageAdapter.setJSON(DRAFT_KEY, {
+      id: currentHistoryId,
+      presetId: preset.id,
+      extra25: runExtra25,
+      durationSec: activeDurationSec,
+      items: itemRefs(),
+      currentIndex,
+      deadline,
+      remainingSec,
+      mcqAnswers,
+      eliminated: Object.fromEntries(Object.entries(mcqEliminated).map(([index, opts]) => [index, [...opts]])),
+      openDone,
+      flagged: [...flaggedSet]
+    });
+  }
+
+  function restoreDraft() {
+    const draft = StorageAdapter.getJSON(DRAFT_KEY, null);
+    if (!draft) return;
+    if (loadHistory().some(entry => entry.id === draft.id)) {
+      openHistoryEntry(draft.id);
+      return;
+    }
+    const restored = rebuildItems(draft.items);
+    if (!restored.length || restored.length !== draft.items.length || !restored[draft.currentIndex]) {
+      showToast('לא ניתן להמשיך את הבוחן השמור. אפשר להתחיל בוחן חדש.');
+      return;
+    }
+    preset = PRESETS[draft.presetId] || PRESETS.full;
+    currentHistoryId = draft.id;
+    runExtra25 = extraTime25 = Boolean(draft.extra25);
+    activeDurationSec = draft.durationSec;
+    items = restored;
+    currentIndex = draft.currentIndex;
+    deadline = draft.deadline;
+    remainingSec = draft.remainingSec;
+    isPaused = deadline === null;
+    mcqAnswers = draft.mcqAnswers || {};
+    mcqEliminated = Object.fromEntries(Object.entries(draft.eliminated || {}).map(([index, opts]) => [index, new Set(opts)]));
+    openDone = draft.openDone || {};
+    flaggedSet = new Set(draft.flagged);
+    phase = 'running';
+  }
+
   function persistCurrentResult() {
     if (!currentHistoryId) return;
+    const history = loadHistory();
     const entry = {
       id: currentHistoryId,
-      ts: parseInt(currentHistoryId.replace('sim_', ''), 10) || Date.now(),
+      ts: history.find(result => result.id === currentHistoryId)?.ts || Date.now(),
       presetId: preset.id,
       extra25: runExtra25,
       durationSec: activeDurationSec,
       remainingSec,
-      items: items.map(it => ({ type: it.type, points: it.points, cardId: it.card.id })),
+      items: itemRefs(),
       mcqAnswers,
       openDone,
       flagged: Array.from(flaggedSet),
       selfScores
     };
-    const list = loadHistory().filter(e => e.id !== entry.id);
+    const list = history.filter(e => e.id !== entry.id);
     list.unshift(entry);
     StorageAdapter.setJSON(HISTORY_KEY, list.slice(0, HISTORY_MAX));
   }
@@ -349,15 +371,8 @@
   function openHistoryEntry(id) {
     const entry = loadHistory().find(e => e.id === id);
     if (!entry) return;
-    const dataB = (window.CalcData && window.CalcData.modB && window.CalcData.modB.MODE1_CARDS) || [];
-    const dataC = (window.CalcData && window.CalcData.modC && window.CalcData.modC.MCQ_CARDS) || [];
-    const rebuilt = [];
-    (entry.items || []).forEach(src => {
-      const pool = src.type === 'open' ? dataB : dataC;
-      const card = pool.find(c => c.id === src.cardId);
-      if (card) rebuilt.push({ index: rebuilt.length, oldIndex: rebuilt.length, type: src.type, points: src.points, card });
-    });
-    if (rebuilt.length === 0) {
+    const rebuilt = rebuildItems(entry.items);
+    if (!rebuilt.length || rebuilt.length !== entry.items.length) {
       showToast('לא ניתן לטעון את הסימולציה (השאלות לא נמצאו)');
       return;
     }
@@ -375,7 +390,7 @@
     currentHistoryId = entry.id;
     isPaused = false;
     phase = 'results';
-    render();
+    render('#examSimResultsTitle');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
@@ -390,6 +405,7 @@
       const p = PRESETS[e.presetId] || PRESETS.full;
       let mcqScore = 0;
       let openScore = 0;
+      let openPending = 0;
       (e.items || []).forEach((src, i) => {
         if (src.type === 'mcq') {
           const pool = (window.CalcData && window.CalcData.modC && window.CalcData.modC.MCQ_CARDS) || [];
@@ -397,6 +413,8 @@
           if (card && e.mcqAnswers && e.mcqAnswers[i] === card.correctIndex) mcqScore += src.points;
         } else if (e.selfScores && typeof e.selfScores[i] === 'number') {
           openScore += e.selfScores[i];
+        } else {
+          openPending += 1;
         }
       });
       const when = new Date(e.ts).toLocaleString('he-IL', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
@@ -405,7 +423,7 @@
         <div class="exam-sim-history-row">
           <button type="button" class="daily-set-row" data-history-open="${escapeAttr(e.id)}">
             <span class="daily-set-row-label">${p.label}${e.extra25 ? ' (+25%)' : ''} · ${when}</span>
-            <span class="daily-set-row-meta"><span dir="ltr">${mcqScore + openScore}/100</span> · ${mins} דק׳</span>
+            <span class="daily-set-row-meta">${openPending ? 'פתוחות ממתינות לבדיקה' : `<span dir="ltr">${mcqScore + openScore}/100</span>`} · ${mins} דק׳</span>
             <span class="daily-set-row-arrow" aria-hidden="true">${window.CalcIcons.svg('arrowLeft', { size: 14 })}</span>
           </button>
           <button type="button" class="icon-btn exam-sim-history-del" data-history-del="${escapeAttr(e.id)}" aria-label="מחק סימולציה מההיסטוריה" title="מחק מההיסטוריה">
@@ -423,18 +441,35 @@
   }
 
   function finishExam(byTimeout) {
+    if (phase !== 'running') return;
+    if (loadHistory().some(entry => entry.id === currentHistoryId)) {
+      stopTimer();
+      openHistoryEntry(currentHistoryId);
+      return;
+    }
+    readClock();
+    byTimeout ||= remainingSec === 0;
     stopTimer();
     isPaused = false;
     phase = 'results';
-    currentHistoryId = 'sim_' + Date.now();
     persistCurrentResult();
+    if (loadHistory().some(entry => entry.id === currentHistoryId) &&
+        StorageAdapter.getJSON(DRAFT_KEY, null)?.id === currentHistoryId) {
+      StorageAdapter.setJSON(DRAFT_KEY, null);
+    }
+    const attemptedOpen = new Set(StorageAdapter.getJSON(ATTEMPTED_OPEN_KEY, []));
+    items.forEach(item => {
+      if (item.type === 'open' && openDone[item.index]) attemptedOpen.add(item.card.id);
+    });
+    StorageAdapter.setJSON(ATTEMPTED_OPEN_KEY, [...attemptedOpen]);
     syncMcqMasteryOnSubmit();
+    if (submitPending) closeModal(document.getElementById('confirmModal'));
     if (byTimeout) {
       showToast('הזמן הסתיים — הבוחן הוגש לבדיקה');
     } else {
       showToast('הבוחן הוגש — האמריקאיות עודכנו במעקב וניתן לסמן את הפתוחות');
     }
-    render();
+    render('#examSimResultsTitle');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
@@ -503,7 +538,16 @@
   // 1. SETUP SCREEN (Uses .top-header, .controls-panel, .daily-hub, .notes-card)
   // =========================================================================
   function renderSetup(container) {
+    const attempted = getAttemptedIds();
     const cardsHtml = Object.values(PRESETS).map(p => {
+      const cards = getExamCards(p, attempted);
+      const missingOpen = p.openPoints.length - cards.open.length;
+      const missingMcq = p.mcqPoints.length - cards.mcq.length;
+      const unavailable = missingOpen > 0 || missingMcq > 0;
+      const missing = [
+        missingOpen ? `${missingOpen} פתוחות` : '',
+        missingMcq ? `${missingMcq} אמריקאיות` : ''
+      ].filter(Boolean).join(' ו־');
       const openTotal = p.openPoints.reduce((a, b) => a + b, 0);
       const mcqTotal = p.mcqPoints.reduce((a, b) => a + b, 0);
       const openWord = p.openPoints.length === 1 ? 'שאלה אחת' : `${p.openPoints.length} שאלות`;
@@ -512,32 +556,32 @@
       return `
         <article class="daily-card ${p.id === 'full' ? 'daily-srs-card' : 'daily-set-card'}">
           <div class="daily-card-head">
-            <div class="daily-card-kicker">
-              <span>${p.kicker}</span>
-            </div>
-            <span class="daily-card-badge ${extraTime25 ? 'is-extra-time' : 'is-active'}">
-              ${window.CalcIcons.svg('clock', { size: 12 })}
-              <span>${durLabel}</span>
-            </span>
+            <h2 class="daily-card-title home-track-title">
+              <span class="home-track-icon" aria-hidden="true">${window.CalcIcons.svg(p.id === 'full' ? 'fileText' : 'zap', { size: 19 })}</span>
+              ${p.label}
+            </h2>
           </div>
 
           <div class="daily-card-body">
-            <h2 class="daily-card-title">${p.label}</h2>
-            <p class="daily-card-desc">${p.sub}</p>
+            <p class="exam-sim-duration ${extraTime25 ? 'is-extra-time' : ''}">
+              ${window.CalcIcons.svg('clock', { size: 14 })}
+              <span>משך הבוחן: ${durLabel}</span>
+            </p>
             <div class="exam-sim-spec-list">
               <div class="exam-sim-spec-row">
-                <span class="exam-sim-spec-label">חלק א׳ — שאלות פתוחות (על דף)</span>
-                <span class="exam-sim-spec-val">${openWord} · ${openTotal} נק׳</span>
+                <span class="daily-set-row-label">שאלות פתוחות (על דף)</span>
+                <span class="daily-set-row-meta">${openWord} · ${openTotal} נק׳</span>
               </div>
               <div class="exam-sim-spec-row">
-                <span class="exam-sim-spec-label">חלק ב׳ — שאלות אמריקאיות</span>
-                <span class="exam-sim-spec-val">${p.mcqPoints.length} שאלות · ${mcqTotal} נק׳</span>
+                <span class="daily-set-row-label">שאלות אמריקאיות</span>
+                <span class="daily-set-row-meta">${p.mcqPoints.length} שאלות · ${mcqTotal} נק׳</span>
               </div>
             </div>
           </div>
 
           <div class="daily-card-actions">
-            <button type="button" class="daily-primary-btn" data-start-preset="${p.id}">
+            ${unavailable ? `<p class="daily-card-desc">חסרות שאלות שטרם תורגלו: ${missing}.</p>` : ''}
+            <button type="button" class="daily-primary-btn" data-start-preset="${p.id}" ${unavailable ? 'disabled' : ''}>
               ${window.CalcIcons.svg('play', { size: 14, filled: true })}
               <span>התחל ${p.label}</span>
             </button>
@@ -547,11 +591,10 @@
     }).join('');
 
     container.innerHTML = `
-      <header class="top-header">
+      <header class="top-header module-header">
         <div class="header-row">
           <div class="brand">
-            <h1 class="brand-title">סימולציית בוחן אמצע</h1>
-            <div class="brand-sub">תנאי אמת על זמן · ללא רמזים, ללא נושא או מקור, ועם בדיקה מלאה בסיום</div>
+            <h1 class="brand-title" id="examSimSetupTitle" tabindex="-1">סימולציית בוחן אמצע</h1>
           </div>
           <div class="header-actions">
             <button type="button" class="icon-btn daily-back-btn" id="examSimHomeBtn">
@@ -570,9 +613,7 @@
             <span>תוספת זמן 25%</span>
           </label>
           <span class="exam-sim-extra-hint">
-            ${extraTime25
-              ? 'מופעל: 150 דקות לבוחן מלא · 56 דקות למיני-בוחן'
-              : 'לזכאים לתוספת זמן — מעדכן ל-150 דקות (מלא) או 56 דקות (בזק)'}
+            הזמנים בכרטיסים מתעדכנים בהתאם לבחירה.
           </span>
         </div>
       </section>
@@ -581,12 +622,10 @@
         ${cardsHtml}
       </section>
 
-      <div class="notes-card exam-sim-rules-card">
-        <div class="note-row">
-          <span class="note-tag tag-open">תנאי בחינה</span>
-          <span class="note-text">המערכת בוחרת שאלות מגוונות (בעדיפות לשאלות שטרם נשלטו), מסתירה רמזים ומקורות במהלך המבחן, ובסיום מחשבת ציון אוטומטי לאמריקאיות ומציגה פתרונות רשמיים לניקוד עצמי של הפתוחות.</span>
-        </div>
-      </div>
+      <p class="exam-sim-rules">
+        ${window.CalcIcons.svg('clock', { size: 16 })}
+        <span>השעון ממשיך כשהדף סגור. כדי לעצור אותו לפני היציאה, לחץ על ״השהה״.</span>
+      </p>
       ${buildHistoryHtml()}
     `;
 
@@ -617,21 +656,24 @@
     if (extraToggle) {
       extraToggle.addEventListener('change', () => {
         extraTime25 = Boolean(extraToggle.checked);
-        render();
+        render('#examSimExtraTimeToggle');
       });
     }
 
     container.querySelectorAll('[data-start-preset]').forEach(btn => {
       btn.addEventListener('click', () => {
         const pid = btn.getAttribute('data-start-preset');
-        buildExam(pid);
-        if (items.length === 0) {
-          showToast('לא נמצאו שאלות לבניית הבוחן');
+        const cards = getExamCards(PRESETS[pid], getAttemptedIds());
+        if (cards.open.length !== PRESETS[pid].openPoints.length || cards.mcq.length !== PRESETS[pid].mcqPoints.length) {
+          render();
+          showToast('אין מספיק שאלות שטרם תורגלו למתכונת הזאת.');
           return;
         }
+        buildExam(pid, cards);
         phase = 'running';
+        saveDraft(true);
         startTimer();
-        render();
+        render('#examSimQuestionTitle', true);
         window.scrollTo({ top: 0, behavior: 'smooth' });
       });
     });
@@ -647,21 +689,24 @@
     const isFlagged = flaggedSet.has(item.index);
     const totalCount = items.length;
     const answeredCount = items.filter(isItemAnswered).length;
-    const progressPct = Math.round(((currentIndex + 1) / totalCount) * 100);
 
     const navPillsHtml = items.map(it => {
+      const answered = isItemAnswered(it);
+      const flagged = flaggedSet.has(it.index);
       const cls = [
         'exam-sim-q-pill',
         it.index === currentIndex ? 'is-current' : '',
-        isItemAnswered(it) ? 'is-answered' : '',
-        flaggedSet.has(it.index) ? 'is-flagged' : ''
+        answered ? 'is-answered' : ''
       ].filter(Boolean).join(' ');
       const shortKind = it.type === 'open' ? 'פתוחה' : 'אמריקאית';
+      const status = answered ? 'נענתה' : 'טרם נענתה';
       return `
-        <button type="button" class="${cls}" data-jump-idx="${it.index}" aria-label="שאלה ${it.index + 1}">
+        <button type="button" class="${cls}" data-jump-idx="${it.index}" ${it.index === currentIndex ? 'aria-current="step"' : ''}
+                aria-label="שאלה ${it.index + 1}, ${shortKind}, ${status}${flagged ? ', מסומנת לבדיקה' : ''}">
           <span>${it.index + 1}</span>
           <span class="exam-sim-q-pill-kind">${shortKind}</span>
-          ${flaggedSet.has(it.index) ? `<span class="exam-sim-pill-flag" aria-hidden="true">${window.CalcIcons.svg('flag', { size: 11, filled: true })}</span>` : ''}
+          ${answered ? `<span aria-hidden="true">${window.CalcIcons.svg('check', { size: 11 })}</span>` : ''}
+          ${flagged ? `<span class="exam-sim-pill-flag" aria-hidden="true">${window.CalcIcons.svg('flag', { size: 11, filled: true })}</span>` : ''}
         </button>
       `;
     }).join('');
@@ -685,7 +730,7 @@
       const done = Boolean(openDone[item.index]);
       cardBodyHtml = `
         <div class="card-prompt">
-          <div class="prompt-kicker">פתור באופן מלא ומנומק על דף (בלי רמזים) — בסיום הבחינה ייפתח הפתרון לבדיקה עצמית:</div>
+          <div class="prompt-kicker">פתור באופן מלא ומנומק על דף.</div>
           <div class="question-box">
             <div class="question-text">${card.question || ''}</div>
             ${card.eq ? `<div class="eq-block">$$${card.eq}$$</div>` : ''}
@@ -713,7 +758,7 @@
               <span class="mcq-opt-letter">${opt.letter}</span>
               <span class="mcq-opt-text">${opt.text}</span>
             </button>
-            <button type="button" class="elim-btn ${isElim ? 'active' : ''}" data-elim-opt="${idx}" title="פסול מסיח (אלימינציה)" aria-label="פסול אפשרות ${opt.letter}">
+            <button type="button" class="elim-btn ${isElim ? 'active' : ''}" data-elim-opt="${idx}" title="פסילת אפשרות" aria-label="פסילת אפשרות ${opt.letter}" aria-pressed="${isElim}">
               ${window.CalcIcons.svg('x', { size: 15 })}
             </button>
           </div>
@@ -734,14 +779,14 @@
     }
 
     const typeLabel = item.type === 'open' ? 'חלק א׳ · שאלה פתוחה' : 'חלק ב׳ · שאלה אמריקאית';
+    const source = [item.card.exam, item.card.examRef?.replace(/\s*\(\d+ נק׳\)$/, '')].filter(Boolean).join(' · ');
     const isLast = currentIndex === totalCount - 1;
 
     container.innerHTML = `
-      <header class="top-header exam-sim-running-header">
+      <header class="top-header module-header exam-sim-running-header">
         <div class="header-row">
           <div class="brand">
             <h1 class="brand-title">${preset.label}</h1>
-            <div class="brand-sub">נענו ${answeredCount} מתוך ${totalCount} שאלות${extraTime25 ? ' · תוספת זמן +25%' : ''}</div>
           </div>
           <div class="exam-sim-timer-controls">
             <div class="exam-sim-timer-pill ${remainingSec > 0 && remainingSec < 600 ? 'is-warning' : ''} ${isPaused ? 'is-paused' : ''}" id="examSimTimerPill" dir="ltr" aria-label="זמן נותר">
@@ -757,13 +802,14 @@
         </div>
         <div class="exam-sim-nav-strip" role="navigation" aria-label="ניווט בין שאלות הבוחן">
           ${navPillsHtml}
+          <span class="exam-sim-answered">נענו ${answeredCount} מתוך ${totalCount}${runExtra25 ? ' · תוספת זמן +25%' : ''}</span>
         </div>
       </header>
 
       <article class="index-card">
         <div class="card-header">
           <div class="card-meta-group">
-            <span class="card-counter">שאלה ${currentIndex + 1} מתוך ${totalCount}</span>
+            <h2 class="card-counter exam-sim-question-title" id="examSimQuestionTitle" tabindex="-1">שאלה ${currentIndex + 1} מתוך ${totalCount}</h2>
             <span class="topic-badge">${typeLabel}</span>
           </div>
           <div class="card-header-actions">
@@ -774,12 +820,9 @@
           </div>
         </div>
 
-        <div class="deck-progress-line">
-          <div class="deck-progress-line-fill" style="transform: scaleX(${progressPct / 100});"></div>
-        </div>
-
         <div class="card-step-viewport">
           <div class="card-step-slide">
+            ${!isPaused && source ? `<p class="exam-sim-source">מקור: ${escapeAttr(source)}</p>` : ''}
             ${cardBodyHtml}
           </div>
         </div>
@@ -807,13 +850,19 @@
     container.querySelectorAll('[data-jump-idx]').forEach(btn => {
       btn.addEventListener('click', () => {
         currentIndex = parseInt(btn.getAttribute('data-jump-idx'), 10) || 0;
-        render();
+        commitRunningChange('#examSimQuestionTitle', true);
       });
     });
 
     const togglePause = () => {
+      readClock();
+      if (remainingSec === 0) {
+        finishExam(true);
+        return;
+      }
       isPaused = !isPaused;
-      render();
+      deadline = isPaused ? null : Date.now() + remainingSec * 1000;
+      commitRunningChange(isPaused ? '#examSimResumeOverlayBtn' : '#examSimQuestionTitle', true);
     };
     const pauseBtn = document.getElementById('examSimPauseBtn');
     if (pauseBtn) pauseBtn.addEventListener('click', togglePause);
@@ -821,17 +870,23 @@
     if (resumeBtn) resumeBtn.addEventListener('click', togglePause);
 
     const requestSubmit = () => {
+      if (submitPending) return;
       const unansweredCount = items.filter(it => !isItemAnswered(it)).length;
-      const msg = unansweredCount > 0
-        ? `נותרו ${unansweredCount} שאלות שלא סומנו כנענו. להגיש את הבוחן ולעבור לבדיקה וניקוד?`
-        : 'להגיש את הבוחן ולעבור לבדיקה וניקוד עצמי?';
+      const msg = [
+        unansweredCount ? `שאלות ללא מענה מסומן: ${unansweredCount}.` : '',
+        flaggedSet.size ? `שאלות שסומנו לבדיקה: ${flaggedSet.size}.` : '',
+        'להגיש את הבוחן ולעבור לבדיקה?'
+      ].filter(Boolean).join(' ');
+      submitPending = true;
+      const submittedId = currentHistoryId;
       confirmDialog({
         title: 'הגשת בוחן אמצע',
         message: msg,
         confirmLabel: 'הגש בוחן',
         danger: false
       }).then(ok => {
-        if (ok) finishExam(false);
+        submitPending = false;
+        if (ok && submittedId === currentHistoryId) finishExam(false);
       });
     };
     const submitBtn = document.getElementById('examSimSubmitBtn');
@@ -844,7 +899,7 @@
       flagBtn.addEventListener('click', () => {
         if (flaggedSet.has(item.index)) flaggedSet.delete(item.index);
         else flaggedSet.add(item.index);
-        render();
+        commitRunningChange('#examSimFlagBtn');
       });
     }
 
@@ -852,7 +907,7 @@
     if (openDoneBtn) {
       openDoneBtn.addEventListener('click', () => {
         openDone[item.index] = !openDone[item.index];
-        render();
+        commitRunningChange('#examSimOpenDoneBtn');
       });
     }
 
@@ -866,7 +921,7 @@
             mcqAnswers[item.index] = optIdx;
             if (mcqEliminated[item.index]) mcqEliminated[item.index].delete(optIdx);
           }
-          render();
+          commitRunningChange(`[data-mcq-opt="${optIdx}"]`);
         }
       });
     });
@@ -882,7 +937,7 @@
           mcqEliminated[item.index].add(optIdx);
           if (mcqAnswers[item.index] === optIdx) delete mcqAnswers[item.index];
         }
-        render();
+        commitRunningChange(`[data-elim-opt="${optIdx}"]`);
       });
     });
 
@@ -891,7 +946,7 @@
       prevBtn.addEventListener('click', () => {
         if (currentIndex > 0) {
           currentIndex -= 1;
-          render();
+          commitRunningChange('#examSimQuestionTitle', true);
         }
       });
     }
@@ -900,22 +955,26 @@
       nextBtn.addEventListener('click', () => {
         if (currentIndex < totalCount - 1) {
           currentIndex += 1;
-          render();
+          commitRunningChange('#examSimQuestionTitle', true);
         }
       });
     }
   }
 
-  function updateSummaryNumbersOnly() {
-    const mcq = getMcqStats();
-    const open = getOpenStats();
-    const totalScore = mcq.score + open.score;
-    const totalEl = document.getElementById('examSimTotalScoreVal');
-    const openEl = document.getElementById('examSimOpenScoreVal');
-    const openSubEl = document.getElementById('examSimOpenGradedSub');
-    if (totalEl) totalEl.innerHTML = `${totalScore}<span class="home-metric-den">/100</span>`;
-    if (openEl) openEl.innerHTML = `${open.score}<span class="home-metric-den">/${open.maxScore}</span>`;
-    if (openSubEl) openSubEl.textContent = `דורגו ${open.gradedCount} מתוך ${open.totalCount}`;
+  function scoreValue(score, max) {
+    return `<span class="home-strip-big" dir="ltr">${score}<span class="home-metric-den">/${max}</span></span>`;
+  }
+
+  function finalScoreValue(mcq, open) {
+    return open.gradedCount === open.totalCount
+      ? scoreValue(mcq.score + open.score, mcq.maxScore + open.maxScore)
+      : 'ממתין להשלמת הבדיקה';
+  }
+
+  function openScoreValue(open) {
+    const pending = open.totalCount - open.gradedCount;
+    if (pending === 0) return scoreValue(open.score, open.maxScore);
+    return pending === 1 ? 'שאלה אחת ממתינה לבדיקה' : `${pending} שאלות ממתינות לבדיקה`;
   }
 
   // =========================================================================
@@ -925,9 +984,10 @@
   function renderResults(container) {
     const mcq = getMcqStats();
     const open = getOpenStats();
-    const totalScore = mcq.score + open.score;
     const elapsedSec = Math.max(0, activeDurationSec - remainingSec);
-    const totalDurLabel = `${Math.round(activeDurationSec / 60)} דקות${runExtra25 ? ' (+25%)' : ''}`;
+    const elapsedLabel = elapsedSec < 60
+      ? `${elapsedSec} שנ׳`
+      : `${Math.floor(elapsedSec / 60)} דק׳${elapsedSec % 60 ? ` ו־${elapsedSec % 60} שנ׳` : ''}`;
     const focusB = getFocusSet('modB');
     const focusC = getFocusSet('modC');
     const masteryB = StorageAdapter.getJSON(STORAGE_KEYS.modB.MASTERY, {});
@@ -953,7 +1013,7 @@
         const pctLabel = `${Math.round(ratio * 100)}%`;
         return `
           <button type="button" class="preset-pill ${isSel ? 'active' : ''}" data-self-idx="${it.index}" data-self-pts="${pts}" aria-pressed="${isSel ? 'true' : 'false'}">
-            ${pctLabel} (${pts})
+            <bdi dir="ltr">${pctLabel} (${pts})</bdi>
           </button>
         `;
       }).join('');
@@ -1066,15 +1126,8 @@
                 </div>
               </div>
 
-              <div class="exam-sim-self-grade-bar">
-                <span class="exam-sim-self-grade-label">ניקוד עצמי (מתוך ${it.points} נק׳):</span>
-                <div class="preset-switcher exam-sim-grade-switcher" role="group" aria-label="בחר ניקוד עצמי">
-                  ${gradeBtnsHtml}
-                </div>
-              </div>
-
               <div class="reveal-controls exam-sim-sol-controls">
-                <button type="button" class="${expanded ? 'hint-step-btn' : 'reveal-main-btn'}" data-toggle-open-sol="${it.index}">
+                <button type="button" class="${expanded ? 'hint-step-btn' : 'reveal-main-btn'}" data-toggle-open-sol="${it.index}" aria-expanded="${expanded}">
                   ${expanded ? 'הסתר פתרון מלא' : 'הצג פתרון מלא והערות בודק'}
                 </button>
                 ${hasPdf ? `
@@ -1104,6 +1157,12 @@
                   ` : ''}
                 </div>
               ` : ''}
+              <div class="exam-sim-self-grade-bar">
+                <span class="exam-sim-self-grade-label">ניקוד עצמי (מתוך ${it.points} נק׳):</span>
+                <div class="preset-switcher exam-sim-grade-switcher" role="group" aria-label="בחר ניקוד עצמי">
+                  ${gradeBtnsHtml}
+                </div>
+              </div>
             </div>
           </div>
 
@@ -1160,7 +1219,7 @@
         <article class="index-card">
           <div class="card-header">
             <div class="card-meta-group">
-              <span class="card-counter">אמריקאית ${qNum + 1}</span>
+              <h3 class="exam-sim-result-question">שאלה אמריקאית ${qNum + 1}</h3>
               ${card.exam ? `<span class="exam-badge">${escapeAttr(card.exam)}${card.examRef ? ` · ${escapeAttr(card.examRef)}` : ''}</span>` : ''}
               ${card.topic ? `<span class="topic-badge">${escapeAttr(card.topic)}</span>` : ''}
               <span class="points-badge">${it.points} נק׳</span>
@@ -1221,11 +1280,10 @@
     }).join('');
 
     container.innerHTML = `
-      <header class="top-header">
+      <header class="top-header module-header">
         <div class="header-row">
           <div class="brand">
-            <h1 class="brand-title">תוצאות הסימולציה — ${preset.label}</h1>
-            <div class="brand-sub">בדוק את השאלות הפתוחות מול הפתרון הרשמי והזן ניקוד עצמי</div>
+            <h1 class="brand-title" id="examSimResultsTitle" tabindex="-1">תוצאות הסימולציה — ${preset.label}</h1>
           </div>
           <div class="header-actions">
             <button type="button" class="icon-btn" id="examSimNewBtn">
@@ -1240,52 +1298,61 @@
         </div>
       </header>
 
-      <div class="home-single-strip exam-sim-score-strip" aria-label="סיכום ציונים">
+      <section class="home-single-strip exam-sim-score-strip" aria-label="סיכום ציונים">
         <div class="home-strip-col">
-          <div class="home-strip-head"><span>ציון כולל</span></div>
-          <div class="home-strip-big exam-sim-total-num" id="examSimTotalScoreVal" dir="ltr">${totalScore}<span class="home-metric-den">/100</span></div>
+          <div class="home-strip-head"><span>שאלות אמריקאיות · ${mcq.correctCount} מתוך ${mcq.totalCount} נכונות</span></div>
+          ${scoreValue(mcq.score, mcq.maxScore)}
         </div>
 
         <div class="home-strip-col">
-          <div class="home-strip-head"><span>אמריקאיות (${mcq.correctCount}/${mcq.totalCount})</span></div>
-          <div class="home-strip-big" dir="ltr">${mcq.score}<span class="home-metric-den">/${mcq.maxScore}</span></div>
+          <div class="home-strip-head"><span>פתוחות</span></div>
+          <div id="examSimOpenScoreVal" class="exam-sim-score-state" aria-live="polite">${openScoreValue(open)}</div>
         </div>
 
         <span class="home-strip-sep" aria-hidden="true"></span>
 
         <div class="home-strip-col">
-          <div class="home-strip-head"><span id="examSimOpenGradedSub">פתוחות · דורגו ${open.gradedCount}/${open.totalCount}</span></div>
-          <div class="home-strip-big" id="examSimOpenScoreVal" dir="ltr">${open.score}<span class="home-metric-den">/${open.maxScore}</span></div>
+          <div class="home-strip-head"><span>ציון סופי</span></div>
+          <div id="examSimTotalScoreVal" class="exam-sim-score-state" aria-live="polite">${finalScoreValue(mcq, open)}</div>
         </div>
 
         <div class="home-strip-col">
-          <div class="home-strip-head"><span>מתוך ${totalDurLabel}</span></div>
-          <div class="home-strip-big" dir="ltr">${formatTimer(elapsedSec)}</div>
+          <div class="home-strip-head"><span>משך הפתרון</span></div>
+          <div class="home-strip-big exam-sim-elapsed">${elapsedLabel}</div>
         </div>
-      </div>
+      </section>
+
+      <nav class="exam-sim-result-links" aria-label="ניווט בתוצאות">
+        <button type="button" class="ctrl-btn" data-result-target="examSimOpenResults">בדיקת פתוחות</button>
+        <button type="button" class="ctrl-btn" data-result-target="examSimMcqResults">בדיקת אמריקאיות</button>
+      </nav>
 
       <section class="exam-sim-res-section">
         <div class="exam-sim-section-head">
-          <h2 class="exam-sim-section-heading">חלק א׳ — בדיקה עצמית לשאלות הפתוחות</h2>
+          <h2 class="exam-sim-section-heading" id="examSimOpenResults" tabindex="-1">חלק א׳ — בדיקה עצמית לשאלות הפתוחות</h2>
           <span class="points-badge">${open.maxScore} נק׳</span>
         </div>
         ${openItemsHtml}
       </section>
 
-      <section class="exam-sim-res-section">
+      <section class="exam-sim-res-section exam-sim-mcq-results">
         <div class="exam-sim-section-head">
-          <h2 class="exam-sim-section-heading">חלק ב׳ — פתרון וניתוח השאלות האמריקאיות</h2>
+          <h2 class="exam-sim-section-heading" id="examSimMcqResults" tabindex="-1">חלק ב׳ — פתרון וניתוח השאלות האמריקאיות</h2>
           <span class="points-badge">${mcq.maxScore} נק׳</span>
         </div>
         ${mcqItemsHtml}
       </section>
     `;
 
+    container.querySelectorAll('[data-result-target]').forEach(btn => {
+      btn.addEventListener('click', () => document.getElementById(btn.dataset.resultTarget)?.focus());
+    });
+
     const newBtn = document.getElementById('examSimNewBtn');
     if (newBtn) {
       newBtn.addEventListener('click', () => {
         phase = 'setup';
-        render();
+        render('#examSimSetupTitle');
         window.scrollTo({ top: 0, behavior: 'smooth' });
       });
     }
@@ -1299,14 +1366,25 @@
         const idx = parseInt(btn.getAttribute('data-self-idx'), 10);
         const pts = parseInt(btn.getAttribute('data-self-pts'), 10);
         if (Number.isNaN(idx) || Number.isNaN(pts)) return;
+        const item = items[idx];
+        if (!item || item.type !== 'open') return;
+        const wasFull = selfScores[idx] === item.points;
         selfScores[idx] = pts;
+        if (pts === item.points) {
+          recordExamRatings('modB', 'mode1', [{ card: item.card, status: 'mastered' }]);
+        } else if (wasFull && StorageAdapter.getJSON(STORAGE_KEYS.modB.MASTERY, {})[item.card.id] === 'mastered') {
+          recordExamRatings('modB', 'mode1', [{ card: item.card, status: 'review' }]);
+        }
         persistCurrentResult();
         container.querySelectorAll(`[data-self-idx="${idx}"]`).forEach(b => {
           const isMatch = parseInt(b.getAttribute('data-self-pts'), 10) === pts;
           b.classList.toggle('active', isMatch);
           b.setAttribute('aria-pressed', isMatch ? 'true' : 'false');
         });
-        updateSummaryNumbersOnly();
+        const updatedOpen = getOpenStats();
+        document.getElementById('examSimOpenScoreVal').innerHTML = openScoreValue(updatedOpen);
+        document.getElementById('examSimTotalScoreVal').innerHTML = finalScoreValue(mcq, updatedOpen);
+        if (pts === item.points || wasFull) render(`[data-self-idx="${idx}"][data-self-pts="${pts}"]`);
       });
     });
 
@@ -1315,7 +1393,7 @@
         const idx = parseInt(btn.getAttribute('data-toggle-open-sol'), 10);
         if (Number.isNaN(idx)) return;
         openSolutionsExpanded[idx] = !openSolutionsExpanded[idx];
-        render();
+        render(`[data-toggle-open-sol="${idx}"]`);
       });
     });
 
@@ -1357,7 +1435,7 @@
           openSolutionsExpanded[idx] = true;
         }
         openDiagState[idx] = cur;
-        render();
+        render(`[data-open-stuck-idx="${idx}"]`);
       });
     });
 
@@ -1367,9 +1445,9 @@
         const found = items[idx];
         if (!found || !found.card) return;
         if (openDiagState[idx]) openDiagState[idx].open = false;
-        setOpenMastered(found.card);
+        recordExamRatings('modB', 'mode1', [{ card: found.card, status: 'mastered' }]);
         showToast('מעולה! סומן כשולט במאגר שאלות בוחן');
-        render();
+        render(`[data-open-mastered-idx="${idx}"]`);
       });
     });
 
@@ -1417,7 +1495,7 @@
         saveOpenStuckDiagnosis(found.card, cur, false);
         delete openDiagState[idx];
         showToast('האבחון נשמר — השאלה סומנה לחיזוק במאגר שאלות בוחן');
-        render();
+        render(`[data-open-stuck-idx="${idx}"]`);
       });
     });
 
@@ -1429,7 +1507,7 @@
         saveOpenStuckDiagnosis(found.card, null, true);
         delete openDiagState[idx];
         showToast('סומן לחיזוק במאגר שאלות בוחן');
-        render();
+        render(`[data-open-stuck-idx="${idx}"]`);
       });
     });
 
@@ -1446,7 +1524,17 @@
     });
   }
 
-  function render() {
+  function commitRunningChange(focusTarget, scroll = false) {
+    readClock();
+    if (remainingSec === 0) {
+      finishExam(true);
+      return;
+    }
+    saveDraft();
+    render(focusTarget, scroll);
+  }
+
+  function render(focusTarget, scroll = false) {
     const container = document.getElementById('examSimView');
     if (!container || !active) return;
 
@@ -1456,17 +1544,21 @@
 
     renderKaTeX(container);
     if (window.CalcScreenshot) window.CalcScreenshot.attachCopyButtons(container);
+    if (focusTarget) container.querySelector(focusTarget)?.focus({ preventScroll: !scroll });
   }
 
   function open() {
     active = true;
     document.body.setAttribute('data-module', 'examSim');
     document.body.setAttribute('data-mode', 'mode1');
-    if (phase !== 'running' && phase !== 'results') {
-      phase = 'setup';
-    }
-    if (phase === 'running' && timerId === null) {
-      startTimer();
+    if (phase === 'setup') restoreDraft();
+    if (phase === 'running') {
+      readClock();
+      if (remainingSec === 0) {
+        finishExam(true);
+        return;
+      }
+      if (timerId === null) startTimer();
     }
     render();
   }
@@ -1475,7 +1567,10 @@
     active = false;
     stopTimer();
     if (phase === 'running') {
+      readClock();
       isPaused = true;
+      deadline = null;
+      saveDraft();
     }
   }
 
