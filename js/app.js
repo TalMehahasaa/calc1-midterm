@@ -26,6 +26,7 @@
   let navPill = null;
 
   function setNavActive(viewId, instant = false) {
+    if (viewId !== 'home') document.body.classList.remove('is-grid-revealed');
     document.querySelectorAll('.global-nav-btn[data-nav]').forEach(btn => {
       const isAct = btn.getAttribute('data-nav') === viewId;
       btn.classList.toggle('active', isAct);
@@ -680,6 +681,18 @@
     applyTheme();
     applyFontScale();
     navPill = createTabPill(document.querySelector('.global-nav-tabs'), '.global-nav-btn.active');
+
+    const gridRevealMedia = window.matchMedia('(width > 640px) and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)');
+    document.addEventListener('pointermove', event => {
+      if (currentView !== 'home' || !gridRevealMedia.matches || event.pointerType === 'touch') return;
+      const { body } = document;
+      body.style.setProperty('--reveal-x', event.clientX + 'px');
+      body.style.setProperty('--reveal-y', event.clientY + 'px');
+      body.style.setProperty('--grid-x', -window.scrollX + 'px');
+      body.style.setProperty('--grid-y', -window.scrollY + 'px');
+      body.classList.add('is-grid-revealed');
+    });
+    document.documentElement.addEventListener('pointerleave', () => document.body.classList.remove('is-grid-revealed'));
 
     // Global nav buttons
     document.querySelectorAll('.global-nav-btn[data-nav]').forEach(btn => {
