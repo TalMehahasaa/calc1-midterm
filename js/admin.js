@@ -114,11 +114,15 @@
     const topics = report.topics || [];
     const weakTopics = topics.filter(topic => topic.cls === 'is-high');
     const sim = report.examSim;
+    let syncLabel = 'מצב סנכרון לא ידוע';
+    if (report.isSynced === true) syncLabel = 'סנכרון מופעל';
+    if (report.isSynced === false) syncLabel = 'ללא סנכרון';
     return `
       <details class="admin-report" ${open ? 'open' : ''}>
         <summary class="admin-report-row">
           <span class="admin-report-identity">
             <strong>דיווח <bdi dir="ltr">#${esc(String(report.id).slice(-4).toUpperCase())}</bdi></strong>
+            <span>${syncLabel}</span>
             <span>עודכן ${timeLabel(getTimestampMs(report))}</span>
           </span>
           <span class="admin-report-metrics">
@@ -132,7 +136,6 @@
           </span>
         </summary>
         <div class="admin-report-details">
-          ${report.isSynced ? '<p>סנכרון מופעל</p>' : ''}
           ${topics.length ? topics.map(topic => `
             <div class="admin-topic-detail">
               <strong>${esc(topic.topic || '')}</strong>
