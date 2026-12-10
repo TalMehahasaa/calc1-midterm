@@ -155,7 +155,6 @@
     document.body.setAttribute('data-mode', styleMeta.dataMode);
 
     document.getElementById('modTitle').textContent = mod.title;
-    document.getElementById('modSub').textContent = mod.subtitle;
     document.getElementById('openReadingBtn').classList.toggle('hidden', mod.id !== 'modA');
     document.getElementById('openIndexBtn').textContent = mod.indexBtnLabel || 'כל השאלות';
     document.getElementById('indexModalTitle').textContent = mod.indexModalTitle || 'כל השאלות ומעקב שליטה';

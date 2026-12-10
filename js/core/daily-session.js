@@ -112,9 +112,6 @@
     const snap = getSnapshot(sessionKind);
     const rows = getRows(sessionKind);
     const title = sessionKind === 'srs' ? 'שינון יומי' : 'תרגול יומי';
-    const sub = sessionKind === 'srs'
-      ? 'משפטים וכלים לפי תזמון חזרה'
-      : 'שאלות פתוחות, באגים, נכון/מלכודת ואמריקאיות';
 
     const done = snap ? snap.done : 0;
     const total = snap ? snap.total : 0;
@@ -141,7 +138,6 @@
       <div class="header-row">
         <div class="brand">
           <h1 class="brand-title">${title}</h1>
-          <div class="brand-sub">${sub}</div>
         </div>
         <div class="header-actions">
           <button type="button" class="icon-btn daily-back-btn" id="dailySessionBackBtn" title="חזרה לראשי">
@@ -694,7 +690,7 @@
     const dailyEl = document.getElementById('dailyView');
     if (dailyEl && !document.getElementById('dailySessionHeader')) {
       dailyEl.innerHTML = `
-        <header class="top-header daily-session-header" id="dailySessionHeader"></header>
+        <header class="top-header module-header daily-session-header" id="dailySessionHeader"></header>
         <section id="dailyCardStage" aria-live="polite"></section>
       `;
     }

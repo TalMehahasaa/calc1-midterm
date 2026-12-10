@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-09T16:28:35.629Z",
+  "generatedAt": "2026-12-10T12:05:20.912Z",
   "title": "Design System: חדו״א 1ת — הכנה לבוחן אמצע",
   "extensions": {
     "colorMeta": {
@@ -383,6 +383,10 @@
       "mono-code": {
         "displayName": "גופן ברוחב קבוע",
         "purpose": "קוד סנכרון."
+      },
+      "display": {
+        "displayName": "כותרת הבית",
+        "purpose": "כותרת הבית הממורכזת מעל סיכום ההתקדמות."
       }
     },
     "shadows": [
@@ -430,6 +434,10 @@
       }
     ],
     "breakpoints": [
+      {
+        "name": "home-metrics-two-columns-below",
+        "value": "360px"
+      },
       {
         "name": "compact-controls",
         "value": "540px"
@@ -489,14 +497,22 @@
       "name": "כרטיס לימוד יומי",
       "kind": "card",
       "refersTo": "daily-card",
-      "description": "משטח לכותרת ולמד התקדמות של מסלול תרגול.",
-      "html": "<article class=\"ds-card\" lang=\"he\" dir=\"rtl\"><h2 class=\"ds-title\">משפטים, כלים ודוגמאות נגד</h2><div class=\"ds-progress\" role=\"progressbar\" aria-label=\"התקדמות\" aria-valuenow=\"5\" aria-valuemax=\"13\"><div class=\"ds-fill\"></div></div></article>",
-      "css": ".ds-card{display:flex;flex-direction:column;gap:14px;padding:16px 20px;border:1px solid var(--border-ink,rgba(17,24,39,.11));border-radius:var(--radius,12px);background:var(--surface,#fff);color:var(--ink,#111827);box-shadow:var(--shadow-sm,0 1px 2px rgba(17,24,39,.03));font-family:var(--font-sans,'Noto Sans Hebrew',sans-serif)}.ds-title{margin:0;font-size:1.05rem;font-weight:600;line-height:1.3}.ds-progress{height:7px;overflow:hidden;border-radius:999px;background:var(--border-soft,rgba(17,24,39,.075))}.ds-fill{height:100%;inline-size:38.46%;margin-inline-end:auto;border-radius:inherit;background:var(--accent,#1d4ed8)}@media(max-width:640px){.ds-card{padding:.85rem .95rem}}"
+      "description": "כרטיס מסלול יומי עם אייקון, מונה, שורת כניסה ופעולה ראשית.",
+      "html": "<article class=\"track\" dir=\"rtl\"><h3><span class=\"track-icon\" aria-hidden=\"true\"><svg width=\"19\" height=\"19\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"><path d=\"M12 7v14\"/><path d=\"M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z\"/></svg></span>שינון יומי</h3><div class=\"track-progress\"><span class=\"bar\"></span><bdi>0/11</bdi></div><div class=\"track-row\">משפטים והגדרות <bdi>0/8</bdi></div><button type=\"button\">התחל שינון יומי</button></article>",
+      "css": ".track{display:grid;gap:14px;padding:16px;border:1px solid rgba(17,24,39,.11);border-radius:12px;background:#fff;color:#111827;box-shadow:0 1px 2px rgba(17,24,39,.03)}.track h3{display:flex;align-items:center;gap:8px;margin:0;font-size:1.2rem;font-weight:600}.track-icon{display:grid;place-items:center;width:34px;height:34px;border-radius:8px;background:rgba(30,64,175,.07);color:#1e40af}.track-progress{display:grid;align-items:center;grid-template-columns:1fr auto;gap:10px}.bar{height:7px;border-radius:999px;background:rgba(17,24,39,.075)}.track button{min-height:44px;padding:0 18px;border:0;border-radius:8px;background:#1e40af;color:white;font-family:inherit;font-size:.9rem;font-weight:600}.track-row{display:flex;align-items:center;justify-content:space-between;min-height:44px;padding:0 12px;border:1px solid rgba(17,24,39,.075);border-radius:9px}"
+    },
+    {
+      "name": "כרטיס שליפת משפטים",
+      "kind": "card",
+      "refersTo": "theorem-card",
+      "description": "סרגל מטא־דאטה נפרד מעל גוף הכרטיס ואזור השליפה.",
+      "html": "<article class=\"theorem\" dir=\"rtl\"><header>כרטיסייה 1 מתוך 45</header><div><h3>תנאי קושי להתכנסות סדרות</h3><label for=\"recall-preview\">שליפה אקטיבית</label><input id=\"recall-preview\" placeholder=\"הקלד תנאי או מילת מפתח\"></div></article>",
+      "css": ".theorem{overflow:hidden;border:1px solid rgba(17,24,39,.11);border-radius:12px;background:#fff;color:#111827;box-shadow:0 1px 2px rgba(17,24,39,.04)}.theorem header{padding:12px 20px;background:#f1f4f9;color:#4b5565}.theorem>div{display:grid;gap:8px;padding:20px}.theorem h3{margin:0}.theorem input{padding:.4rem .8rem;border:1px solid rgba(17,24,39,.11);border-radius:9px;background:#f5f7fa;color:inherit;font:inherit}"
     }
   ],
   "narrative": {
     "northStar": "אפליקציה ממוקדת ללמידה לקראת בוחן",
-    "overview": "הממשק ענייני, שקט ומסודר. הרקע המשובץ הדק מגדיר את סביבת העבודה, והכרטיסים מרכזים את השאלה, ההתקדמות או הפעולה הבאה. רכיבי הבקרה קומפקטיים והכחול מדגיש את הפעולות ואת הבחירה הנוכחית.",
+    "overview": "הממשק ענייני, שקט ומסודר. הרקע המשובץ הדק מגדיר את סביבת העבודה, והכרטיסים מרכזים את השאלה, ההתקדמות או הפעולה הבאה. רכיבי הבקרה קומפקטיים והכחול מדגיש את הפעולות ואת הבחירה הנוכחית. בדף הבית הכותרת והמדדים יושבים ישירות על הרקע, ומשטחי התוכן מרוכזים בשני מסלולי היום. במסך „משפטים וכלים” כרטיס אחד מרכז את פעולת השליפה ואת המשוב.",
     "keyCharacteristics": [
       "רקע משובץ דק, משטחי תוכן מובחנים וניגוד בין כותרות למטא־דאטה.",
       "כחול לפעולות ולבחירה. ירוק, ענבר ואדום למשוב ולמצבים.",

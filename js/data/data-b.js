@@ -539,7 +539,7 @@
       },
       {
         id: 'pe-lec7-cauchy',
-        exam: 'הרצאה 7',
+        exam: 'סיכום הקורס',
         examRef: 'עמ׳ 5',
         topic: 'limsup/liminf ותנאי קושי',
         skills: ['אפיון sup/inf ותנאי קושי'],

@@ -339,11 +339,6 @@
   }
 
   function openExamSim(updateHash = true) {
-    if (window.matchMedia('(max-width: 640px)').matches) {
-      if (!updateHash) window.history.replaceState(window.history.state, '', '#home');
-      openHome(updateHash);
-      return;
-    }
     if (!window.CalcExamSim) {
       openHome(updateHash);
       return;

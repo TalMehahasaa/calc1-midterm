@@ -1000,6 +1000,7 @@
   window.CalcStudyPlan = {
     getDailySrsSnapshot,
     getDailySetSnapshot,
+    getPracticedCardIds: () => Object.keys(getPracticeMap(loadSrsMap())),
     getSrsLaunchOptions,
     addExtraSrsBatch,
     setDailyPreset,
