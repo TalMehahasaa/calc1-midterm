@@ -514,11 +514,24 @@
       id: 'm1-15',
       topic: 'גבולות, הגדרה ואריתמטיקה',
       title: String.raw`גבול של סדרה הנדסית ($aq^n$)`,
+      lead: String.raw`תהי סדרה הנדסית $aq^n$ ($a \neq 0$):`,
       items: [
         {
-          label: String.raw`סדרה הנדסית ($a \neq 0$)`,
-          text: String.raw`עבור $\lvert q \rvert < 1$: מתכנסת לאפס ($aq^n \to 0$).<br>עבור $q = 1$: מתכנסת ל-$a$ ($aq^n \to a$).<br>עבור $q = -1$ או $\lvert q \rvert > 1$: מתבדרת.`,
-          keywords: ['הנדסית', 'aq^n', '|q|<1', 'q=1', 'מנה']
+          label: String.raw`עבור $\lvert q \rvert < 1$`,
+          eq: String.raw`aq^n \to 0`,
+          note: 'הסדרה מתכנסת לאפס.',
+          keywords: ['|q|<1', 'q<1', 'aq^n->0', 'מתכנסת לאפס', 'אפס']
+        },
+        {
+          label: String.raw`עבור $q = 1$`,
+          eq: String.raw`aq^n \to a`,
+          note: String.raw`הסדרה קבועה ומתכנסת ל-$a$.`,
+          keywords: ['q=1', 'aq^n->a', 'מתכנסת ל-a', 'קבועה']
+        },
+        {
+          label: String.raw`עבור $q = -1$ או $\lvert q \rvert > 1$`,
+          text: String.raw`הסדרה מתבדרת (ועבור $q > 1$ עם $a > 0$ שואפת ל-$\infty$).`,
+          keywords: ['q=-1', '|q|>1', 'q>1', 'מתבדרת', 'הנדסית', 'מנה']
         }
       ],
       trap: String.raw`עבור $q = -1$ הסדרה מתבדרת (לא מתכנסת), ועבור $q > 1$ (עם $a > 0$) היא שואפת ל-$\infty$ ואינה מתכנסת לגבול סופי.`,
