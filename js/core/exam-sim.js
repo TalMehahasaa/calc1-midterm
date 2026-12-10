@@ -112,7 +112,8 @@
       ...StorageAdapter.getJSON(ATTEMPTED_OPEN_KEY, [])
     ]);
     loadHistory().forEach(entry => {
-      (entry.items || []).forEach((item, index) => {
+      (entry?.items || []).forEach((item, index) => {
+        if (!item || !item.cardId) return;
         if (entry.openDone?.[index] || Number.isInteger(entry.mcqAnswers?.[index]) ||
             Number.isInteger(entry.selfScores?.[index])) attempted.add(item.cardId);
       });
@@ -293,6 +294,7 @@
     const pools = { open: data.modB?.MODE1_CARDS, mcq: data.modC?.MCQ_CARDS };
     if (!Array.isArray(refs)) return [];
     return refs.flatMap((ref, index) => {
+      if (!ref || !ref.type || !ref.cardId) return [];
       const card = pools[ref.type]?.find(c => c.id === ref.cardId);
       return card ? [{ index, type: ref.type, points: ref.points, card }] : [];
     });
@@ -406,7 +408,10 @@
       let mcqScore = 0;
       let openScore = 0;
       let openPending = 0;
+      let validItems = 0;
       (e.items || []).forEach((src, i) => {
+        if (!src || !src.cardId) return;
+        validItems += 1;
         if (src.type === 'mcq') {
           const pool = (window.CalcData && window.CalcData.modC && window.CalcData.modC.MCQ_CARDS) || [];
           const card = pool.find(c => c.id === src.cardId);
@@ -419,11 +424,14 @@
       });
       const when = new Date(e.ts).toLocaleString('he-IL', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
       const mins = Math.round((e.durationSec - e.remainingSec) / 60);
+      const metaText = validItems === 0
+        ? 'נתוני שאלות חסרים'
+        : (openPending ? 'פתוחות ממתינות לבדיקה' : `<span dir="ltr">${mcqScore + openScore}/100</span>`);
       return `
         <div class="exam-sim-history-row">
           <button type="button" class="daily-set-row" data-history-open="${escapeAttr(e.id)}">
             <span class="daily-set-row-label">${p.label}${e.extra25 ? ' (+25%)' : ''} · ${when}</span>
-            <span class="daily-set-row-meta">${openPending ? 'פתוחות ממתינות לבדיקה' : `<span dir="ltr">${mcqScore + openScore}/100</span>`} · ${mins} דק׳</span>
+            <span class="daily-set-row-meta">${metaText} · ${mins} דק׳</span>
             <span class="daily-set-row-arrow" aria-hidden="true">${window.CalcIcons.svg('arrowLeft', { size: 14 })}</span>
           </button>
           <button type="button" class="icon-btn exam-sim-history-del" data-history-del="${escapeAttr(e.id)}" aria-label="מחק סימולציה מההיסטוריה" title="מחק מההיסטוריה">

@@ -82,6 +82,9 @@
           if (typeof item === 'string') return item.slice(0, 300);
           if (typeof item === 'number' && Number.isFinite(item)) return item;
           if (typeof item === 'boolean' || item === null) return item;
+          if (typeof item === 'object' && !Array.isArray(item)) {
+            return sanitizePlainObject(item, depth + 1);
+          }
           return null;
         }).filter(item => item !== undefined);
       } else if (typeof v === 'object') {
