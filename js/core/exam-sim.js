@@ -1294,9 +1294,9 @@
             <h1 class="brand-title" id="examSimResultsTitle" tabindex="-1">תוצאות הסימולציה — ${preset.label}</h1>
           </div>
           <div class="header-actions">
-            <button type="button" class="icon-btn" id="examSimNewBtn">
-              ${window.CalcIcons.svg('refreshCw', { size: 14 })}
-              <span>בוחן חדש</span>
+            <button type="button" class="icon-btn daily-back-btn" id="examSimBackToSetupBtn">
+              ${window.CalcIcons.svg('arrowRight', { size: 14 })}
+              <span>חזרה לבחירת סימולציה</span>
             </button>
             <button type="button" class="icon-btn daily-back-btn" id="examSimResHomeBtn">
               ${window.CalcIcons.svg('arrowRight', { size: 14 })}
@@ -1356,9 +1356,9 @@
       btn.addEventListener('click', () => document.getElementById(btn.dataset.resultTarget)?.focus());
     });
 
-    const newBtn = document.getElementById('examSimNewBtn');
-    if (newBtn) {
-      newBtn.addEventListener('click', () => {
+    const backToSetupBtn = document.getElementById('examSimBackToSetupBtn');
+    if (backToSetupBtn) {
+      backToSetupBtn.addEventListener('click', () => {
         phase = 'setup';
         render('#examSimSetupTitle');
         window.scrollTo({ top: 0, behavior: 'smooth' });
