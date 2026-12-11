@@ -270,6 +270,28 @@
     return data;
   }
 
+  function hasExamQuestionRefs(entry) {
+    return Array.isArray(entry.items) && entry.items.length > 0 && entry.items.every(ref =>
+      ref && (ref.type === 'open' || ref.type === 'mcq') &&
+      typeof ref.cardId === 'string' && ref.cardId.trim() &&
+      Number.isFinite(ref.points) && ref.points > 0
+    );
+  }
+
+  function preserveCompleteLocalExams(remoteValue, localValue, key) {
+    const normalizedLocal = validateAndNormalizeSyncEntry(key, localValue);
+    if (normalizedLocal === null) return remoteValue;
+    const completeLocal = new Map(JSON.parse(normalizedLocal)
+      .filter(entry => typeof entry.id === 'string' && entry.id && hasExamQuestionRefs(entry))
+      .map(entry => [entry.id, entry]));
+    return JSON.stringify(JSON.parse(remoteValue).map(entry => {
+      const local = completeLocal.get(entry.id);
+      // Keep the complete result together because answers and scores use item positions.
+      if (local && (!hasExamQuestionRefs(entry) || entry.items.length < local.items.length)) return local;
+      return entry;
+    }));
+  }
+
   function applyRemoteSnapshot(remoteData) {
     if (!remoteData || typeof remoteData !== 'object' || Array.isArray(remoteData)) return false;
     applyingRemote = true;
@@ -289,11 +311,16 @@
         if (!Object.prototype.hasOwnProperty.call(ALLOWED_SYNC_KEYS, k)) return;
         const rawVal = remoteData[k];
         if (rawVal === null || rawVal === undefined) return;
-        const validVal = validateAndNormalizeSyncEntry(k, String(rawVal));
+        let validVal = validateAndNormalizeSyncEntry(k, String(rawVal));
         if (validVal === null) return;
+        const localVal = localStorage.getItem(k);
+        if (ALLOWED_SYNC_KEYS[k] === 'examSimHistory') {
+          validVal = preserveCompleteLocalExams(validVal, localVal, k);
+        }
+        if (validVal.length > MAX_VALUE_CHARS) return;
         if (totalChars + validVal.length > MAX_TOTAL_SNAPSHOT_CHARS) return;
         totalChars += validVal.length;
-        if (localStorage.getItem(k) !== validVal) {
+        if (localVal !== validVal) {
           localStorage.setItem(k, validVal);
           changed = true;
         }
