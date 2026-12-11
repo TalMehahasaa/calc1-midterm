@@ -36,6 +36,7 @@
     // Include MCQ options or Proof Bug Hunt lines when present alongside this question
     if (container) {
       const mcq = container.querySelector('.mcq-options');
+      const revealedMcq = container.querySelector('.mcq-feedback-options');
       if (mcq) {
         const mcqClone = mcq.cloneNode(true);
         mcqClone.querySelectorAll('.elim-btn').forEach(el => el.remove());
@@ -43,6 +44,11 @@
           btn.classList.remove('eliminated', 'is-selected', 'is-correct', 'is-wrong');
         });
         stage.appendChild(mcqClone);
+      } else if (revealedMcq) {
+        const options = revealedMcq.cloneNode(true);
+        options.querySelectorAll('.mcq-feedback-label, .mcq-feedback-reason').forEach(el => el.remove());
+        options.querySelectorAll('.mcq-feedback-option').forEach(option => option.classList.remove('is-correct', 'is-wrong'));
+        stage.appendChild(options);
       } else {
         const proof = container.querySelector('.proof-lines');
         if (proof) {

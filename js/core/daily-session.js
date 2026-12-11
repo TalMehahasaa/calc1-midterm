@@ -349,7 +349,6 @@
             <span class="topic-badge ${hideMeta ? 'blind' : ''}">
               ${hideMeta ? 'מצב עיוור' : (card.topic || '')}
             </span>
-            ${!hideMeta && card.points ? `<span class="points-badge">${card.points}</span>` : ''}
             ${masteryBadgeHTML}
           </div>
           <div class="card-header-actions">

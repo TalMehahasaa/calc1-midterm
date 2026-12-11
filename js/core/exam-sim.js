@@ -1222,36 +1222,6 @@
       const isCorrect = hasAns && chosen === card.correctIndex;
       const inFocus = focusC.has(card.id);
 
-      const optionsHtml = (card.options || []).map((opt, idx) => {
-        let cls = 'mcq-opt-btn';
-        let tagHtml = '';
-        if (idx === card.correctIndex) {
-          if (hasAns) {
-            cls += ' opt-correct';
-            tagHtml = `<span class="exam-sim-opt-tag is-correct">${isCorrect ? 'הבחירה שלך ✓' : 'התשובה הנכונה'}</span>`;
-          } else {
-            cls += ' opt-unanswered-correct';
-            tagHtml = '<span class="exam-sim-opt-tag is-unanswered">התשובה הנכונה</span>';
-          }
-        } else if (hasAns && idx === chosen) {
-          cls += ' opt-wrong';
-          tagHtml = '<span class="exam-sim-opt-tag is-wrong">הבחירה שלך ✗</span>';
-        }
-        return `
-          <div class="mcq-option-row">
-            <button type="button" class="${cls}" disabled>
-              <span class="mcq-opt-letter">${opt.letter}</span>
-              <span class="mcq-opt-text">${opt.text}</span>
-              ${tagHtml}
-            </button>
-          </div>
-        `;
-      }).join('');
-
-      const verdictLabel = isCorrect
-        ? `מדויק! (+${it.points} נק׳)`
-        : `${hasAns ? 'לא מדויק' : 'לא סומנה תשובה'} — התשובה הנכונה היא (${card.options[card.correctIndex].letter})`;
-
       return `
         <article class="index-card">
           <div class="card-header">
@@ -1280,36 +1250,7 @@
                 </div>
               </div>
 
-              <div class="mcq-options">${optionsHtml}</div>
-
-              <div class="answer-sheet">
-                <div class="verdict-banner ${isCorrect ? 'good' : 'bad'}">
-                  <span class="verdict-main">
-                    ${window.CalcIcons.svg(isCorrect ? 'check' : 'x', { size: 15 })}
-                    <span>${verdictLabel}</span>
-                  </span>
-                  <span>${isCorrect ? `${it.points}/${it.points} נק׳` : `0/${it.points} נק׳`}</span>
-                </div>
-
-                <div class="explain-block proof-block">
-                  <div class="explain-title">פתרון ונימוק התשובה הנכונה</div>
-                  <div class="explain-body">${card.solution || ''}</div>
-                </div>
-
-                ${(card.breakdown && card.breakdown.length) ? `
-                  <div class="explain-block">
-                    <div class="explain-title">פסילת מסיחים</div>
-                    <div class="distractors-list">
-                      ${card.breakdown.map(b => `
-                        <div class="distractor-item ${b.ok ? 'is-correct' : ''}">
-                          <span class="distractor-tag">(${b.letter}) ${b.ok ? '✓' : '✗'}</span>
-                          <span>${b.text}</span>
-                        </div>
-                      `).join('')}
-                    </div>
-                  </div>
-                ` : ''}
-              </div>
+              ${window.CalcMcqFeedback.render(card, chosen, it.points)}
             </div>
           </div>
         </article>

@@ -300,85 +300,59 @@
         `;
       }
 
-      // Mode 2: MCQ Simulator
-      const isUserCorrect = st.extra.answered && st.extra.chosenValue === card.correctIndex;
-      const optionsHtml = card.options.map((opt, idx) => {
-        let cls = 'mcq-opt-btn';
-        if (st.extra.answered) {
-          if (idx === card.correctIndex) cls += ' opt-correct';
-          else if (idx === st.extra.chosenValue) cls += ' opt-wrong';
-        } else if (st.extra.eliminatedOpts.has(idx)) {
-          cls += ' eliminated';
-        }
-        return `
-          <div class="mcq-option-row">
-            <button type="button" class="${cls}" data-opt-idx="${idx}" ${st.extra.answered ? 'disabled' : ''}>
-              <span class="mcq-opt-letter">${opt.letter}</span>
-              <span class="mcq-opt-text">${opt.text}</span>
-            </button>
-            ${!st.extra.answered ? `
-              <button type="button" class="elim-btn ${st.extra.eliminatedOpts.has(idx) ? 'active' : ''}" data-elim-idx="${idx}" title="פסול מסיח (אלימינציה)" aria-label="פסול אפשרות ${opt.letter}">${window.CalcIcons.svg('x', { size: 15 })}</button>
-            ` : ''}
-          </div>
-        `;
-      }).join('');
-
-      return `
+      // Mode 2: Practice with questions from past exams
+      const prompt = `
         <div class="card-prompt">
-          <div class="prompt-kicker">שאלה אמריקאית ממבחן עבר — ניתן לפסול מסיחים בעזרת כפתור × בצד</div>
+          ${st.extra.answered ? '' : '<div class="prompt-kicker">שאלה אמריקאית ממבחן עבר — ניתן לפסול מסיחים בעזרת כפתור × בצד</div>'}
           <div class="question-box">
             <div class="question-text">${card.prompt}</div>
             ${card.mathBlock ? `<div class="prompt-math-box">${card.mathBlock}</div>` : ''}
             ${card.promptAfter ? `<div class="question-text">${card.promptAfter}</div>` : ''}
           </div>
         </div>
+      `;
 
-        <div class="mcq-options">${optionsHtml}</div>
-
-        ${!st.extra.answered ? `
-          <div class="hint-strip">
-            <div class="hint-trigger-row">
-              <button type="button" class="hint-btn" id="toggleHintBtn">
-                <span>${st.extra.hintShown ? 'הסתר רמז' : 'רמז (בלי ספוילר)'}</span>
-              </button>
-            </div>
-            ${st.extra.hintShown ? `
-              <div class="hint-box">
-                <div class="hint-label">כיוון לפתרון</div>
-                <div>${card.hint}</div>
-              </div>
-            ` : ''}
-          </div>
-        ` : `
-          <div class="hint-strip">
+      if (st.extra.answered) {
+        return `
+          ${prompt}
+          ${window.CalcMcqFeedback.render(card, st.extra.chosenValue)}
+          <div class="hint-strip mcq-feedback-actions">
             <div class="hint-trigger-row">
               <button type="button" class="hint-btn" id="hideAnswerBtn">הסתר תשובה</button>
             </div>
           </div>
-          <div class="answer-sheet">
-            <div class="verdict-banner ${isUserCorrect ? 'good' : 'bad'}">
-              <span class="verdict-main">${window.CalcIcons.svg(isUserCorrect ? 'check' : 'x', { size: 15 })}<span>${isUserCorrect ? 'מדויק! תשובה נכונה' : `לא מדויק — התשובה הנכונה היא (${card.options[card.correctIndex].letter})`}</span></span>
-              <span>${card.exam}${card.examRef ? ` · ${card.examRef}` : ''}</span>
-            </div>
+        `;
+      }
 
-            <div class="explain-block proof-block">
-              <div class="explain-title">פתרון ונימוק התשובה הנכונה</div>
-              <div class="explain-body">${card.solution}</div>
-            </div>
-
-            <div class="explain-block">
-              <div class="explain-title">פסילת מסיחים</div>
-              <div class="distractors-list">
-                ${card.breakdown.map(b => `
-                  <div class="distractor-item ${b.ok ? 'is-correct' : ''}">
-                    <span class="distractor-tag">(${b.letter}) ${b.ok ? '✓' : '✗'}</span>
-                    <span>${b.text}</span>
-                  </div>
-                `).join('')}
-              </div>
-            </div>
+      const optionsHtml = card.options.map((opt, idx) => {
+        const eliminated = st.extra.eliminatedOpts.has(idx);
+        return `
+          <div class="mcq-option-row">
+            <button type="button" class="mcq-opt-btn${eliminated ? ' eliminated' : ''}" data-opt-idx="${idx}">
+              <span class="mcq-opt-letter">${opt.letter}</span>
+              <span class="mcq-opt-text">${opt.text}</span>
+            </button>
+            <button type="button" class="elim-btn ${eliminated ? 'active' : ''}" data-elim-idx="${idx}" title="פסול מסיח (אלימינציה)" aria-label="פסול אפשרות ${opt.letter}">${window.CalcIcons.svg('x', { size: 15 })}</button>
           </div>
-        `}
+        `;
+      }).join('');
+
+      return `
+        ${prompt}
+        <div class="mcq-options">${optionsHtml}</div>
+        <div class="hint-strip">
+          <div class="hint-trigger-row">
+            <button type="button" class="hint-btn" id="toggleHintBtn">
+              <span>${st.extra.hintShown ? 'הסתר רמז' : 'רמז (בלי ספוילר)'}</span>
+            </button>
+          </div>
+          ${st.extra.hintShown ? `
+            <div class="hint-box">
+              <div class="hint-label">כיוון לפתרון</div>
+              <div>${card.hint}</div>
+            </div>
+          ` : ''}
+        </div>
       `;
     },
 
@@ -409,7 +383,10 @@
         if (fBtn) fBtn.addEventListener('click', () => handleTrueFalseAnswer(false, card, st));
       } else {
         stage.querySelectorAll('.mcq-opt-btn').forEach(btn => {
-          btn.addEventListener('click', () => handleMcqAnswer(parseInt(btn.getAttribute('data-opt-idx'), 10), card, st));
+          btn.addEventListener('click', () => {
+            handleMcqAnswer(Number(btn.dataset.optIdx), card, st);
+            stage.querySelector('.mcq-feedback-verdict')?.focus();
+          });
         });
         stage.querySelectorAll('.elim-btn').forEach(btn => {
           btn.addEventListener('click', () => {
