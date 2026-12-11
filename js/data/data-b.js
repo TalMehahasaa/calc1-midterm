@@ -10,12 +10,15 @@
       'טכניון סימולציה 2023',
       'טכניון אביב 2023',
       'ת״א חורף 2026',
+      'ת״א נוסח נוסף חורף 2026',
       'ת״א חורף 2023',
+      'ת״א מכנית וחומרים חורף 2022',
+      'ת״א תעו״נ חורף 2021',
       'גיליון 2',
       'גיליון 3',
       'גיליון 4',
       'גיליון 5',
-      'הרצאה 7',
+      'סיכום הרצאה 7',
       'תרגול משלים'
     ];
 
@@ -539,7 +542,7 @@
       },
       {
         id: 'pe-lec7-cauchy',
-        exam: 'סיכום הקורס',
+        exam: 'סיכום הרצאה 7',
         examRef: 'עמ׳ 5',
         topic: 'limsup/liminf ותנאי קושי',
         skills: ['אפיון sup/inf ותנאי קושי'],
@@ -735,7 +738,192 @@
           { label: String.raw`מקרה $M > 0$: בחירת $n = \lfloor \frac{3M}{7} \rfloor + 1 \in \mathbb{N}$`, eq: String.raw`n > \frac{3M}{7} \implies \frac{7n^2}{3n-1} > \frac{7n}{3} > M` }
         ],
         graderNote: String.raw`ציין במפורש מדוע $3n - 1 > 0$ לכל $n \in \mathbb{N}$ (כדי שמותר יהיה להגדיל את המכנה), ובחר $n \in \mathbb{N}$ שלם.`
-      }
+      },
+      {
+        id: 'pe-tau25f-3',
+        exam: 'ת״א נוסח נוסף חורף 2026',
+        examRef: 'שאלה 3א (20 נק׳)',
+        topic: 'גבולות, הגדרה ואריתמטיקה',
+        skills: ['סנדוויץ׳ לסכומים ומכפלות'],
+        relatedTheorem: 'חסומה כפול שואפת לאפס + כלל הסנדוויץ׳',
+        shortTitle: String.raw`גבול $\frac{\sin n}{n+\cos n}$`,
+        question: 'בדקו האם הגבול קיים במובן הרחב. אם כן, מצאו אותו; אחרת, הוכיחו שאינו קיים.',
+        eq: String.raw`\lim_{n\to\infty}\frac{\sin n}{n+\cos n}`,
+        hint1: String.raw`חסמו את $\sin n$ ואת $\cos n$ בין $-1$ ל-$1$.`,
+        hint2: String.raw`לכל $n\ge2$, $n+\cos n\ge n-1>0$; לכן $\lvert\frac{\sin n}{n+\cos n}\rvert\le\frac{1}{n-1}$.`,
+        finalAnswer: String.raw`$0$`,
+        steps: [
+          { label: 'חסימת המכנה', eq: String.raw`n\ge2\implies n+\cos n\ge n-1>0` },
+          { label: 'סנדוויץ׳', eq: String.raw`0\le\lvert\frac{\sin n}{n+\cos n}\rvert\le\frac1{n-1}\to0` }
+        ],
+        graderNote: String.raw`יש לציין תנאי סף שמבטיח שהמכנה חיובי.`
+      },
+      {
+        id: 'pe-tau25f-4a',
+        exam: 'ת״א נוסח נוסף חורף 2026',
+        examRef: 'שאלה 4א (20 נק׳)',
+        topic: 'גבולות, הגדרה ואריתמטיקה',
+        skills: ['הוכחת גבול לפי הגדרה'],
+        relatedTheorem: 'הגדרת גבול של סדרה',
+        shortTitle: String.raw`הוכחה לפי הגדרה: $\frac{6n+3}{3n-1}\to2`,
+        question: 'הוכיחו לפי הגדרת הגבול:',
+        eq: String.raw`\lim_{n\to\infty}\frac{6n+3}{3n-1}=2`,
+        hint1: String.raw`פשטו את $\lvert\frac{6n+3}{3n-1}-2\rvert$ והרחיקו את המכנה מאפס.`,
+        hint2: String.raw`לכל $n\ge1$, $3n-1\ge2n$ ולכן המרחק חסום על ידי $\frac{5}{2n}$.`,
+        finalAnswer: String.raw`בחרו $N\in\mathbb{N}$ כך ש-$N>\frac{5}{2\varepsilon}$.`,
+        steps: [
+          { label: 'פישוט וחסם', eq: String.raw`\lvert\frac{6n+3}{3n-1}-2\rvert=\frac5{3n-1}\le\frac5{2n}` },
+          { label: 'בחירת אינדקס', eq: String.raw`n>N>\frac5{2\varepsilon}\implies\lvert\frac{6n+3}{3n-1}-2\rvert\lt \varepsilon` }
+        ]
+      },
+      {
+        id: 'pe-tau25f-3b',
+        exam: 'ת״א נוסח נוסף חורף 2026',
+        examRef: 'שאלה 3ב (20 נק׳)',
+        topic: 'מונוטוניות, רקורסיה וקנטור',
+        skills: ['מונוטוניות, אינדוקציה ורקורסיה'],
+        relatedTheorem: 'משפט ההתכנסות המונוטונית',
+        shortTitle: String.raw`רקורסיה $a_1=\frac18,\ a_{n+1}=2a_n^2+\frac18$`,
+        question: 'קבעו אם לסדרה יש גבול במובן הרחב. נמקו, ואם הגבול קיים חשבו אותו.',
+        eq: String.raw`a_1=\frac18,\qquad a_{n+1}=2a_n^2+\frac18`,
+        hint1: String.raw`מהו הסימן של $a_{n+1}-a_n=2(a_n-\frac14)^2$?`,
+        hint2: String.raw`הוכיחו באינדוקציה ש-$0\le a_n\le\frac14$ לכל $n$.`,
+        finalAnswer: String.raw`$\frac14$`,
+        steps: [
+          { label: 'עלייה', eq: String.raw`a_{n+1}-a_n=2(a_n-\frac14)^2\ge0` },
+          { label: 'בסיס האינדוקציה לחסימות', eq: String.raw`0\le a_1=\frac18\le\frac14` },
+          { label: 'הנחה וצעד: מותר להעלות בריבוע כי האיברים אי שליליים', eq: String.raw`0\le a_n\le\frac14\implies 0\le a_{n+1}\le2(\frac14)^2+\frac18=\frac14` },
+          { label: 'ממשפט ההתכנסות המונוטונית ומאריתמטיקה של גבולות', eq: String.raw`a_n\to L,\quad L=2L^2+\frac18\implies 2(L-\frac14)^2=0\implies L=\frac14` }
+        ]
+      },
+      {
+        id: 'pe-tau21w-2b',
+        exam: 'ת״א תעו״נ חורף 2021',
+        examRef: 'שאלה 2ב (17 נק׳)',
+        topic: 'מונוטוניות, רקורסיה וקנטור',
+        skills: ['מונוטוניות, אינדוקציה ורקורסיה'],
+        relatedTheorem: 'משפט ההתכנסות המונוטונית',
+        shortTitle: String.raw`רקורסיה $a_1=1,\ a_{n+1}=\sqrt{54+3a_n}$`,
+        question: 'בדקו אם הסדרה מתכנסת, ואם כן חשבו את גבולה.',
+        eq: String.raw`a_1=1,\quad a_{n+1}=\sqrt{54+3a_n}`,
+        hint1: String.raw`הוכיחו באינדוקציה שהיא עולה וחסומה מלעיל על ידי $9$.`,
+        hint2: String.raw`לאחר שהוכחתם התכנסות, הציבו את הגבול בנוסחת הנסיגה ובחרו את הפתרון המתאים ל-$a_n\ge0$.`,
+        finalAnswer: String.raw`$\lim a_n=9$`,
+        steps: [
+          { label: 'חסימות באינדוקציה: בסיס, הנחה וצעד', eq: String.raw`a_1=1;\quad 1\le a_n\lt 9\implies 1\lt a_{n+1}=\sqrt{54+3a_n}\lt 9` },
+          { label: 'הוכחת עלייה: שני האיברים חיוביים', eq: String.raw`1\le a_n\lt 9\implies a_{n+1}^2-a_n^2=(9-a_n)(a_n+6)>0\implies a_{n+1}>a_n` },
+          { label: 'ממשפט ההתכנסות המונוטונית קיים גבול סופי. מעבירים גבול בריבוע נוסחת הנסיגה', eq: String.raw`a_n\to L\ge1;\quad L^2=54+3L\implies (L-9)(L+6)=0\implies L=9` }
+        ]
+      },
+      {
+        id: 'pe-tau21w-1',
+        exam: 'ת״א תעו״נ חורף 2021',
+        examRef: 'שאלה 1א–ב (34 נק׳)',
+        topic: 'גבולות, הגדרה ואריתמטיקה',
+        skills: ['הוכחת גבול לפי הגדרה'],
+        relatedTheorem: 'הגדרת גבול של סדרה',
+        shortTitle: String.raw`הוכחה לפי הגדרה: $\frac{n^2-3n+7}{2n^2+3}\to\frac12$`,
+        question: 'כתבו במפורש את הגדרת הגבול והוכיחו שהוא מתקיים:',
+        eq: String.raw`\lim_{n\to\infty}\frac{n^2-3n+7}{2n^2+3}=\frac12`,
+        hint1: String.raw`חשבו את המרחק מן הגבול והשתמשו בחסם תחתון למכנה.`,
+        hint2: String.raw`לכל $n\ge2$, המרחק הוא $\frac{6n-11}{4n^2+6}\le\frac{3}{2n}$.`,
+        finalAnswer: String.raw`ל-$\varepsilon>0$ בחרו $N\in\mathbb{N}$ כך ש-$N>\max\{1,\frac{3}{2\varepsilon}\}$.`,
+        steps: [
+          { label: 'הגדרת הגבול עבור הסדרה הנתונה', eq: String.raw`\forall\varepsilon>0\ \exists N\in\mathbb N\ \forall n>N:\ \left\lvert\frac{n^2-3n+7}{2n^2+3}-\frac12\right\rvert\lt\varepsilon` },
+          { label: 'נסמן את השבר הנתון באות $a_n$ ונחשב את המרחק מהגבול', eq: String.raw`\lvert\frac{n^2-3n+7}{2n^2+3}-\frac12\rvert=\frac{\lvert -6n+11\rvert}{4n^2+6}` },
+          { label: 'חסם עבור אינדקסים גדולים מספיק', eq: String.raw`n\ge2\implies\frac{6n-11}{4n^2+6}\le\frac{3}{2n}` },
+          { label: 'בחירת אינדקס לפי ההגדרה', eq: String.raw`\forall\varepsilon>0:\ N\in\mathbb N,\ N>\max\{1,\frac{3}{2\varepsilon}\}\ \Longrightarrow\ \forall n>N:\ \lvert a_n-\frac12\rvert\lt \varepsilon` }
+        ]
+      },
+      {
+        id: 'pe-tau21w-2a',
+        exam: 'ת״א תעו״נ חורף 2021',
+        examRef: 'שאלה 2א (17 נק׳)',
+        topic: 'מונוטוניות, רקורסיה וקנטור',
+        skills: ['משפט ההתכנסות המונוטונית'],
+        relatedTheorem: 'משפט ההתכנסות המונוטונית',
+        shortTitle: 'הוכחת התכנסות של סדרה עולה וחסומה',
+        question: 'הוכיחו שסדרה עולה וחסומה מלעיל מתכנסת, ושהגבול שלה הוא הסופרימום של איבריה.',
+        hint1: 'השתמשו בשלמות של הממשיים כדי להגדיר את הסופרימום של קבוצת איברי הסדרה.',
+        hint2: String.raw`לכל $\varepsilon>0$ קיים איבר בסדרה הגדול מ-$\sup\{a_n:n\in\mathbb N\}-\varepsilon$; השתמשו בעלייה כדי לקבל זאת לכל האינדקסים המאוחרים.`,
+        finalAnswer: String.raw`$a_n\to\sup\{a_n:n\in\mathbb N\}$`,
+        steps: [
+          { label: 'הסופרימום קיים כי קבוצת האיברים אינה ריקה וחסומה מלעיל', eq: String.raw`A=\{a_n:n\in\mathbb N\};\quad s=\sup A` },
+          { label: 'קירוב לסופרימום', eq: String.raw`\forall\varepsilon>0\;\exists N:\;s-\varepsilon\lt a_N\le a_n\le s\quad(n\ge N)` }
+        ]
+      },
+      {
+        id: 'pe-tau21w-3a',
+        exam: 'ת״א תעו״נ חורף 2021',
+        examRef: 'שאלה 3א (17 נק׳)',
+        topic: 'גבולות, הגדרה ואריתמטיקה',
+        skills: ['סנדוויץ׳ לסכומים ומכפלות'],
+        relatedTheorem: 'כלל הסנדוויץ׳',
+        shortTitle: String.raw`גבול סכום $\sum_{k=1}^{n}\frac1{n+\sqrt{k}}$`,
+        question: 'חשבו את הגבול ונמקו.',
+        eq: String.raw`a_n=\sum_{k=1}^{n}\frac1{n+\sqrt{k}}`,
+        hint1: String.raw`חסמו כל מכנה בין $n$ לבין $n+\sqrt n$.`,
+        hint2: String.raw`הסכום חסום בין $\frac{n}{n+\sqrt n}$ לבין $1$.`,
+        finalAnswer: String.raw`$1$`,
+        steps: [
+          { label: 'חסימת כל אחד מהמחוברים', eq: String.raw`\frac1{n+\sqrt n}\le\frac1{n+\sqrt{k}}\le\frac1n\quad(1\le k\le n)` },
+          { label: 'סכימה וסנדוויץ׳', eq: String.raw`\frac{n}{n+\sqrt n}\le a_n\le1\quad\Longrightarrow\quad a_n\to1` }
+        ]
+      },
+      {
+        id: 'pe-tau21w-3b',
+        exam: 'ת״א תעו״נ חורף 2021',
+        examRef: 'שאלה 3ב (17 נק׳)',
+        topic: 'תתי-סדרות ובולצאנו-ויירשטראס',
+        skills: ['תתי-סדרות ובולצאנו-ויירשטראס'],
+        relatedTheorem: 'הגדרות limsup ו-liminf',
+        shortTitle: String.raw`$\limsup$ ו-$\liminf$ של $\sin(\frac{n\pi}{4})$`,
+        question: 'מצאו את הגבול העליון ואת הגבול התחתון של הסדרה, וקבעו אם היא מתכנסת.',
+        eq: String.raw`a_n=\sin\left(\frac{n\pi}{4}\right)`,
+        hint1: String.raw`בדקו את ערכי הסדרה לפי שארית החלוקה של $n$ ב-$8$.`,
+        hint2: 'הסדרה מחזורית; הערך הגדול ביותר והקטן ביותר מופיעים שוב ושוב.',
+        finalAnswer: String.raw`$\limsup a_n=1,\quad\liminf a_n=-1$. הסדרה אינה מתכנסת.`,
+        steps: [
+          { label: 'מחזוריות', eq: String.raw`a_{n+8}=a_n` },
+          { label: 'ערכים קיצוניים חוזרים', eq: String.raw`-1\le a_n\le1,\quad a_{8k+2}=1,\quad a_{8k+6}=-1` }
+        ]
+      },
+      {
+        id: 'pe-mech22-1a',
+        exam: 'ת״א מכנית וחומרים חורף 2022',
+        examRef: 'שאלה 1א (10 נק׳)',
+        topic: 'e, חזקות ומבחני מנה/שורש',
+        skills: ['סנדוויץ׳ לסכומים ומכפלות'],
+        relatedTheorem: 'גבול השורש ה-n-י של סדרה חיובית',
+        shortTitle: String.raw`גבול השורש ה-$n$-י של $n^2+1$`,
+        question: 'חשבו את הגבול:',
+        eq: String.raw`\lim_{n\to\infty}\sqrt[n]{n^2+1}`,
+        hint1: String.raw`השוו את $n^2+1$ ל-$n^2$ ול-$2n^2$ עבור $n\ge1$.`,
+        hint2: String.raw`השתמשו בכך ש-$\sqrt[n]{n}\to1$ ובכללי גבולות למכפלה.`,
+        finalAnswer: '$1$',
+        steps: [
+          { label: 'חסימה', eq: String.raw`n^2\le n^2+1\le2n^2` },
+          { label: 'הוצאת שורש וסנדוויץ׳', eq: String.raw`\sqrt[n]{n^2}\le\sqrt[n]{n^2+1}\le\sqrt[n]{2}\sqrt[n]{n^2}\to1` }
+        ]
+      },
+      {
+        id: 'pe-tau25f-4b',
+        exam: 'ת״א נוסח נוסף חורף 2026',
+        examRef: 'שאלה 4ב (20 נק׳)',
+        topic: 'גבולות, הגדרה ואריתמטיקה',
+        skills: ['אריתמטיקה של גבולות'],
+        relatedTheorem: 'אריתמטיקה של גבולות במובן הרחב',
+        shortTitle: String.raw`גבול מנה כאשר $a_n\to\infty$`,
+        question: String.raw`נתון $a_n\to\infty$. הוכיחו או הפריכו את השוויון הבא:`,
+        eq: String.raw`\lim_{n\to\infty}\frac{6a_n+3}{3a_n-1}=2`,
+        hint1: String.raw`חלקו מונה ומכנה ב-$a_n$, לאחר שווידאתם שהמכנה אינו אפס החל ממקום מסוים.`,
+        hint2: String.raw`מ-$a_n\to\infty$ נובע $1/a_n\to0$.`,
+        finalAnswer: '$2$',
+        steps: [
+          { label: 'תנאי סף', eq: String.raw`\exists N\in\mathbb N\ \forall n>N:\ a_n>1,\quad 3a_n-1>2` },
+          { label: 'חלוקה ב-$a_n$', eq: String.raw`\frac{6a_n+3}{3a_n-1}=\frac{6+3/a_n}{3-1/a_n}\to\frac63=2` }
+        ]
+      },
     ];
 
     const MODE2_CARDS = [

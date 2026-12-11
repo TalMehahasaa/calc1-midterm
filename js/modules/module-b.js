@@ -81,7 +81,18 @@
     return 'm2-2';
   }
 
+  const MIDTERM_EXTRACT = 'docs/sources/midterms-sequences-relevant-extract.pdf';
   const OFFICIAL_PDF_MAP = {
+    'pe-tau21w-1': { file: MIDTERM_EXTRACT, page: 7 },
+    'pe-tau21w-2a': { file: MIDTERM_EXTRACT, page: 9 },
+    'pe-tau21w-2b': { file: MIDTERM_EXTRACT, page: 10 },
+    'pe-tau21w-3a': { file: MIDTERM_EXTRACT, page: 11 },
+    'pe-tau21w-3b': { file: MIDTERM_EXTRACT, page: 12 },
+    'pe-mech22-1a': { file: MIDTERM_EXTRACT, page: 13 },
+    'pe-tau25f-3': { file: MIDTERM_EXTRACT, page: 17 },
+    'pe-tau25f-3b': { file: MIDTERM_EXTRACT, page: 18 },
+    'pe-tau25f-4a': { file: MIDTERM_EXTRACT, page: 19 },
+    'pe-tau25f-4b': { file: MIDTERM_EXTRACT, page: 19 },
     'pe-t26w-1b': { file: 'docs/sources/calc-2026_winter_midterm_sol.pdf', page: 3 },
     'pe-t25s-1a': { file: 'docs/sources/calc-2025_spring_midterm_sol.pdf', page: 2 },
     'pe-t25s-1b': { file: 'docs/sources/calc-2025_spring_midterm_sol.pdf', page: 3 },
@@ -415,8 +426,9 @@
     },
 
     getExams(mode) {
-      const cards = this.getSourceCards(mode);
-      return getData().EXAMS.filter(ex => cards.some(c => c.exam === ex));
+      const sources = new Set(this.getSourceCards(mode).map(card => card.exam).filter(Boolean));
+      const orderedSources = new Set([...getData().EXAMS, ...sources]);
+      return [...orderedSources].filter(source => sources.has(source));
     },
 
     createExtraState() {

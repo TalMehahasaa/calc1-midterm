@@ -1061,6 +1061,57 @@ $$\left(\frac{n+c}{n-c}\right)^n = \left(1 + \frac{2c}{n - c}\right)^n = \left[\
           { letter: 'ג', ok: false, text: String.raw`דוגמה נגדית: $a_n = n$ (המנה $\frac{n+1}{n} \to 1$ אך $a_n \to \infty$).` },
           { letter: 'ד', ok: false, text: String.raw`דוגמה נגדית: $a_n = (-1)^n$ חסומה אך אינה מתכנסת ולכן אינה מקיימת את תנאי קושי.` }
         ]
+      },
+      {
+        id: 'pe-tau25f-mcq-1',
+        shortTitle: String.raw`גבול מהצורה $1^\infty$ כאשר $a_n\to2$`,
+        exam: 'ת״א נוסח נוסף חורף 2026',
+        examRef: 'שאלה 1',
+        points: '10 נק׳',
+        topic: 'e, חזקות ומבחני מנה/שורש',
+        prompt: 'נתון שסדרה חיובית, כל איבריה שונים מ־2, והיא מתכנסת ל־2. מהו הגבול הבא?',
+        mathBlock: String.raw`$$\lim_{n\to\infty}\left(1+\frac{4-a_n^2}{a_n}\right)^{\frac{1}{a_n-2}}$$`,
+        options: [
+          { letter: 'א', text: String.raw`$0$` },
+          { letter: 'ב', text: String.raw`$+\infty$` },
+          { letter: 'ג', text: String.raw`$1$` },
+          { letter: 'ד', text: String.raw`$e^{-2}$` },
+          { letter: 'ה', text: 'לא ניתן לקבוע מהנתונים' }
+        ],
+        correctIndex: 3,
+        hint: String.raw`סמנו $x_n=\frac{4-a_n^2}{a_n}$. בדקו את הגבול של $x_n$ ושל $\frac{x_n}{a_n-2}$.`,
+        solution: String.raw`נסמן $x_n=\frac{4-a_n^2}{a_n}$. מהנתונים $x_n\to0$, ו-$x_n\ne0$. כמו כן, $\frac{x_n}{a_n-2}=\frac{(2-a_n)(2+a_n)}{a_n(a_n-2)}=-\frac{2+a_n}{a_n}\to-2$. לכן, החל ממקום מסוים שבו הבסיס חיובי, ניתן לכתוב את הביטוי כ-$\left((1+x_n)^{1/x_n}\right)^{x_n/(a_n-2)}$, ולקבל $e^{-2}$.`,
+        breakdown: [
+          { letter: 'א', ok: false, text: String.raw`הגבול הוא $e^{-2}$, שאינו $0$.` },
+          { letter: 'ב', ok: false, text: String.raw`החזקה שקולה לגבול סופי $e^{-2}$, ולכן אינה שואפת ל-$+\infty$.` },
+          { letter: 'ג', ok: false, text: String.raw`הביטוי אינו שואף ל-$1$: מעריך הגבול של צורת $1^\infty$ הוא $-2$.` },
+          { letter: 'ד', ok: true, text: String.raw`נכון. הגבול הוא $e^{-2}$.` },
+          { letter: 'ה', ok: false, text: String.raw`הנתונים קובעים את הגבול, והוא $e^{-2}$.` }
+        ]
+      },
+      {
+        id: 'pe-tau25f-mcq-2',
+        shortTitle: 'התכנסות מתתי-סדרות מונוטוניות',
+        exam: 'ת״א נוסח נוסף חורף 2026',
+        examRef: 'שאלה 2',
+        points: '10 נק׳',
+        topic: 'תתי-סדרות ובולצאנו-ויירשטראס',
+        prompt: String.raw`תהי $(a_n)$ סדרה חסומה. איזו מהטענות נכונה?`,
+        options: [
+          { letter: 'א', text: String.raw`אם $(a_{2k})$ ו-$(a_{2k-1})$ מונוטוניות, וגם $a_{5k}\to8$, אז $(a_n)$ מתכנסת.` },
+          { letter: 'ב', text: String.raw`אם $(a_n)$ מתכנסת, אז $((-1)^n a_n)$ אינה מתכנסת.` },
+          { letter: 'ג', text: String.raw`אם $a_n\le a_{n+2}$ לכל $n\ge1$, אז $(a_n)$ מתכנסת.` },
+          { letter: 'ד', text: String.raw`אם $0\le a_n\lt 1$ לכל $n\in\mathbb N$, אז $a_n^n\to0$.` }
+        ],
+        correctIndex: 0,
+        hint: String.raw`אילו איברים של $(a_{5k})$ שייכים לתת-הסדרה הזוגית, ואילו שייכים לאי-זוגית?`,
+        solution: String.raw`מאחר ש-$a_{5k}\to8$, גם תת-הסדרה $(a_{10k})$ מתכנסת ל-$8$. היא תת-סדרה של $(a_{2k})$, ו$(a_{2k})$ חסומה ומונוטונית ולכן מתכנסת. לפי משפט הגבול של תת-סדרה, $a_{2k}\to8$. בדומה, $(a_{10k+5})$ היא תת-סדרה של $(a_{5k})$ ושל $(a_{2k-1})$, וגם $(a_{2k-1})$ חסומה ומונוטונית, ולכן גבולה $8$. מכאן ששתי תתי-הסדרות הזוגית והאי-זוגית מתכנסות לאותו גבול, ולכן $a_n\to8$.`,
+        breakdown: [
+          { letter: 'א', ok: true, text: String.raw`נכון. שתי תתי-הסדרות המונוטוניות מתכנסות, והנתון על $a_{5k}$ מראה שלשתיהן אותו גבול $8$.` },
+          { letter: 'ב', ok: false, text: String.raw`נגדית, $a_n=0$ מתכנסת וגם $(-1)^n a_n=0$ מתכנסת.` },
+          { letter: 'ג', ok: false, text: String.raw`נגדית, $a_n=(-1)^n$ מקיימת $a_n=a_{n+2}$ אך אינה מתכנסת.` },
+          { letter: 'ד', ok: false, text: String.raw`נגדית, $a_n=1-\frac1n$ מקיימת $0\le a_n\lt 1$ ו-$a_n^n\to e^{-1}$, אך $a_n\to1$.` }
+        ]
       }
     ];
 
