@@ -8,7 +8,7 @@
 (function () {
   'use strict';
 
-  const { escapeAttr, renderKaTeX } = window.CalcUtils;
+  const { escapeAttr, renderKaTeX, formatDuration } = window.CalcUtils;
 
   let active = false;
   let lastReport = null;
@@ -238,7 +238,7 @@
         <div class="diag-row">
           <div class="diag-row-main">
             <div class="diag-row-title">${escHtml(r.presetLabel)}${r.extra25 ? ' (+25%)' : ''}${dateStr ? ` · ${dateStr}` : ''}</div>
-            <div class="diag-row-sub">פתוח: ${r.openEarned}/${r.openPossible} · אמריקאי: ${r.mcqEarned}/${r.mcqPossible} · ${r.elapsedMin} דק׳</div>
+            <div class="diag-row-sub">פתוח: ${r.openEarned}/${r.openPossible} · אמריקאי: ${r.mcqEarned}/${r.mcqPossible} · ${formatDuration(r.elapsedMin * 60)}</div>
           </div>
           <span class="diag-sim-score" dir="ltr">${r.totalScore}/${r.totalPossible}</span>
         </div>
@@ -268,7 +268,7 @@
   function renderPatternsSection(report) {
     const hasMistakes = report.weakSkills.length > 0 || report.openMistakes.length > 0;
     const hasLeeches = report.leechCards.length > 0;
-    const hasSims = report.examSim.count > 0;
+    const hasSims = window.CalcApp?.canUseExamSim() && report.examSim.count > 0;
 
     const tabs = [];
     if (hasMistakes) tabs.push({ id: 'mistakes', label: 'מיומנויות ודגשי בודק' });

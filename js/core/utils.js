@@ -490,6 +490,19 @@
     });
   }
 
+  function formatDuration(totalSec) {
+    const seconds = Math.max(0, Math.floor(totalSec));
+    const hours = Math.floor(seconds / 3600);
+    const minutes = Math.floor(seconds / 60) % 60;
+    const remainder = seconds % 60;
+    const parts = [];
+    if (hours) parts.push(hours === 1 ? 'שעה' : `${hours} שעות`);
+    if (minutes) parts.push(minutes === 1 ? 'דקה' : `${minutes} דקות`);
+    if (remainder || !parts.length) parts.push(remainder === 1 ? 'שנייה' : `${remainder} שניות`);
+    const last = parts.pop();
+    return parts.length ? `${parts.join(', ')} ו־${last}` : last;
+  }
+
   window.CalcUtils = {
     showToast,
     shuffleArray,
@@ -505,6 +518,7 @@
     triggerEnterAnimation,
     escapeAttr,
     truncateSafeMath,
+    formatDuration,
     openModal,
     closeModal,
     isAnyModalOpen,

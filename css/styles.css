@@ -5992,23 +5992,48 @@ html[data-theme="dark"] .prev-stuck-pill {
 .exam-sim-timer-controls {
   display: flex;
   align-items: center;
-  gap: 0.45rem;
+  justify-content: flex-end;
+  gap: 0.5rem;
   flex-wrap: wrap;
+}
+
+#examSimNavControls:not(.hidden) ~ :is(.global-nav-tabs, .global-nav-utils),
+body.exam-sim-unavailable .exam-sim-entry {
+  display: none;
+}
+
+.exam-sim-timer-controls > :is(.exam-sim-timer-pill, button) {
+  min-block-size: max(38px, 2.375rem);
+  padding-block: 0;
+  padding-inline: 0.75rem;
+  border-radius: var(--radius-control);
+  font-size: 0.88rem;
+  line-height: 1.25;
+}
+
+#examSimPauseBtn {
+  min-inline-size: 5.5rem;
 }
 
 .exam-sim-timer-pill {
   display: inline-flex;
   align-items: center;
-  gap: 0.35rem;
-  min-height: 34px;
-  padding: 0.3rem 0.72rem;
-  border-radius: 8px;
+  gap: 0.5rem;
   background: var(--surface-subtle);
   border: 1px solid var(--border-ink);
-  font-family: var(--font-mono);
-  font-size: 0.9rem;
   font-weight: 600;
   color: var(--ink);
+}
+
+#examSimTimerText {
+  min-width: 7ch;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.exam-sim-timer-label {
+  font-size: 0.78rem;
+  font-weight: 500;
 }
 
 .exam-sim-timer-pill.is-warning {
@@ -6024,13 +6049,11 @@ html[data-theme="dark"] .prev-stuck-pill {
 }
 
 .exam-sim-submit-btn {
-  width: auto;
-  min-height: 34px;
-  padding: 0.36rem 0.85rem;
-  font-size: 0.84rem;
+  flex: none;
 }
 
 .exam-sim-nav-strip {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 0.28rem;
@@ -6049,6 +6072,8 @@ html[data-theme="dark"] .prev-stuck-pill {
 }
 
 .exam-sim-q-pill {
+  position: relative;
+  z-index: 1;
   display: inline-flex;
   align-items: center;
   gap: 0.3rem;
@@ -6089,6 +6114,27 @@ html[data-theme="dark"] .exam-sim-q-pill.is-answered {
   border-color: var(--accent-border);
   color: var(--accent);
   box-shadow: 0 1px 2px rgba(15, 30, 54, 0.06);
+}
+
+.exam-sim-nav-strip > .tab-pill-indicator {
+  border-color: var(--accent-border);
+}
+
+.exam-sim-nav-strip.has-pill .exam-sim-q-pill.is-current {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+}
+
+@media (max-width: 760px) {
+  .exam-sim-q-pill {
+    min-inline-size: 34px;
+    justify-content: center;
+  }
+
+  .exam-sim-q-pill-kind {
+    display: none;
+  }
 }
 
 .exam-sim-pill-flag {
@@ -6178,6 +6224,10 @@ html[data-theme="dark"] .exam-sim-nav-submit {
 
 .exam-sim-question-title {
   margin: 0;
+}
+
+#examSimQuestionTitle:focus {
+  outline: none;
 }
 
 .exam-sim-question-title,

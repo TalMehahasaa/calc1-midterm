@@ -24,6 +24,17 @@
   let suppressHashEvent = false;
   let hasInitialRoute = false;
   let navPill = null;
+  const phoneLayout = window.matchMedia('(max-width: 640px), (pointer: coarse) and (max-height: 500px)');
+
+  function canUseExamSim() {
+    return !phoneLayout.matches;
+  }
+
+  function updateExamSimAvailability() {
+    document.body.classList.toggle('exam-sim-unavailable', !canUseExamSim());
+    if (!canUseExamSim() && currentView === 'examSim') openHome(true);
+    else if (currentView === 'diagnostics') refreshCurrentView();
+  }
 
   function setNavActive(viewId, instant = false) {
     if (viewId !== 'home') document.body.classList.remove('is-grid-revealed');
@@ -339,8 +350,9 @@
   }
 
   function openExamSim(updateHash = true) {
-    if (!window.CalcExamSim) {
-      openHome(updateHash);
+    if (!canUseExamSim() || !window.CalcExamSim) {
+      openHome(false);
+      if (window.location.hash === '#exam-sim') window.history.replaceState(window.history.state, '', '#home');
       return;
     }
     if (window.CalcDailySession && window.CalcDailySession.isActive()) {
@@ -743,6 +755,9 @@
       bindSyncUI();
     }
 
+    updateExamSimAvailability();
+    phoneLayout.addEventListener('change', updateExamSimAvailability);
+
     // Route initial view from hash
     window.addEventListener('hashchange', routeFromHash);
     routeFromHash();
@@ -782,6 +797,7 @@
     openHome,
     openDaily,
     openExamSim,
+    canUseExamSim,
     openDiagnostics,
     openModule,
     syncUrlHash,

@@ -7,7 +7,7 @@
   'use strict';
 
   const { STORAGE_KEYS, StorageAdapter } = window.CalcStorage;
-  const { showToast, renderKaTeX, confirmDialog, closeModal, escapeAttr, truncateSafeMath } = window.CalcUtils;
+  const { showToast, renderKaTeX, confirmDialog, closeModal, escapeAttr, truncateSafeMath, formatDuration, createTabPill, isAnyModalOpen } = window.CalcUtils;
 
   const PRESETS = {
     full: {
@@ -35,6 +35,7 @@
   let currentHistoryId = null;
 
   let active = false;
+  let questionPill = null;
   let phase = 'setup'; // 'setup' | 'running' | 'results'
   let preset = PRESETS.full;
   let extraTime25 = false;
@@ -67,9 +68,10 @@
 
   function formatTimer(totalSec) {
     const s = Math.max(0, Math.floor(totalSec));
-    const mins = Math.floor(s / 60);
+    const hours = Math.floor(s / 3600);
+    const mins = Math.floor(s / 60) % 60;
     const secs = s % 60;
-    return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+    return `${hours}:${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
   }
 
   function getEffectiveDurationSec(p) {
@@ -79,8 +81,8 @@
   }
 
   function getEffectiveDurationLabel(p) {
-    const mins = Math.round(getEffectiveDurationSec(p) / 60);
-    return extraTime25 ? `${mins} דקות (+25%)` : `${mins} דקות`;
+    const duration = formatDuration(getEffectiveDurationSec(p));
+    return extraTime25 ? `${duration} (+25%)` : duration;
   }
 
   function pickDiverseCards(sourceCards, excludedIds, count) {
@@ -423,7 +425,8 @@
         }
       });
       const when = new Date(e.ts).toLocaleString('he-IL', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
-      const mins = Math.round((e.durationSec - e.remainingSec) / 60);
+      const elapsed = (e.durationSec || p.durationSec) - (e.remainingSec || 0);
+      const duration = formatDuration(Math.round(elapsed / 60) * 60);
       const metaText = validItems === 0
         ? 'נתוני שאלות חסרים'
         : (openPending ? 'פתוחות ממתינות לבדיקה' : `<span dir="ltr">${mcqScore + openScore}/100</span>`);
@@ -431,7 +434,7 @@
         <div class="exam-sim-history-row">
           <button type="button" class="daily-set-row" data-history-open="${escapeAttr(e.id)}">
             <span class="daily-set-row-label">${p.label}${e.extra25 ? ' (+25%)' : ''} · ${when}</span>
-            <span class="daily-set-row-meta">${metaText} · ${mins} דק׳</span>
+            <span class="daily-set-row-meta">${metaText} · ${duration}</span>
             <span class="daily-set-row-arrow" aria-hidden="true">${window.CalcIcons.svg('arrowLeft', { size: 14 })}</span>
           </button>
           <button type="button" class="icon-btn exam-sim-history-del" data-history-del="${escapeAttr(e.id)}" aria-label="מחק סימולציה מההיסטוריה" title="מחק מההיסטוריה">
@@ -690,7 +693,24 @@
   // =========================================================================
   // 2. RUNNING EXAM SCREEN (Uses .top-header, .index-card, .mcq-options, .nav-row)
   // =========================================================================
-  function renderRunning(container) {
+  function renderExamNav(running) {
+    const controls = document.getElementById('examSimNavControls');
+    controls.classList.toggle('hidden', !running);
+    controls.innerHTML = running ? `
+      <div class="exam-sim-timer-pill ${remainingSec > 0 && remainingSec < 600 ? 'is-warning' : ''} ${isPaused ? 'is-paused' : ''}" id="examSimTimerPill" role="timer" aria-label="זמן נותר">
+        <span class="exam-sim-timer-label">${isPaused ? 'השעון מושהה' : 'זמן נותר'}</span>
+        <bdi dir="ltr" id="examSimTimerText">${formatTimer(remainingSec)}</bdi>
+      </div>
+      <button type="button" class="icon-btn" id="examSimPauseBtn" title="${isPaused ? 'המשך שעון' : 'השהה שעון'}">
+        ${window.CalcIcons.svg(isPaused ? 'play' : 'pause', { size: 14 })}
+        <span>${isPaused ? 'המשך' : 'השהה'}</span>
+      </button>
+      <button type="button" class="daily-primary-btn exam-sim-submit-btn" id="examSimSubmitBtn">הגש בוחן</button>
+    ` : '';
+  }
+
+  function renderRunning(container, direction) {
+    const slideClass = direction ? ` step-enter-${direction}` : '';
     const item = items[currentIndex];
     if (!item) return;
 
@@ -790,22 +810,12 @@
     const source = [item.card.exam, item.card.examRef?.replace(/\s*\(\d+ נק׳\)$/, '')].filter(Boolean).join(' · ');
     const isLast = currentIndex === totalCount - 1;
 
+    const previousStrip = container.querySelector('.exam-sim-nav-strip');
     container.innerHTML = `
       <header class="top-header module-header exam-sim-running-header">
         <div class="header-row">
           <div class="brand">
             <h1 class="brand-title">${preset.label}</h1>
-          </div>
-          <div class="exam-sim-timer-controls">
-            <div class="exam-sim-timer-pill ${remainingSec > 0 && remainingSec < 600 ? 'is-warning' : ''} ${isPaused ? 'is-paused' : ''}" id="examSimTimerPill" dir="ltr" aria-label="זמן נותר">
-              ${window.CalcIcons.svg('clock', { size: 15 })}
-              <span id="examSimTimerText">${formatTimer(remainingSec)}</span>
-            </div>
-            <button type="button" class="icon-btn" id="examSimPauseBtn" title="${isPaused ? 'המשך שעון' : 'השהה שעון'}">
-              ${window.CalcIcons.svg(isPaused ? 'play' : 'pause', { size: 14 })}
-              <span>${isPaused ? 'המשך' : 'השהה'}</span>
-            </button>
-            <button type="button" class="daily-primary-btn exam-sim-submit-btn" id="examSimSubmitBtn">הגש בוחן</button>
           </div>
         </div>
         <div class="exam-sim-nav-strip" role="navigation" aria-label="ניווט בין שאלות הבוחן">
@@ -829,7 +839,7 @@
         </div>
 
         <div class="card-step-viewport">
-          <div class="card-step-slide">
+          <div class="card-step-slide${slideClass}">
             ${!isPaused && source ? `<p class="exam-sim-source">מקור: ${escapeAttr(source)}</p>` : ''}
             ${cardBodyHtml}
           </div>
@@ -855,10 +865,20 @@
       </article>
     `;
 
+    const nextStrip = container.querySelector('.exam-sim-nav-strip');
+    if (previousStrip && questionPill) {
+      // Keep the same indicator node so its position can transition across renders.
+      const indicator = previousStrip.querySelector('.tab-pill-indicator');
+      previousStrip.replaceChildren(indicator, ...nextStrip.children);
+      nextStrip.replaceWith(previousStrip);
+    } else {
+      questionPill = createTabPill(nextStrip, '.exam-sim-q-pill.is-current');
+    }
+    questionPill.update(!direction);
+
     container.querySelectorAll('[data-jump-idx]').forEach(btn => {
       btn.addEventListener('click', () => {
-        currentIndex = parseInt(btn.getAttribute('data-jump-idx'), 10) || 0;
-        commitRunningChange('#examSimQuestionTitle', true);
+        goToQuestion(Number(btn.dataset.jumpIdx));
       });
     });
 
@@ -952,19 +972,13 @@
     const prevBtn = document.getElementById('examSimPrevBtn');
     if (prevBtn) {
       prevBtn.addEventListener('click', () => {
-        if (currentIndex > 0) {
-          currentIndex -= 1;
-          commitRunningChange('#examSimQuestionTitle', true);
-        }
+        goToQuestion(currentIndex - 1);
       });
     }
     const nextBtn = document.getElementById('examSimNextBtn');
     if (nextBtn) {
       nextBtn.addEventListener('click', () => {
-        if (currentIndex < totalCount - 1) {
-          currentIndex += 1;
-          commitRunningChange('#examSimQuestionTitle', true);
-        }
+        goToQuestion(currentIndex + 1);
       });
     }
   }
@@ -992,10 +1006,7 @@
   function renderResults(container) {
     const mcq = getMcqStats();
     const open = getOpenStats();
-    const elapsedSec = Math.max(0, activeDurationSec - remainingSec);
-    const elapsedLabel = elapsedSec < 60
-      ? `${elapsedSec} שנ׳`
-      : `${Math.floor(elapsedSec / 60)} דק׳${elapsedSec % 60 ? ` ו־${elapsedSec % 60} שנ׳` : ''}`;
+    const elapsedLabel = formatDuration(activeDurationSec - remainingSec);
     const focusB = getFocusSet('modB');
     const focusC = getFocusSet('modC');
     const masteryB = StorageAdapter.getJSON(STORAGE_KEYS.modB.MASTERY, {});
@@ -1532,22 +1543,31 @@
     });
   }
 
-  function commitRunningChange(focusTarget, scroll = false) {
+  function goToQuestion(index) {
+    if (!items[index] || index === currentIndex) return;
+    const direction = index > currentIndex ? 'next' : 'prev';
+    currentIndex = index;
+    commitRunningChange('#examSimQuestionTitle', true, direction);
+  }
+
+  function commitRunningChange(focusTarget, scroll = false, direction) {
     readClock();
     if (remainingSec === 0) {
       finishExam(true);
       return;
     }
     saveDraft();
-    render(focusTarget, scroll);
+    render(focusTarget, scroll, direction);
   }
 
-  function render(focusTarget, scroll = false) {
+  function render(focusTarget, scroll = false, direction) {
     const container = document.getElementById('examSimView');
     if (!container || !active) return;
 
+    renderExamNav(phase === 'running');
+    if (phase !== 'running') clearQuestionPill();
     if (phase === 'setup') renderSetup(container);
-    else if (phase === 'running') renderRunning(container);
+    else if (phase === 'running') renderRunning(container, direction);
     else renderResults(container);
 
     renderKaTeX(container);
@@ -1571,8 +1591,15 @@
     render();
   }
 
+  function clearQuestionPill() {
+    questionPill?.destroy();
+    questionPill = null;
+  }
+
   function close() {
     active = false;
+    renderExamNav(false);
+    clearQuestionPill();
     stopTimer();
     if (phase === 'running') {
       readClock();
@@ -1589,6 +1616,16 @@
   function getRouteHash() {
     return '#exam-sim';
   }
+
+  document.addEventListener('keydown', event => {
+    if (!active || phase !== 'running' || isPaused || isAnyModalOpen()) return;
+    if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    if (event.target.matches?.('input, textarea, select') || event.target.isContentEditable) return;
+    if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+
+    event.preventDefault();
+    goToQuestion(currentIndex + (event.key === 'ArrowLeft' ? 1 : -1));
+  });
 
   window.CalcExamSim = {
     open,
