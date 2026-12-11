@@ -6320,6 +6320,41 @@ html[data-theme="dark"] .exam-sim-nav-submit {
   flex-wrap: wrap;
 }
 
+.exam-sim-custom-score {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  flex-wrap: wrap;
+}
+
+.exam-sim-custom-score > :is(input, button) {
+  font-size: 0.76rem;
+  font-weight: 500;
+  line-height: 1.25;
+}
+
+.exam-sim-custom-score input {
+  appearance: textfield;
+  inline-size: calc(6ch + 0.8rem + 2px);
+  align-self: stretch;
+  padding-inline: 0.4rem;
+  border: 1px solid var(--border-ink);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  color: var(--ink);
+  font-family: inherit;
+}
+
+.exam-sim-custom-score input::-webkit-inner-spin-button,
+.exam-sim-custom-score input::-webkit-outer-spin-button {
+  appearance: none;
+  margin: 0;
+}
+
+.exam-sim-custom-score input[aria-invalid="true"] {
+  border-color: var(--crimson-border);
+}
+
 .exam-sim-sol-controls {
   margin: 0 20px 16px;
   padding: 0;

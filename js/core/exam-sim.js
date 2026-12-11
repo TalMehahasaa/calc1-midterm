@@ -429,7 +429,7 @@
       const duration = formatDuration(Math.round(elapsed / 60) * 60);
       const metaText = validItems === 0
         ? 'נתוני שאלות חסרים'
-        : (openPending ? 'פתוחות ממתינות לבדיקה' : `<span dir="ltr">${mcqScore + openScore}/100</span>`);
+        : (openPending ? 'פתוחות ממתינות לבדיקה' : `<span dir="ltr">${roundScore(mcqScore + openScore)}/100</span>`);
       return `
         <div class="exam-sim-history-row">
           <button type="button" class="daily-set-row" data-history-open="${escapeAttr(e.id)}">
@@ -983,8 +983,12 @@
     }
   }
 
+  function roundScore(score) {
+    return Number(score.toFixed(2));
+  }
+
   function scoreValue(score, max) {
-    return `<span class="home-strip-big" dir="ltr">${score}<span class="home-metric-den">/${max}</span></span>`;
+    return `<span class="home-strip-big" dir="ltr">${roundScore(score)}<span class="home-metric-den">/${max}</span></span>`;
   }
 
   function finalScoreValue(mcq, open) {
@@ -1026,7 +1030,9 @@
         ? '<span class="mastery-tag mastered">שולט</span>'
         : (isReview ? '<span class="mastery-tag review">לחיזוק</span>' : '');
 
-      const gradeBtnsHtml = [0, 0.25, 0.5, 0.75, 1].map(ratio => {
+      const ratios = [0, 0.25, 0.5, 0.75, 1];
+      const hasCustomScore = Number.isFinite(curSelf) && !ratios.some(ratio => Math.round(it.points * ratio) === curSelf);
+      const gradeBtnsHtml = ratios.map(ratio => {
         const pts = Math.round(it.points * ratio);
         const isSel = curSelf === pts;
         const pctLabel = `${Math.round(ratio * 100)}%`;
@@ -1180,7 +1186,19 @@
                 <span class="exam-sim-self-grade-label">ניקוד עצמי (מתוך ${it.points} נק׳):</span>
                 <div class="preset-switcher exam-sim-grade-switcher" role="group" aria-label="בחר ניקוד עצמי">
                   ${gradeBtnsHtml}
+                  <button type="button" class="preset-pill ${hasCustomScore ? 'active' : ''}" data-custom-score-toggle="${it.index}"
+                    aria-controls="examSimCustomForm-${it.index}" aria-expanded="false" dir="rtl">
+                    ${hasCustomScore ? `${curSelf} נק׳` : 'ניקוד מדויק'}
+                  </button>
                 </div>
+                <form class="preset-switcher exam-sim-custom-score hidden" id="examSimCustomForm-${it.index}" data-custom-score-idx="${it.index}" dir="rtl" novalidate>
+                  <input id="examSimCustomScore-${it.index}" type="number" inputmode="decimal"
+                    min="0" max="${it.points}" step="0.01" required dir="ltr"
+                    aria-label="ניקוד מדויק לשאלה פתוחה ${qNum + 1}, מתוך ${it.points} נקודות"
+                    value="${Number.isFinite(curSelf) ? curSelf : ''}" />
+                  <button type="submit" class="preset-pill" aria-label="שמור ניקוד מדויק">שמור</button>
+                  <button type="button" class="preset-pill" data-close-custom-score>חזרה לאחוזים</button>
+                </form>
               </div>
             </div>
           </div>
@@ -1380,30 +1398,91 @@
       homeBtn.addEventListener('click', () => window.CalcApp && window.CalcApp.openHome(true));
     }
 
-    container.querySelectorAll('[data-self-idx]').forEach(btn => {
-      btn.addEventListener('click', () => {
-        const idx = parseInt(btn.getAttribute('data-self-idx'), 10);
-        const pts = parseInt(btn.getAttribute('data-self-pts'), 10);
-        if (Number.isNaN(idx) || Number.isNaN(pts)) return;
-        const item = items[idx];
-        if (!item || item.type !== 'open') return;
-        const wasFull = selfScores[idx] === item.points;
-        selfScores[idx] = pts;
-        if (pts === item.points) {
-          recordExamRatings('modB', 'mode1', [{ card: item.card, status: 'mastered' }]);
-        } else if (wasFull && StorageAdapter.getJSON(STORAGE_KEYS.modB.MASTERY, {})[item.card.id] === 'mastered') {
-          recordExamRatings('modB', 'mode1', [{ card: item.card, status: 'review' }]);
+    const saveOpenScore = (idx, points, presetButton = null) => {
+      const item = items[idx];
+      if (item?.type !== 'open' || !Number.isFinite(points) || points < 0 || points > item.points) return;
+
+      const wasFull = selfScores[idx] === item.points;
+      selfScores[idx] = points;
+      // Manual scores record points only. Presets keep their existing mastery behavior.
+      if (presetButton && points === item.points) {
+        recordExamRatings('modB', 'mode1', [{ card: item.card, status: 'mastered' }]);
+      } else if (presetButton && wasFull && StorageAdapter.getJSON(STORAGE_KEYS.modB.MASTERY, {})[item.card.id] === 'mastered') {
+        recordExamRatings('modB', 'mode1', [{ card: item.card, status: 'review' }]);
+      }
+
+      persistCurrentResult();
+      if (!presetButton) {
+        render(`[data-custom-score-toggle="${idx}"]`);
+        return;
+      }
+      if (points === item.points || wasFull) {
+        render(`[data-self-idx="${idx}"][data-self-pts="${points}"]`);
+        return;
+      }
+
+      container.querySelectorAll(`[data-self-idx="${idx}"]`).forEach(button => {
+        const selected = Number(button.dataset.selfPts) === points;
+        button.classList.toggle('active', selected);
+        button.setAttribute('aria-pressed', String(selected));
+      });
+      const customToggle = container.querySelector(`[data-custom-score-toggle="${idx}"]`);
+      customToggle.textContent = 'ניקוד מדויק';
+      customToggle.classList.remove('active');
+      customToggle.setAttribute('aria-expanded', 'false');
+      document.getElementById(`examSimCustomForm-${idx}`).classList.add('hidden');
+      document.getElementById(`examSimCustomScore-${idx}`).value = points;
+      const updatedOpen = getOpenStats();
+      document.getElementById('examSimOpenScoreVal').innerHTML = openScoreValue(updatedOpen);
+      document.getElementById('examSimTotalScoreVal').innerHTML = finalScoreValue(mcq, updatedOpen);
+    };
+
+    container.querySelectorAll('[data-self-idx]').forEach(button => {
+      button.addEventListener('click', () => {
+        saveOpenScore(Number(button.dataset.selfIdx), Number(button.dataset.selfPts), button);
+      });
+    });
+
+    container.querySelectorAll('[data-custom-score-toggle]').forEach(button => {
+      button.addEventListener('click', () => {
+        const form = document.getElementById(button.getAttribute('aria-controls'));
+        button.setAttribute('aria-expanded', 'true');
+        button.closest('.exam-sim-grade-switcher').classList.add('hidden');
+        form.classList.remove('hidden');
+        const input = form.querySelector('input');
+        input.value = selfScores[button.dataset.customScoreToggle] ?? '';
+        input.focus();
+        input.select();
+      });
+    });
+
+    container.querySelectorAll('[data-custom-score-idx]').forEach(form => {
+      const input = form.querySelector('input');
+      const clearError = () => input.removeAttribute('aria-invalid');
+      input.addEventListener('input', clearError);
+
+      form.querySelector('[data-close-custom-score]').addEventListener('click', () => {
+        const button = container.querySelector(`[data-custom-score-toggle="${form.dataset.customScoreIdx}"]`);
+        clearError();
+        form.classList.add('hidden');
+        button.closest('.exam-sim-grade-switcher').classList.remove('hidden');
+        button.setAttribute('aria-expanded', 'false');
+        button.focus();
+      });
+      form.addEventListener('submit', event => {
+        event.preventDefault();
+        const validity = input.validity;
+        if (!validity.valid) {
+          let message = 'אפשר להזין עד שתי ספרות אחרי הנקודה.';
+          if (validity.badInput) message = 'יש להזין מספר.';
+          else if (validity.valueMissing) message = 'יש להזין ניקוד.';
+          else if (validity.rangeUnderflow || validity.rangeOverflow) message = `יש להזין ניקוד בין 0 ל־${input.max}.`;
+          showToast(message);
+          input.setAttribute('aria-invalid', 'true');
+          input.focus();
+          return;
         }
-        persistCurrentResult();
-        container.querySelectorAll(`[data-self-idx="${idx}"]`).forEach(b => {
-          const isMatch = parseInt(b.getAttribute('data-self-pts'), 10) === pts;
-          b.classList.toggle('active', isMatch);
-          b.setAttribute('aria-pressed', isMatch ? 'true' : 'false');
-        });
-        const updatedOpen = getOpenStats();
-        document.getElementById('examSimOpenScoreVal').innerHTML = openScoreValue(updatedOpen);
-        document.getElementById('examSimTotalScoreVal').innerHTML = finalScoreValue(mcq, updatedOpen);
-        if (pts === item.points || wasFull) render(`[data-self-idx="${idx}"][data-self-pts="${pts}"]`);
+        saveOpenScore(Number(form.dataset.customScoreIdx), input.valueAsNumber);
       });
     });
 
